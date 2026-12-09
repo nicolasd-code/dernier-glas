@@ -79,12 +79,14 @@
 
   // ---------------------------------------------------------------- classes
   const apercus = [];
+  // Ordre d'affichage des classes. Une classe = une entrée ici + R.classes (récit) + Sprites (CLASSES) + Joueur (CLASSES).
+  const CLASSES_JOUABLES = ['chasseur', 'saignee', 'penitent', 'fossoyeuse'];
   function ouvrirClasses() {
     montrer('classes');
     const liste = $('classes-liste');
     liste.innerHTML = '';
     apercus.length = 0;
-    for (const id of ['chasseur', 'saignee', 'penitent']) {
+    for (const id of CLASSES_JOUABLES) {
       const C = R.classes[id];
       const b = document.createElement('button');
       b.type = 'button'; b.className = 'carte-classe';
@@ -262,6 +264,9 @@
 
   $('b-fin-titre').onclick = () => { $('fin-texte').style.fontFamily = ''; ouvrirTitre(); };
   $('b-pause').onclick = () => G.UI.pause(true);
+  // un toucher n'importe où passe la cinématique
+  $('controles').addEventListener('pointerdown', () => { if (jeu.etat === 'cine') G.Cinematique.passer(); });
+  $('ecran').addEventListener('pointerdown', () => { if (jeu.etat === 'cine') G.Cinematique.passer(); });
   $('b-reprendre').onclick = () => G.UI.pause(false);
   $('b-pause-chroniques').onclick = () => ouvrirChroniques('pause');
   $('b-quitter').onclick = () => { G.Son.suspendre(false); ouvrirTitre(); };
@@ -296,6 +301,6 @@
   jeu.demarrer();
   ouvrirTitre();
   // accès direct pour les essais : #essai-chasseur, #essai-saignee-3 ...
-  const m = /^#essai-(chasseur|saignee|penitent)(?:-(\d))?$/.exec(location.hash);
+  const m = /^#essai-(chasseur|saignee|penitent|fossoyeuse)(?:-(\d))?$/.exec(location.hash);
   if (m) { G.stock.ecrire('prologueVu', true); lancer(() => { jeu.nouvellePartie(m[1]); if (m[2] && +m[2] > 1) jeu.continuer({ version: 2, classe: m[1], zone: +m[2], graine: jeu.graine, reliques: [], echos: 2000 }); }); }
 })(window.G);

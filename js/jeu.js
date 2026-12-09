@@ -303,14 +303,16 @@
     jeu.arene = a;
     fermer(a, true);
     G.Son.jouer('porte'); FX.secouer(6);
+    // la première fois, une courte cinématique précède le combat (passable, désactivable)
+    const cine = !a.cineVue; a.cineVue = true;
     if (a.boss) {
       jeu.boss = G.Boss.creer(a.boss, a, jeu.zone);
-      G.Son.musique('boss');
-      G.UI.boss(jeu.boss);
       jeu.vus.add(a.boss);
+      const go = () => { G.Son.musique('boss'); G.UI.boss(jeu.boss); };
+      if (!cine || !G.Cinematique.jouer(jeu, a.boss, { boss: jeu.boss }, go)) go();
     } else {
-      G.UI.annonce('ÉPREUVE', 'Survis à trois vagues', 'arene');
-      a.vague = 0; vague(a);
+      const go = () => { G.UI.annonce('ÉPREUVE', 'Survis à trois vagues', 'arene'); a.vague = 0; vague(a); };
+      if (!cine || !G.Cinematique.jouer(jeu, 'gardien', { point: { x: (a.x0 + a.x1) / 2, y: a.sol - 70 } }, go)) go();
     }
   }
   function vague(a) {
@@ -417,6 +419,8 @@
     let tx = J.x + J.w / 2 + cam.av - VW / 2;
     cam.vy = U.lerp(cam.vy || 0, J.sol ? 0 : U.clamp(J.vy * 0.16, -30, 60), 1 - Math.exp(-4 * dt));
     let ty = J.y + J.h / 2 - VH * 0.56 + cam.vy;
+    const f = G.Cinematique.focus(); // en cinématique, la caméra suit le cadrage de la scène
+    if (f) { tx = f.x - VW / 2; ty = f.y - VH * 0.5; }
     let x0 = 0, x1 = niv.pxW - VW;
     if (jeu.arene) { const a = jeu.arene; x0 = a.x0; x1 = a.x1 - VW; if (x1 < x0) x0 = x1 = (a.x0 + a.x1 - VW) / 2; }
     tx = U.clamp(tx, x0, Math.max(x0, x1)); ty = U.clamp(ty, 0, niv.pxH - VH);
@@ -560,16 +564,37 @@
     if (FX.flashT > 0) { g.globalAlpha = Math.min(0.32, FX.flashT / FX.flashT0 * 0.32); g.fillStyle = FX.flashCoul; g.fillRect(0, 0, VW + 2, VH + 2); g.globalAlpha = 1; }
     FX.dessinerTaches(g, VW + 2, VH + 2);
     if (FX.impactT > 0) impactFrame(g, cx, cy);
-    hud(g);
-    // agrandissement : la fraction de caméra glisse l'image d'une fraction de pixel
-    sctx.drawImage(buf, 0, 0, VW + 2, VH + 2, -fx * echelle, -fy * echelle, (VW + 2) * echelle, (VH + 2) * echelle);
+    const z = G.Cinematique.zoom();
+    if (jeu.etat !== 'cine') hud(g);
+    // agrandissement : la fraction de caméra glisse l'image d'une fraction de pixel. En cinématique, on zoome en
+    // n'agrandissant qu'une partie de l'image (aucun coût de rendu en plus, les pixels grossissent, c'est voulu).
+    if (z > 1.001) {
+      const f = G.Cinematique.focus(), sw = (VW + 2) / z, sh = (VH + 2) / z;
+      blit.sx = U.clamp(f.x - camX - sw / 2, 0, VW + 2 - sw); blit.sy = U.clamp(f.y - camY - sh / 2, 0, VH + 2 - sh); blit.z = z;
+      sctx.drawImage(buf, blit.sx, blit.sy, sw, sh, 0, 0, (VW + 2) * echelle, (VH + 2) * echelle);
+    } else {
+      blit.sx = fx; blit.sy = fy; blit.z = 1;
+      sctx.drawImage(buf, 0, 0, VW + 2, VH + 2, -fx * echelle, -fy * echelle, (VW + 2) * echelle, (VH + 2) * echelle);
+    }
+    const bandes = G.Cinematique.bandes();
+    if (bandes > 0) cadreCinema(bandes);
     // bulles de texte (DOM) : point du monde -> pixels CSS de la page
     G.Bulles.placer((x, y) => versEcran(x - camX, y - camY));
   }
+  // Transformation du dernier agrandissement : pixel du tampon (bx, by) -> pixel de l'écran ((b - s) * z * echelle)
+  const blit = { sx: 0, sy: 0, z: 1 };
   // Coordonnées relatives à la caméra (pixels de jeu) -> pixels CSS dans la page
   function versEcran(x, y) {
-    const r = ecran.getBoundingClientRect(), k = r.width / ecran.width * echelle;
-    return { x: r.left + x * k, y: r.top + y * k };
+    const r = ecran.getBoundingClientRect(), k = r.width / ecran.width * echelle * blit.z;
+    return { x: r.left + (x - blit.sx) * k, y: r.top + (y - blit.sy) * k };
+  }
+  // Bandes noires haut et bas, coins assombris (k de 0 à 1 : entrée et sortie de la scène)
+  function cadreCinema(k) {
+    const W = ecran.width, H = ecran.height, b = Math.round(H * 0.1 * k);
+    sctx.fillStyle = '#000000'; sctx.fillRect(0, 0, W, b); sctx.fillRect(0, H - b, W, b);
+    const gr = sctx.createRadialGradient(W / 2, H / 2, Math.min(W, H) * 0.42, W / 2, H / 2, Math.hypot(W, H) * 0.55);
+    gr.addColorStop(0, 'rgba(0,0,0,0)'); gr.addColorStop(1, 'rgba(0,0,0,' + (0.85 * k).toFixed(3) + ')');
+    sctx.fillStyle = gr; sctx.fillRect(0, 0, W, H);
   }
   jeu.versEcran = versEcran;
 
@@ -670,7 +695,7 @@
     if (dt <= 0) return;
     G.Entree.lire();
     if (G.Entree.prendre('pause', 0.2) && (jeu.etat === 'jeu')) G.UI.pause(true);
-    if (jeu.etat === 'jeu' || jeu.etat === 'mort' || jeu.etat === 'relique' || jeu.etat === 'fin') {
+    if (jeu.etat === 'jeu' || jeu.etat === 'mort' || jeu.etat === 'relique' || jeu.etat === 'fin' || jeu.etat === 'cine') {
       const vrai = dt;
       if (FX.impactT > 0) FX.impactT -= vrai; // en temps réel : l'image reste même pendant l'arrêt sur image
       dt *= FX.ralenti;
@@ -679,7 +704,7 @@
         acc += dt;
         let n = 0;
         while (acc >= PAS && n < 14) { maj(PAS); acc -= PAS; n++; }
-      }
+      } else if (jeu.etat === 'cine') { jeu.t += dt; G.Cinematique.maj(jeu, dt); }
       FX.maj(vrai * (FX.arret > 0 ? 0.15 : FX.ralenti), jeu.niv);
       majCamera(vrai);
       rendu(vrai);

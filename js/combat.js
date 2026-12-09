@@ -62,7 +62,9 @@
       if (!U.chevauche(bx, by, bw, bh, e.x, e.y, e.w, e.h)) continue;
       A.touches.add(e);
       const dirX = A.dir === 'cote' ? J.face : Math.sign(e.x + e.w / 2 - (J.x + J.w / 2)) || J.face;
-      toucher(jeu, e, J.ecrase ? deg * 1.2 : deg, dirX, { vertical: A.dir, fort: A.fort, deDos: A.dir === 'bas' });
+      // la pelle de la Fossoyeuse soulève l'ennemi un coup latéral sur deux (on enchaîne alors en l'air)
+      const souleve = J.classe === 'fossoyeuse' && A.dir === 'cote' && A.id % 2 === 0;
+      toucher(jeu, e, J.ecrase ? deg * 1.2 : deg, dirX, { vertical: souleve ? 'haut' : A.dir, fort: A.fort, deDos: A.dir === 'bas' });
       if (A.dir === 'bas') rebond = true;
     }
     if (jeu.boss && !jeu.boss.mort && !A.touches.has(jeu.boss)) {
@@ -92,7 +94,7 @@
   }
 
   // ---------------------------------------------------------------- traversée : la ruée fend ce qu'elle croise
-  const DEG_RUEE = { chasseur: 16, saignee: 14, penitent: 22 };
+  const DEG_RUEE = { chasseur: 16, saignee: 14, penitent: 22, fossoyeuse: 18 };
   function traverser(J, jeu) {
     const bx = J.x - 4, by = J.y - 2, bw = J.w + 8, bh = J.h + 4;
     const col = G.Joueur.couleurRuee(J);
@@ -191,6 +193,7 @@
     if (e.type === 'pelerin') { exploser(jeu, e); return; }
     if (J.envers) { J.ames++; FX.ames(ex, ey, 10, '#9ff6ff'); if (J.ames >= J.mods.ames) jeu.remonter(); }
     if (J.mods.vol) G.Joueur.soigner(J, J.mods.vol);
+    if (J.D.ferveurMort) J.ferveur = Math.min(100, J.ferveur + J.D.ferveurMort * J.rpg.ferveur); // la Fossoyeuse récolte
     jeu.tues++;
     // échos de sang
     const n = Math.round(e.D.echos * (e.elite ? 2.5 : 1));
@@ -268,6 +271,20 @@
       for (const e of jeu.ennemis) if (!e.mort && U.dist2(cx, cy, e.x + e.w / 2, e.y + e.h / 2) < 74 * 74) { toucher(jeu, e, 34 * deg, Math.sign(e.x - J.x) || 1, { art: true, fort: true }); soin += 5; if (!e.mort) e.etourdi = 0.5; }
       if (jeu.boss && !jeu.boss.mort) for (const r of G.Boss.boites(jeu.boss)) if (U.chevauche(cx - 74, cy - 74, 148, 148, r[0], r[1], r[2], r[3])) { G.Boss.toucher(jeu, jeu.boss, 34 * deg, 1); soin += 8; break; }
       if (soin) { G.Joueur.soigner(J, Math.min(30, soin)); FX.ames(cx, cy, 16, '#ff4d58'); }
+    } else if (J.D.art === 'exhumation') {
+      // Exhumation : la pelle frappe la terre, des ossements jaillissent des deux côtés en trois anneaux et clouent
+      // au sol ce qu'ils touchent (étourdis 1,4 s). Le Pénitent frappe loin devant ; la Fossoyeuse tient la place.
+      G.Son.jouer('ecrase'); FX.secouer(7); FX.arreter(0.05); E.vibre(45);
+      const sol = J.sol ? J.y + J.h : J.y + J.h + 20;
+      FX.poussiere(cx, sol, 14, 0, '#5a4636'); FX.anneau(cx, sol - 4, 4, 40, 0.3, '#8dffc8');
+      [16, 38, 60].forEach((d, k) => jeu.retards.push({ t: 0.07 * k, f: () => {
+        for (const cote of [-1, 1]) {
+          const x = cx + cote * d;
+          jeu.projectiles.push({ x, y: sol - 16, vx: 0, vy: 0, r: 8, h: 32, vie: 0.3, vie0: 0.3, deg: 16 * deg, camp: 'j', type: 'os', touches: new Set(), art: true, cloue: 1.4 });
+          FX.poussiere(x, sol, 6, cote, '#5a4636'); FX.lumiere(x, sol - 16, 36, 0.8, 0.25, '#8dffc8');
+        }
+        G.Son.jouer('choc');
+      } }));
     } else {
       G.Son.jouer('sentence'); FX.secouer(6); E.vibre(40);
       const sol = J.sol ? J.y + J.h : J.y + J.h + 24;
@@ -312,7 +329,7 @@
         const tx = Math.floor((p.x + Math.sign(p.vx) * 4) / T), ty = Math.floor((p.sol - 4) / T);
         if (G.Monde.solide(niv, tx, ty) || !G.Monde.solide(niv, tx, Math.floor((p.sol + 2) / T)) && niv.tuile(tx, Math.floor((p.sol + 2) / T)) !== 2) { p.mort = true; continue; }
         if (Math.random() < 0.6) FX.poussiere(p.x, p.sol, 1, Math.sign(p.vx), p.camp === 'j' ? '#f3d48e' : '#8a7f98');
-      } else if (p.type !== 'colonne' && p.type !== 'main' && p.type !== 'marque' && p.type !== 'anneauGlas' && p.type !== 'clocheTombe' && G.Monde.dansPierre(niv, p.x, p.y)) {
+      } else if (p.type !== 'colonne' && p.type !== 'os' && p.type !== 'main' && p.type !== 'marque' && p.type !== 'anneauGlas' && p.type !== 'clocheTombe' && G.Monde.dansPierre(niv, p.x, p.y)) {
         p.mort = true; FX.etincelles(p.x, p.y, 5, p.type === 'dard' ? '#ff4d58' : '#ffd27a'); continue;
       }
       if (p.type === 'clocheTombe') {
@@ -330,6 +347,7 @@
           if (U.chevauche(hx, hy, hw, hh, e.x, e.y, e.w, e.h)) {
             p.touches.add(e);
             toucher(jeu, e, p.deg, Math.sign(p.vx) || (e.x > p.x ? 1 : -1), { art: p.art, deDos: true, vertical: p.vy > 100 ? 'bas' : undefined });
+            if (p.cloue && !e.mort) { e.etourdi = Math.max(e.etourdi || 0, p.cloue); e.vx = 0; }
             if (p.type === 'dard') { p.mort = true; break; }
           }
         }
@@ -371,6 +389,16 @@
           ctx.fillStyle = '#fff6d8'; ctx.fillRect(x - 2, y - 24, 4, 48);
           for (let i = 0; i < 48; i += 6) { ctx.fillStyle = '#9a7430'; ctx.fillRect(x - 6, y - 24 + i, 12, 2); }
           ctx.globalAlpha = 1;
+          break;
+        }
+        case 'os': { // ossements qui jaillissent puis retombent dans la terre
+          const k = p.vie / p.vie0, hgt = Math.round(32 * Math.min(1, (1 - k) * 4) * Math.min(1, k * 3)), base = y + 16;
+          for (let i = -1; i <= 1; i++) {
+            const hh = Math.max(0, hgt - Math.abs(i) * 8);
+            ctx.fillStyle = '#c8bca4'; ctx.fillRect(x + i * 4 - 1, base - hh, 3, hh);
+            ctx.fillStyle = '#f3ead8'; ctx.fillRect(x + i * 4, base - hh, 1, hh);
+            if (hh > 3) { ctx.fillStyle = '#f3ead8'; ctx.fillRect(x + i * 4 - 2, base - hh, 5, 2); }
+          }
           break;
         }
         default: G.Boss && G.Boss.dessinerProjectile && G.Boss.dessinerProjectile(p, ctx, x, y);

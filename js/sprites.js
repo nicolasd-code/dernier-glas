@@ -215,6 +215,41 @@
         Q.px(tx - s * 3, ty + c * 3, 'O'); Q.px(tx + s * 3, ty - c * 3, 'O');
         // lanterne à la ceinture
       }
+    },
+    // La Fossoyeuse (v2) : capuche de cendre, yeux verts de feu follet, tablier de cuir, pelle de fossoyeur
+    fossoyeuse: {
+      W: 24, H: 26, yH: 17, hanches: [9, 12], jF: 'U', jB: 'D', botte: 'D', ep: 2,
+      epaule: [13, 9], manche: 'A', main: 'F', queue: 'A', yQueue: 14,
+      buste: [
+        '.........AAAA...........',
+        '........AAAAAA..........',
+        '.......AAAAAAAA.........',
+        '.......AAADDDDA.........',
+        '.......AADFFFFD.........',
+        '.......AADFgFgD.........',
+        '.......AAAFFFF..........',
+        '......AAAAUUU...........',
+        '.....AAAUUUUUAA.........',
+        '.....AAUUULLUUAA........',
+        '.....AAUULLLLUUA........',
+        '.....AAUULLLLUUA........',
+        '.....AAUULLLLUUA........',
+        '.....AAUULKLLUUA........',
+        '.....AAUULLLLUUA........',
+        '....AAAUUULLUUUAA.......',
+        '....AAAUUU..UUUAA.......',
+        '...AAAUUU....UUAAA......',
+        '...AAAAU......AAAA......',
+        '..AAA..........AAA......'
+      ],
+      arme(Q, hx, hy, a, pose) {
+        const r = a * Math.PI / 180, c = Math.cos(r), s = Math.sin(r);
+        if (pose === 'boire') { Q.poser(hx, hy - 3, ['S', 'r', 'r']); return; }
+        // pelle : long manche de bois, fer large et un peu courbe
+        Q.trait(hx - c * 3, hy - s * 3, hx + c * 8, hy + s * 8, 'K', 1);
+        const tx = hx + c * 9, ty = hy + s * 9;
+        for (let k = 0; k < 5; k++) Q.trait(tx + c * k - s * 2, ty + s * k + c * 2, tx + c * k + s * 2, ty + s * k - c * 2, k === 4 ? 'W' : 'S', 1);
+      }
     }
   };
 
@@ -745,7 +780,8 @@
   const COULEURS_LAME = {
     chasseur: ['#ffffff', '#e8e2f0', '#b9a9c8', '#7a3348'],
     saignee: ['#ffe0e0', '#ff5a64', '#c01830', '#5e0a1a'],
-    penitent: ['#fff6d8', '#f3d48e', '#e2b85c', '#8a5a20']
+    penitent: ['#fff6d8', '#f3d48e', '#e2b85c', '#8a5a20'],
+    fossoyeuse: ['#eafff4', '#8dffc8', '#4fa884', '#2a4a3c']
   };
   function lames(id, r1, r2) {
     const cols = COULEURS_LAME[id];
@@ -787,8 +823,8 @@
     charger() {
       const t0 = performance.now();
       const S = this;
-      S.heros = { chasseur: construireHeros('chasseur'), saignee: construireHeros('saignee'), penitent: construireHeros('penitent') };
-      S.lames = { chasseur: lames('chasseur', 9, 22), saignee: lames('saignee', 8, 18), penitent: lames('penitent', 12, 30) };
+      S.heros = { chasseur: construireHeros('chasseur'), saignee: construireHeros('saignee'), penitent: construireHeros('penitent'), fossoyeuse: construireHeros('fossoyeuse') };
+      S.lames = { chasseur: lames('chasseur', 9, 22), saignee: lames('saignee', 8, 18), penitent: lames('penitent', 12, 30), fossoyeuse: lames('fossoyeuse', 11, 27) };
       S.fievreux = fievreux();
       S.torche = torche();
       S.bete = bete();

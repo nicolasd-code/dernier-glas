@@ -124,7 +124,35 @@ const { servir } = require('./serveur');
   verifier(combat.soin > 0, 'tuer au contact soigne (bain de sang : +' + Math.round(combat.soin) + ' PV)');
   verifier(combat.style > 0, 'le style monte (' + combat.style + ' points, rang ' + combat.rang + ')');
 
-  // 7. Migration d'une sauvegarde v1 (4 zones)
+  // 7. Cinématique d'un gardien : elle fige le jeu, cadre, zoome, fait parler, puis rend la main ; elle se passe
+  const arene = await page.evaluate(() => {
+    for (let g = 1; g < 200; g++) for (let z = 1; z <= 7; z++) {
+      const niv = G.Monde.construire(z, g + z * 7919);
+      const m = niv.morceaux.find(m => m.boss);
+      if (m) return { z, g, boss: m.boss };
+    }
+    return null;
+  });
+  verifier(!!arene, 'un cercle avec un gardien existe ' + JSON.stringify(arene));
+  const entrerArene = async () => {
+    await page.evaluate(c => { localStorage.clear(); G.Jeu.continuer({ version: 2, classe: 'chasseur', zone: c.z, graine: c.g, reliques: [] }); }, arene);
+    await attendre(200);
+    await page.evaluate(() => { const a = G.Jeu.arenes.find(a => a.boss); G.Joueur.placer(G.Jeu.J, (a.x0 + a.x1) / 2 - 60, a.sol); G.Jeu.J.invuln = 99; });
+    await attendre(250);
+  };
+  await entrerArene();
+  verifier(await page.evaluate(() => G.Jeu.etat === 'cine' && G.Cinematique.bandes() > 0), 'entrer dans l’arène du gardien lance la cinématique');
+  await attendre(2600);
+  const cine = await page.evaluate(() => ({ zoom: G.Cinematique.zoom(), bulles: document.querySelectorAll('#bulles .bulle').length }));
+  verifier(cine.zoom > 1.2 && cine.bulles === 1, 'la caméra zoome et une réplique s’affiche (zoom ' + cine.zoom.toFixed(2) + ')');
+  await capture('cinematique');
+  await page.waitForFunction(() => G.Jeu.etat === 'jeu', null, { timeout: 20000 }).catch(() => {});
+  verifier(await page.evaluate(() => G.Jeu.etat === 'jeu' && !!G.Jeu.boss && document.querySelectorAll('#bulles .bulle').length === 0), 'la cinématique se termine et le combat commence');
+  await entrerArene();
+  await page.keyboard.press('Space'); await attendre(150);
+  verifier(await page.evaluate(() => G.Jeu.etat === 'jeu' && !G.Cinematique.active()), 'Saut passe la cinématique');
+
+  // 8. Migration d'une sauvegarde v1 (4 zones)
   const migree = await page.evaluate(() => {
     G.stock.ecrire('partie', { classe: 'saignee', zone: 4, echos: 120, tues: 3, morts: 1, temps: 50, comboMax: 4, reliques: [], graine: 42 });
     return G.Jeu.lireSauvegarde();

@@ -20,7 +20,9 @@
   const CLASSES = {
     chasseur: { vie: 100, vitesse: 140, degats: 12, cadence: 0.2, portee: [30, 26], art: 'tromblon', armure: 1, ferveur: 7 },
     saignee: { vie: 80, vitesse: 148, degats: 6, cadence: 0.13, tir: true, art: 'hemorragie', armure: 1, ferveur: 4.5, vol: 3 },
-    penitent: { vie: 140, vitesse: 126, degats: 22, cadence: 0.36, portee: [44, 34], art: 'sentence', armure: 0.8, superArmure: true, ferveur: 9 }
+    penitent: { vie: 140, vitesse: 126, degats: 22, cadence: 0.36, portee: [44, 34], art: 'sentence', armure: 0.8, superArmure: true, ferveur: 9 },
+    // v2 : allonge de la pelle, cadence moyenne ; elle « récolte » : chaque mise à mort remplit la Ferveur (ferveurMort)
+    fossoyeuse: { vie: 115, vitesse: 134, degats: 15, cadence: 0.26, portee: [40, 28], art: 'exhumation', armure: 0.95, ferveur: 5, ferveurMort: 12 }
   };
   const COUT_ART = 34;
   // L'Art coûte un quart de moins avec le talent « Art allégé » (Foi 6).

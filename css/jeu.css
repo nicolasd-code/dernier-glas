@@ -93,7 +93,8 @@ h1 { display: grid; line-height: 0.82; color: var(--texte); text-shadow: 0 0 24p
 /* classes */
 #classes { background: rgba(8, 5, 11, 0.9); align-content: start; gap: 14px; }
 .classes-tete { display: grid; gap: 4px; padding-right: 90px; }
-.classes-liste { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; }
+.classes-liste { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; }
+@media (max-width: 1000px) and (orientation: landscape) { .classes-liste { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
 .carte-classe {
   display: grid; grid-template-rows: auto auto 1fr auto; gap: 8px; text-align: left; min-width: 0;
   font: inherit; color: inherit; background: var(--cuir); border: 1px solid var(--trait); border-radius: 10px; padding: 12px; cursor: pointer;
@@ -255,3 +256,8 @@ body.portrait .stick-aide { bottom: calc(40px + var(--sab)); }
 .carte-attribut li.prochain b { color: var(--teinte); }
 .carte-attribut .bouton { justify-self: start; pointer-events: none; }
 #autel-message { min-height: 1.4em; margin-top: 12px; color: var(--or-clair); }
+
+/* ---------------------------------------------------------------- cinématiques */
+body.en-cine #controles, body.en-cine #b-pause { opacity: 0; transition: opacity 0.3s; }
+body.en-cine #annonce { display: none; }
+body.en-cine #bulles .bulle { font-size: 1.05rem; }
