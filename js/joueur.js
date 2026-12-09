@@ -23,11 +23,15 @@
     penitent: { vie: 140, vitesse: 126, degats: 22, cadence: 0.36, portee: [44, 34], art: 'sentence', armure: 0.8, superArmure: true, ferveur: 9 }
   };
   const COUT_ART = 34;
+  // L'Art coûte un quart de moins avec le talent « Art allégé » (Foi 6).
+  const coutArt = J => (G.RPG.a(J, 'artAllege') ? Math.round(COUT_ART * 0.75) : COUT_ART);
+  // Multiplicateur de dégâts du héros : reliques, rang (Force, Fureur) et Envers. Un seul endroit pour tous les coups.
+  const puissance = J => J.mods.degats * G.RPG.multDegats(J) * (J.envers ? 1.2 : 1);
   let idAttaque = 1;
 
   function creer(classe) {
     const D = CLASSES[classe];
-    return {
+    const J = {
       classe, D, x: 0, y: 0, w: 10, h: 20, vx: 0, vy: 0, face: 1, sol: false, murG: false, murD: false,
       vie: D.vie, vieMax: D.vie, riposte: 0, riposteT: 0, ferveur: 0, fioles: 3, fiolesMax: 3,
       coyote: 0, sauts: 1, ruees: 1, rueeT: 0, rueeCd: 0, rueeDx: 0, rueeDy: 0, verrou: 0, descendre: 0,
@@ -37,6 +41,8 @@
       mods: { degats: 1, sauts: 0, riposte: 1, rueeBlesse: 0, lumiere: 0, ferveur: 1, soin: 1, vol: D.vol || 0, ames: 8, combo: 1, ruees: 0 },
       reliques: [], envers: false, ames: 0, frappes: 0
     };
+    G.RPG.initialiser(J); // J.profil (rang, points) et J.rpg (valeurs dérivées)
+    return J;
   }
 
   function placer(J, x, y) { J.x = x - J.w / 2; J.y = y - J.h; J.vx = J.vy = 0; J.sur.x = J.x; J.sur.y = J.y; J.rueeT = 0; J.attaque = null; J.ecrase = false; }
@@ -56,15 +62,20 @@
     // Aide au saut (réglable) : coyote = grâce après avoir quitté le bord ; tampon = saut demandé un peu trop tôt.
     const AIDE = G.Reglages.aideSaut();
 
-    const vit = J.D.vitesse;
+    const vit = J.D.vitesse * J.rpg.vitesse;
+    const fantome = G.RPG.a(J, 'rueeFantome');
+    // aura de l'attribut dominant : le personnage montre ce qu'il est devenu
+    const aura = G.RPG.couleur(J);
+    if (aura && J.profil.rang >= 4 && Math.random() < 0.06 + J.profil.rang * 0.006) FX.particule(J.x + Math.random() * J.w, J.y + J.h - Math.random() * J.h, 0, -20, 0.6, aura, 1, FX.EMIS | FX.MONTE);
     const dir = E.droite ? 1 : E.gauche ? -1 : 0;
 
     // ---- fiole
     if (J.boireT > 0) {
       J.boireT -= dt;
       if (J.boireT <= 0) {
-        const soin = J.vieMax * 0.4 * J.mods.soin;
+        const soin = J.vieMax * 0.4 * J.mods.soin * J.rpg.soin;
         J.vie = Math.min(J.vieMax, J.vie + soin); J.riposte = 0;
+        if (G.RPG.a(J, 'fioleArdente')) J.ferveur = Math.min(100, J.ferveur + 33);
         FX.ames(J.x + J.w / 2, J.y + 4, 14, '#ff4d58');
         FX.lumiere(J.x + J.w / 2, J.y + 8, 60, 0.8, 0.4);
         G.Son.jouer('fiole');
@@ -82,8 +93,8 @@
     // ---- Art : maintenir Frappe quand la Ferveur est pleine
     if (E.tenu('frappe')) {
       J.tenuFrappe = (J.tenuFrappe || 0) + dt;
-      if (J.tenuFrappe >= 0.4 && !J.artPris && J.ferveur >= COUT_ART && J.rueeT <= 0) {
-        J.artPris = true; J.ferveur -= COUT_ART; J.attaque = null; G.Combat.art(J, jeu);
+      if (J.tenuFrappe >= 0.4 && !J.artPris && J.ferveur >= coutArt(J) && J.rueeT <= 0) {
+        J.artPris = true; J.ferveur -= coutArt(J); J.attaque = null; G.Combat.art(J, jeu);
       }
     } else { J.tenuFrappe = 0; J.artPris = false; }
 
@@ -100,8 +111,8 @@
       }
       if (J.sol && dy > 0) dy = 0, dx = dx || J.face;
       if (dx) J.face = dx > 0 ? 1 : -1;
-      J.rueeDx = dx; J.rueeDy = dy; J.rueeT = K.RUEE_T * (J.classe === 'saignee' ? 1.15 : 1);
-      J.rueeCd = K.RUEE_CD; J.invuln = Math.max(J.invuln, J.rueeT + 0.06);
+      J.rueeDx = dx; J.rueeDy = dy; J.rueeT = K.RUEE_T * (J.classe === 'saignee' ? 1.15 : 1) * (fantome ? 1.25 : 1);
+      J.rueeCd = K.RUEE_CD * (1 - Math.min(0.4, J.rpg.recharge)) * (fantome ? 0.5 : 1); J.invuln = Math.max(J.invuln, J.rueeT + 0.06);
       if (!J.sol) J.ruees--;
       J.attaque = null; J.ecrase = false; J.traineT = 0; J.rueeTouches = new Set(); J.coupeT = 0;
       J.rueeX0 = J.x + J.w / 2; J.rueeY0 = J.y + J.h / 2;
@@ -114,11 +125,11 @@
     }
 
     // ---- art (compétence de classe)
-    if (E.recent('art', 0.12) && J.ferveur >= COUT_ART && J.boireT <= 0 && J.rueeT <= 0) {
+    if (E.recent('art', 0.12) && J.ferveur >= coutArt(J) && J.boireT <= 0 && J.rueeT <= 0) {
       E.consommer('art');
-      J.ferveur -= COUT_ART;
+      J.ferveur -= coutArt(J);
       G.Combat.art(J, jeu);
-    } else if (E.recent('art', 0.12) && J.ferveur < COUT_ART) { E.consommer('art'); }
+    } else if (E.recent('art', 0.12) && J.ferveur < coutArt(J)) { E.consommer('art'); }
 
     // ---- frappe
     if ((E.recent('frappe', 0.14) || (E.tenu('frappe') && J.tenuFrappe > 0.16)) && J.attaqueCd <= 0 && J.boireT <= 0 && J.rueeT <= 0 && !J.ecrase) {
@@ -242,7 +253,13 @@
     }
   }
 
-  function couleurRuee(J) { return J.envers ? '#9ff6ff' : { chasseur: '#c9b8f0', saignee: '#ff4d58', penitent: '#f3d48e' }[J.classe]; }
+  // Couleur de la ruée : celle de la classe, puis celle de l'attribut dominant à partir du rang 8 (évolution visible)
+  const COUL_CLASSE = { chasseur: '#c9b8f0', saignee: '#ff4d58', penitent: '#f3d48e', fossoyeuse: '#8dffc8' };
+  function couleurRuee(J) {
+    if (J.envers) return '#9ff6ff';
+    if (J.profil && J.profil.rang >= 8 && G.RPG.couleur(J)) return G.RPG.couleur(J);
+    return COUL_CLASSE[J.classe];
+  }
 
   function contact(J, niv, cote) {
     const tx = Math.floor((cote > 0 ? J.x + J.w + 1.5 : J.x - 1.5) / T);
@@ -269,10 +286,11 @@
     if (J.mort) return;
     const danger = cause === 'pics' || cause === 'vide';
     if (!danger && (J.invuln > 0 || J.rueeT > 0)) return;
+    if (!danger && jeu.calme) return; // zone calme : rien ne t'y atteint
     if (danger && J.invuln > 0.5 && cause === 'pics') { // déjà en train de revenir
       J.x = J.sur.x; J.y = J.sur.y; J.vx = J.vy = 0; return;
     }
-    let d = deg * J.D.armure * (J.envers ? 1.25 : 1) * (jeu.difficulte || 1);
+    let d = deg * J.D.armure * G.RPG.multRecus(J) * (J.envers ? 1.25 : 1) * (jeu.difficulte || 1);
     J.vie -= d;
     J.riposte = Math.min(J.riposte + d, J.vieMax);
     J.riposteT = 0.9;
@@ -307,13 +325,13 @@
       J.vie = Math.min(J.vieMax, J.vie + gain); J.riposte -= gain;
       if (gain > 0.5) G.Effets.ames(J.x + J.w / 2, J.y + 6, 2, '#ff8a5a');
     }
-    J.ferveur = Math.min(100, J.ferveur + J.D.ferveur * J.mods.ferveur);
+    J.ferveur = Math.min(100, J.ferveur + J.D.ferveur * J.mods.ferveur * J.rpg.ferveur);
     J.frappes++;
   }
 
   // ---------------------------------------------------------------- image courante
   function image(J) {
-    const F = G.Sprites.heros[J.classe];
+    const F = G.RPG.images(J); // le héros, recoloré selon son attribut dominant (évolution)
     if (J.boireT > 0) return F.boire;
     if (J.blesseT > 0) return F.blesse;
     if (J.rueeT > 0) return J.coupeT > 0 ? F.traversee : F.ruee;
@@ -343,7 +361,15 @@
     const img = image(J);
     G.Pixel.dessiner(ctx, img, J.x + J.w / 2 - cx, J.y + J.h - cy + 1, J.face, emissif ? 2 : 0);
     ctx.globalAlpha = 1;
+    // évolution : yeux qui brillent (rang 8), couronne d'épines (rang 14), dans la couleur de l'attribut dominant
+    const c = G.RPG.couleur(J);
+    if (emissif && c && J.rueeT <= 0) {
+      const hx = Math.round(J.x + J.w / 2 - cx + J.face * 2), hy = Math.round(J.y - cy + 3 + (J.blesseT > 0 ? 1 : 0));
+      ctx.fillStyle = c;
+      if (J.profil.rang >= 8) { ctx.fillRect(hx, hy + 2, 1, 1); ctx.globalAlpha = 0.35; ctx.drawImage(G.Sprites.lueur(16, c), hx - 16, hy + 2 - 16); ctx.globalAlpha = 1; }
+      if (J.profil.rang >= 14) for (let k = -3; k <= 3; k += 2) { ctx.fillRect(hx - J.face * 2 + k, hy - 4, 1, 1); ctx.fillRect(hx - J.face * 2 + k + 1, hy - 5 - (k & 2 ? 1 : 0), 1, 1); }
+    }
   }
 
-  G.Joueur = { couleurRuee, K, CLASSES, COUT_ART, creer, placer, maj, blesser, soigner, aTouche, rebondir, image, dessiner, nouvelId: () => idAttaque++ };
+  G.Joueur = { couleurRuee, K, CLASSES, COUT_ART, coutArt, puissance, creer, placer, maj, blesser, soigner, aTouche, rebondir, image, dessiner, nouvelId: () => idAttaque++ };
 })(window.G);

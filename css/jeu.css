@@ -218,3 +218,40 @@ body.portrait .stick-aide { bottom: calc(40px + var(--sab)); }
 .touche { width: 100%; min-width: 88px; }
 .touche.attente { border-color: var(--sang-vif); color: var(--sang-vif); }
 @media (max-width: 560px) { .param-ligne { grid-template-columns: 1fr auto; } .param-ligne input[type="range"] { grid-column: 1 / 2; } .segments, .bascule { grid-column: 1 / -1; } }
+
+/* ---------------------------------------------------------------- bulles de texte (stèles, témoins, cinématiques) */
+#bulles { position: fixed; inset: 0; pointer-events: none; z-index: 9; overflow: hidden; }
+.bulle {
+  position: absolute; left: 0; top: 0; max-width: min(320px, 70vw); padding: 8px 12px 9px;
+  font: 500 0.95rem/1.35 var(--f-texte); color: var(--texte); background: rgba(11, 8, 16, 0.92);
+  border: 1px solid var(--trait); border-radius: 8px; box-shadow: 0 6px 18px rgba(0, 0, 0, 0.5);
+  margin-top: -10px; will-change: transform;
+}
+.bulle::after { content: ''; position: absolute; left: calc(50% + var(--pointe, 0px)); bottom: -6px; width: 10px; height: 10px; margin-left: -5px; background: inherit; border-right: 1px solid var(--trait); border-bottom: 1px solid var(--trait); transform: rotate(45deg); }
+.bulle .bulle-nom { display: block; font-size: 0.72rem; letter-spacing: 0.12em; text-transform: uppercase; color: var(--or-clair); margin-bottom: 2px; }
+.bulle[data-style="inscription"] { font-family: var(--f-recit, serif); font-style: italic; color: #e8dcc0; background: rgba(34, 28, 38, 0.94); border-color: #5a4f60; }
+.bulle[data-style="cri"] { font-weight: 800; font-size: 1.1rem; color: #fff; background: var(--sang); border-color: var(--sang-vif); text-transform: uppercase; }
+.bulle.entre { animation: bulle-entre 0.22s ease-out; }
+@keyframes bulle-entre { from { opacity: 0; margin-top: -2px; } to { opacity: 1; margin-top: -10px; } }
+@media (prefers-reduced-motion: reduce) { .bulle.entre { animation: none; } }
+
+/* ---------------------------------------------------------------- autel (communier) */
+.autel-attributs { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 180px), 1fr)); gap: 10px; margin-top: 10px; }
+.carte-attribut {
+  --teinte: var(--or); display: grid; gap: 8px; align-content: start; text-align: left; font: inherit; color: inherit;
+  background: var(--cuir-2); border: 1px solid var(--trait); border-top: 3px solid var(--teinte); border-radius: 10px; padding: 14px; cursor: pointer;
+}
+.carte-attribut:hover:not([disabled]), .carte-attribut:focus-visible { border-color: var(--teinte); box-shadow: inset 0 0 26px color-mix(in srgb, var(--teinte) 18%, transparent); outline: none; }
+.carte-attribut[disabled] { cursor: default; opacity: 0.62; }
+.carte-attribut h3 { margin: 0; font-size: 1.3rem; color: var(--teinte); }
+.carte-attribut .effet { margin: 0; color: var(--texte-2); font-size: 0.9rem; }
+.carte-attribut .perles { display: flex; gap: 3px; }
+.carte-attribut .perles i { width: 14px; height: 6px; border-radius: 2px; background: #2a2233; }
+.carte-attribut .perles i.palier { box-shadow: 0 0 0 1px var(--trait); }
+.carte-attribut .perles i.on { background: var(--teinte); }
+.carte-attribut ul { margin: 0; padding-left: 16px; display: grid; gap: 4px; font-size: 0.85rem; color: var(--texte-2); }
+.carte-attribut li.acquis { color: var(--texte); }
+.carte-attribut li.acquis::marker { content: '✦ '; color: var(--teinte); }
+.carte-attribut li.prochain b { color: var(--teinte); }
+.carte-attribut .bouton { justify-self: start; pointer-events: none; }
+#autel-message { min-height: 1.4em; margin-top: 12px; color: var(--or-clair); }

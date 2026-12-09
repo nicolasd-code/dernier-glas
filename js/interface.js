@@ -6,7 +6,7 @@
   'use strict';
   const $ = id => document.getElementById(id);
   const jeu = G.Jeu, R = G.Recit;
-  const ecrans = ['titre', 'prologue', 'classes', 'pause', 'mort', 'relique', 'chroniques', 'fin', 'parametres'];
+  const ecrans = ['titre', 'prologue', 'classes', 'pause', 'mort', 'relique', 'chroniques', 'fin', 'parametres', 'autel'];
   function montrer(id) { ecrans.forEach(e => { $(e).hidden = e !== id; }); }
   function cacherTout() { ecrans.forEach(e => { $(e).hidden = true; }); }
   function enJeu(oui) { $('controles').hidden = !oui; $('hud').hidden = !oui; }
@@ -47,14 +47,14 @@
     jeu.etat = 'titre';
     enJeu(false);
     montrer('titre');
-    const sauve = G.stock.lire('partie', null);
+    const sauve = jeu.lireSauvegarde();
     $('b-continuer').hidden = !sauve;
     if (sauve) $('b-continuer').textContent = 'Continuer : ' + R.classes[sauve.classe].nom + ', ' + R.zones[sauve.zone].num.toLowerCase();
     majReglages();
     G.Son.musique('titre');
   }
   $('b-jouer').onclick = () => { G.Son.jouer('menu'); pleinEcran(); ouvrirPrologue(); };
-  $('b-continuer').onclick = () => { const s = G.stock.lire('partie', null); if (!s) return; pleinEcran(); lancer(() => jeu.continuer(s)); };
+  $('b-continuer').onclick = () => { const s = jeu.lireSauvegarde(); if (!s) return; pleinEcran(); lancer(() => jeu.continuer(s)); };
   $('b-chroniques').onclick = () => ouvrirChroniques('titre');
 
   // ---------------------------------------------------------------- prologue
@@ -159,9 +159,9 @@
     majBoutons(J) {
       if (!J) return;
       const fr = $('controles').querySelector('.t-frappe');
-      const pret = J.ferveur >= G.Joueur.COUT_ART;
+      const pret = J.ferveur >= G.Joueur.coutArt(J);
       if (fr.classList.contains('pret') !== pret) fr.classList.toggle('pret', pret);
-      const h = pret ? '100%' : Math.round(J.ferveur / G.Joueur.COUT_ART * 100) + '%';
+      const h = pret ? '100%' : Math.round(J.ferveur / G.Joueur.coutArt(J) * 100) + '%';
       const j = fr.querySelector('.jauge-art'); if (j.style.height !== h) j.style.height = h;
     },
     pause(oui) {
@@ -169,7 +169,7 @@
         if (jeu.etat !== 'jeu') return;
         jeu.etat = 'pause'; G.Entree.relacherTout(); G.Son.suspendre(true);
         const Z = R.zones[jeu.zone];
-        $('pause-info').textContent = Z.num + ' : ' + Z.nom + '. ' + G.util.format(jeu.echos) + ' échos, ' + jeu.tues + ' mises à mort, ' + jeu.morts + ' morts.';
+        $('pause-info').textContent = Z.num + ' : ' + Z.nom + '. ' + G.RPG.titre(jeu.J) + '. ' + G.util.format(jeu.echos) + ' échos, ' + jeu.tues + ' mises à mort, ' + jeu.morts + ' morts.';
         $('pause-reliques').innerHTML = jeu.J.reliques.map(id => '<span>' + R.reliques.find(r => r.id === id).nom + '</span>').join('');
         majReglages();
         montrer('pause');
@@ -212,11 +212,54 @@
         $('fin-texte').textContent = 'Le Dernier Glas';
         $('fin-texte').style.fontFamily = 'var(--f-titre)';
         const st = $('fin-stats');
-        st.innerHTML = '<dl style="display:contents"><dt>Classe</dt><dd>' + R.classes[jeu.classe].nom + '</dd><dt>Temps</dt><dd>' + G.util.temps(jeu.temps) + '</dd><dt>Échos de sang</dt><dd>' + G.util.format(jeu.echos) + '</dd><dt>Mises à mort</dt><dd>' + jeu.tues + '</dd><dt>Plus long combo</dt><dd>×' + jeu.comboMax + '</dd><dt>Morts</dt><dd>' + jeu.morts + '</dd></dl>';
+        st.innerHTML = '<dl style="display:contents"><dt>Classe</dt><dd>' + R.classes[jeu.classe].nom + '</dd><dt>Temps</dt><dd>' + G.util.temps(jeu.temps) + '</dd><dt>Rang</dt><dd>' + G.RPG.titre(jeu.J) + '</dd><dt>Échos de sang</dt><dd>' + G.util.format(jeu.echosTotal) + '</dd><dt>Mises à mort</dt><dd>' + jeu.tues + '</dd><dt>Plus long combo</dt><dd>×' + jeu.comboMax + '</dd><dt>Morts</dt><dd>' + jeu.morts + '</dd></dl>';
         st.hidden = false; $('fin-pied').hidden = true; $('b-fin-titre').hidden = false;
       };
     }
   };
+  // ---------------------------------------------------------------- autel (communier : dépenser ses échos)
+  // Le jeu est en pause pendant la communion (état 'autel'). Chaque carte = un attribut, avec son prochain talent.
+  function majAutel(message) {
+    const J = jeu.J, RPG = G.RPG, prix = RPG.cout(J.profil.rang);
+    $('autel-etat').textContent = RPG.titre(J) + '. ' + G.util.format(jeu.echos) + ' échos. Prochain rang : ' + G.util.format(prix) + ' échos.';
+    const box = $('autel-attributs');
+    box.innerHTML = '';
+    for (const id of RPG.ORDRE) {
+      const A = RPG.ATTRIBUTS[id], n = J.profil.points[id];
+      const prochain = RPG.PALIERS.findIndex(p => p > n);
+      const b = document.createElement('button');
+      b.type = 'button'; b.className = 'carte-attribut';
+      b.style.setProperty('--teinte', A.couleur);
+      const max = n >= RPG.MAX_POINTS;
+      b.disabled = max || jeu.echos < prix;
+      b.innerHTML = '<h3>' + A.nom + '</h3><p class="effet">' + A.effet + '</p>' +
+        '<span class="perles" aria-label="' + n + ' sur ' + RPG.MAX_POINTS + '">' + Array.from({ length: RPG.MAX_POINTS }, (_, i) => '<i class="' + (i < n ? 'on' : '') + (RPG.PALIERS.indexOf(i + 1) >= 0 ? ' palier' : '') + '"></i>').join('') + '</span>' +
+        '<ul>' + A.talents.map((t, i) => '<li class="' + (J.rpg.talents.has(t.id) ? 'acquis' : i === prochain ? 'prochain' : '') + '"><b>' + t.nom + '</b> (' + RPG.PALIERS[i] + ') : ' + t.texte + '</li>').join('') + '</ul>' +
+        '<span class="bouton principal">' + (max ? 'Accompli' : 'Offrir ' + G.util.format(prix)) + '</span>';
+      b.onclick = () => {
+        const r = RPG.acheter(jeu, id);
+        if (!r.ok) { G.Son.jouer('bouclier'); return; }
+        G.Son.jouer('relique'); G.Son.cloche(196 + J.profil.rang * 8, 0.18, 3);
+        G.Effets.ames(J.x + J.w / 2, J.y + J.h / 2, 30, A.couleur);
+        jeu.sauver();
+        majAutel(r.talent ? 'Talent éveillé : ' + r.talent.nom + '. ' + r.talent.texte : 'Le sang de l’autel coule en toi. ' + A.nom + ' ' + J.profil.points[id] + '.');
+      };
+      box.appendChild(b);
+    }
+    $('autel-message').textContent = message || '';
+  }
+  function fermerAutel() { cacherTout(); jeu.etat = 'jeu'; G.Entree.oublier(); }
+  G.UI.autel = function () {
+    if (jeu.etat !== 'jeu') return;
+    jeu.etat = 'autel'; G.Entree.relacherTout();
+    majAutel('');
+    montrer('autel');
+    const b = $('autel-attributs').querySelector('button:not([disabled])') || $('b-autel-fermer');
+    b.focus();
+  };
+  $('b-autel-fermer').onclick = fermerAutel;
+  $('autel').addEventListener('keydown', e => { if (e.code === 'Escape') { e.preventDefault(); fermerAutel(); } });
+
   $('b-fin-titre').onclick = () => { $('fin-texte').style.fontFamily = ''; ouvrirTitre(); };
   $('b-pause').onclick = () => G.UI.pause(true);
   $('b-reprendre').onclick = () => G.UI.pause(false);
@@ -236,6 +279,10 @@
     h += '<section><h3>Bestiaire</h3><dl>' + Object.keys(R.bestiaire).map(k => vus.has(k)
       ? '<dt>' + R.bestiaire[k].nom + '</dt><dd>' + R.bestiaire[k].texte + '</dd>'
       : '<div class="inconnu"><dt>Inconnu</dt><dd>Tu ne l’as pas encore croisé.</dd></div>').join('') + '</dl></section>';
+    const lus = [];
+    for (const z of Object.keys(R.steles)) R.steles[z].forEach((t, i) => { if (vus.has('stele:' + z + ':' + i)) lus.push('<dd>' + t + '</dd>'); });
+    for (const z of Object.keys(R.temoins)) if (vus.has('temoin:' + z)) lus.push('<dt>' + R.temoins[z].nom + '</dt><dd>' + R.temoins[z].lignes.join(' ') + '</dd>');
+    if (lus.length) h += '<section><h3>Inscriptions et témoins</h3><dl>' + lus.join('') + '</dl></section>';
     h += '<section><h3>L’Envers</h3><dl><dd>' + R.envers + '</dd></dl></section>';
     const rec = G.stock.lire('records', {});
     const lignes = Object.keys(rec).map(k => '<dt>' + R.classes[k].nom + '</dt><dd>' + G.util.temps(rec[k].temps) + ', ' + G.util.format(rec[k].echos) + ' échos, ' + rec[k].morts + ' morts</dd>');
@@ -250,5 +297,5 @@
   ouvrirTitre();
   // accès direct pour les essais : #essai-chasseur, #essai-saignee-3 ...
   const m = /^#essai-(chasseur|saignee|penitent)(?:-(\d))?$/.exec(location.hash);
-  if (m) { G.stock.ecrire('prologueVu', true); lancer(() => { jeu.nouvellePartie(m[1]); if (m[2] && +m[2] > 1) jeu.continuer({ classe: m[1], zone: +m[2], graine: jeu.graine, reliques: [] }); }); }
+  if (m) { G.stock.ecrire('prologueVu', true); lancer(() => { jeu.nouvellePartie(m[1]); if (m[2] && +m[2] > 1) jeu.continuer({ version: 2, classe: m[1], zone: +m[2], graine: jeu.graine, reliques: [], echos: 2000 }); }); }
 })(window.G);

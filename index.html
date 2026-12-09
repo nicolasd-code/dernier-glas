@@ -8,6 +8,7 @@
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Alegreya+Sans:ital,wght@0,400;0,500;0,700;0,800;1,400&family=Grenze+Gotisch:wght@500;700;900&family=IM+Fell+English:ital@0;1&display=swap">
 <link rel="stylesheet" href="css/jeu.css">
 <canvas id="ecran" aria-label="Le jeu"></canvas>
+<div id="bulles" aria-live="polite"></div>
 
 <div id="controles" hidden>
   <div class="stick-base" aria-hidden="true"><div class="stick-bouton"></div></div>
@@ -91,6 +92,15 @@
   </div>
 </section>
 
+<section id="autel" class="ecran-menu voile" hidden aria-labelledby="titre-autel">
+  <div class="cadre large defile">
+    <header class="entete"><div><p class="surtitre">Autel du sang</p><h2 id="titre-autel">Communier</h2></div><button type="button" id="b-autel-fermer" class="bouton petit">Se relever</button></header>
+    <p id="autel-etat" class="discret"></p>
+    <div id="autel-attributs" class="autel-attributs"></div>
+    <p id="autel-message" class="recit" aria-live="polite"></p>
+  </div>
+</section>
+
 <section id="chroniques" class="ecran-menu voile" hidden>
   <div class="cadre large defile">
     <header class="entete"><h2>Chroniques de Vœlmor</h2><button type="button" id="b-chroniques-fermer" class="bouton petit">Fermer</button></header>
@@ -122,14 +132,18 @@
 <script src="js/son.js"></script>
 <script src="js/entree.js"></script>
 <script src="js/recit.js"></script>
+<script src="js/recit-v2.js"></script>
 <script src="js/niveaux.js"></script>
 <script src="js/decor.js"></script>
 <script src="js/monde.js"></script>
 <script src="js/effets.js"></script>
+<script src="js/rpg.js"></script>
 <script src="js/joueur.js"></script>
 <script src="js/ennemis.js"></script>
 <script src="js/combat.js"></script>
 <script src="js/boss.js"></script>
+<script src="js/bulles.js"></script>
+<script src="js/elements.js"></script>
 <script src="js/jeu.js"></script>
 <script src="js/parametres.js"></script>
 <script src="js/interface.js"></script>

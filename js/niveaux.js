@@ -570,7 +570,7 @@
     const rangees = [];
     for (let k = 0; k < 3; k++) {
       const dir = k % 2 === 0 ? 1 : -1, etat = { hauteur: 0 }, liste = [];
-      if (k === 0) liste.push({ id: 'depart', rows: pad(SPECIAUX.depart.rows) });
+      if (k === 0) liste.push({ id: 'depart', rows: pad(SPECIAUX.depart.rows), calme: true }); // le seuil du cercle est une zone calme
       else liste.push({ id: 'sanctuaire', rows: pad(SPECIAUX.sanctuaire.rows), calme: true });
       // une pièce à mécanique par rangée : récit en haut, énigme au milieu, piège en bas (pièges dès le 1er cercle)
       const meca = k === 0 ? (recits.length ? special(G.util.melanger(rng, recits.slice())[0], { recit: true }) : null)

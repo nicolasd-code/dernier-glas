@@ -18,8 +18,12 @@
     etat: 'titre', J: null, niv: null, zone: 1, classe: 'chasseur', ennemis: [], projectiles: [], butins: [], retards: [],
     cloches: [], lampes: [], pendules: [], portes: [], arenes: [], boss: null, cam: { x: 0, y: 0, av: 0 },
     echos: 0, tues: 0, morts: 0, temps: 0, combo: 0, comboT: 0, comboMax: 0, vus: new Set(G.stock.lire('bestiaire', [])),
-    point: null, enversUtilise: false, ombreT: 0, t: 0, difficulte: 1, graine: 1, enCours: false, arene: null, horsJeu: 0
+    point: null, enversUtilise: 0, ombreT: 0, t: 0, difficulte: 1, graine: 1, enCours: false, arene: null, horsJeu: 0,
+    echosTotal: 0, enigmesResolues: new Set(), calme: false, el: null
   });
+
+  // Version du format de sauvegarde. À incrémenter à chaque changement de forme, avec une migration dans migrer().
+  const VERSION_SAUVE = 2;
 
   // ---------------------------------------------------------------- taille de l'écran
   function dimensionner() {
@@ -64,25 +68,57 @@
   jeu.nouvellePartie = function (classe) {
     jeu.classe = classe;
     jeu.J = G.Joueur.creer(classe);
-    jeu.echos = 0; jeu.tues = 0; jeu.morts = 0; jeu.temps = 0; jeu.comboMax = 0;
+    jeu.echos = 0; jeu.echosTotal = 0; jeu.tues = 0; jeu.morts = 0; jeu.temps = 0; jeu.comboMax = 0;
+    jeu.enigmesResolues = new Set();
     jeu.graine = (Math.random() * 1e9) | 0;
     chargerZone(1);
   };
-  jeu.continuer = function (sauve) {
+
+  // ---------------------------------------------------------------- sauvegarde
+  // La partie est enregistrée à chaque cloche sonnée, à chaque entrée dans une zone calme et à chaque cercle.
+  // Format v2 : { version, classe, zone, point:{x,y}|null, echos, echosTotal, tues, morts, temps, comboMax,
+  //               reliques:[id], graine, profil:{rang, points}, enigmes:[zone] }
+  // Une sauvegarde v1 (4 zones, sans profil) est migrée : son ancienne zone 4 (la Gorge) devient le cercle 7.
+  function migrer(sauve) {
+    if (!sauve || !sauve.classe) return null;
+    const v = sauve.version || 1;
+    if (v < 2) {
+      sauve = Object.assign({}, sauve, { version: 2, point: null, echosTotal: sauve.echos || 0, profil: null, enigmes: [] });
+      if (sauve.zone === 4) sauve.zone = G.Niveaux.NB_CERCLES;
+    }
+    if (!G.Sprites.heros[sauve.classe]) return null; // classe retirée : sauvegarde inutilisable
+    sauve.zone = U.clamp(sauve.zone | 0 || 1, 1, G.Niveaux.NB_CERCLES);
+    return sauve;
+  }
+  jeu.lireSauvegarde = () => migrer(G.stock.lire('partie', null));
+
+  jeu.continuer = function (brute) {
+    const sauve = migrer(brute);
+    if (!sauve) return jeu.nouvellePartie('chasseur');
     jeu.classe = sauve.classe;
-    jeu.J = G.Joueur.creer(sauve.classe);
-    jeu.echos = sauve.echos || 0; jeu.tues = sauve.tues || 0; jeu.morts = sauve.morts || 0; jeu.temps = sauve.temps || 0; jeu.comboMax = sauve.comboMax || 0;
+    const J = (jeu.J = G.Joueur.creer(sauve.classe));
+    jeu.echos = sauve.echos || 0; jeu.echosTotal = sauve.echosTotal || jeu.echos; jeu.tues = sauve.tues || 0; jeu.morts = sauve.morts || 0;
+    jeu.temps = sauve.temps || 0; jeu.comboMax = sauve.comboMax || 0;
     jeu.graine = sauve.graine || 1;
-    for (const id of sauve.reliques || []) { const r = G.Recit.reliques.find(q => q.id === id); if (r) { r.mod(jeu.J); jeu.J.reliques.push(id); } }
-    jeu.J.vie = jeu.J.vieMax; jeu.J.fioles = jeu.J.fiolesMax;
-    chargerZone(sauve.zone);
+    jeu.enigmesResolues = new Set(sauve.enigmes || []);
+    for (const id of sauve.reliques || []) { const r = G.Recit.reliques.find(q => q.id === id); if (r) { r.mod(J); J.reliques.push(id); } }
+    G.RPG.appliquerTout(J, sauve.profil);
+    G.RPG.majApparence(J);
+    J.vie = J.vieMax; J.fioles = J.fiolesMax;
+    chargerZone(sauve.zone, sauve.point);
   };
   function sauver() {
     const J = jeu.J;
-    G.stock.ecrire('partie', { classe: jeu.classe, zone: jeu.zone, echos: jeu.echos, tues: jeu.tues, morts: jeu.morts, temps: jeu.temps, comboMax: jeu.comboMax, reliques: J.reliques, graine: jeu.graine });
+    G.stock.ecrire('partie', {
+      version: VERSION_SAUVE, classe: jeu.classe, zone: jeu.zone, point: jeu.point,
+      echos: Math.floor(jeu.echos), echosTotal: Math.floor(jeu.echosTotal), tues: jeu.tues, morts: jeu.morts, temps: jeu.temps, comboMax: jeu.comboMax,
+      reliques: J.reliques, graine: jeu.graine, profil: J.profil, enigmes: Array.from(jeu.enigmesResolues)
+    });
   }
+  jeu.sauver = sauver;
 
-  function chargerZone(zone) {
+  // reprise : point de retour sauvegardé ({x, y}) pour reprendre une partie là où on l'a laissée
+  function chargerZone(zone, reprise) {
     jeu.zone = zone;
     FX.vider(); FX.oublierTaches();
     jeu.niv = G.Monde.construire(zone, jeu.graine + zone * 7919);
@@ -98,11 +134,15 @@
       else if (o.type === 'D') jeu.portes.push({ x: o.x, y: o.y });
     }
     for (const m of niv.morceaux) if (m.arene) jeu.arenes.push({ m, x0: m.x0 * T, x1: (m.x0 + m.w) * T, sol: (m.oy + m.sg) * T, solRang: m.oy + m.sg, haut: (m.oy + (m.boss === 'sonneur' ? G.Niveaux.PAD + 3 : 0)) * T, etat: 'attente', vague: 0, boss: m.boss, points: niv.objets.filter(o => o.type === 'a' && o.m === m) });
-    jeu.point = { x: depart.x, y: depart.y };
-    jeu.J.envers = false; jeu.enversUtilise = false;
+    jeu.point = reprise && reprise.x < niv.pxW && reprise.y < niv.pxH ? { x: reprise.x, y: reprise.y } : { x: depart.x, y: depart.y };
+    // une cloche déjà sonnée avant la reprise reste allumée
+    for (const c of jeu.cloches) if (c.x === jeu.point.x && c.y === jeu.point.y) c.allumee = true;
+    jeu.J.envers = false; jeu.enversUtilise = 0;
     jeu.J.vie = Math.max(jeu.J.vie, jeu.J.vieMax * 0.5);
+    G.Bulles.viderTout();
+    G.Elements.preparer(jeu);
     peupler();
-    G.Joueur.placer(jeu.J, depart.x, depart.y);
+    G.Joueur.placer(jeu.J, jeu.point.x, jeu.point.y);
     jeu.cam.x = U.clamp(jeu.J.x - VW / 2, 0, niv.pxW - VW); jeu.cam.y = U.clamp(jeu.J.y - VH * 0.56, 0, niv.pxH - VH); jeu.refY = undefined;
     FX.preparerAmbiance(zone, VW, VH);
     G.Son.musique(zone);
@@ -148,13 +188,17 @@
     if (jeu.combo > jeu.comboMax) jeu.comboMax = jeu.combo;
     for (const p of PALIERS) if (jeu.combo === p[0]) { FX.texte(p[1], jeu.J.x + jeu.J.w / 2, jeu.J.y - 14, '#ffd27a', 1.2); G.Son.jouer('combo', jeu.combo / 5); G.Entree.vibre(20); break; }
   };
-  jeu.ajouterEchos = function (v) { jeu.echos += v * (1 + Math.min(jeu.combo, 100) * 0.04) * jeu.J.mods.combo; };
+  jeu.ajouterEchos = function (v) {
+    const n = v * (1 + Math.min(jeu.combo, 100) * 0.04) * jeu.J.mods.combo;
+    jeu.echos += n; jeu.echosTotal += n; // echosTotal : pour les statistiques, les dépenses à l'autel n'y touchent pas
+  };
 
   // ---------------------------------------------------------------- chute, Envers, mort
   jeu.chute = function () {
     const J = jeu.J;
-    if (!J.envers && !jeu.enversUtilise) {
-      J.envers = true; jeu.enversUtilise = true; J.ames = 0;
+    // une remontée de l'Envers entre deux cloches (deux avec le talent « Double Envers »)
+    if (!J.envers && jeu.enversUtilise < (G.RPG.a(J, 'doubleEnvers') ? 2 : 1)) {
+      J.envers = true; jeu.enversUtilise++; J.ames = 0;
       J.vie = J.vieMax * 0.5; J.riposte = 0; J.invuln = 1.6;
       FX.ralentir(0.25, 0.9); FX.flash('#9ff6ff', 0.6); FX.secouer(10);
       FX.ames(J.x + J.w / 2, J.y + J.h / 2, 40, '#9ff6ff');
@@ -188,8 +232,8 @@
     const J = jeu.J;
     J.mort = false; J.vie = J.vieMax; J.riposte = 0; J.fioles = J.fiolesMax; J.ferveur = 0; J.envers = false; J.invuln = 1;
     J.attaque = null; J.ecrase = false; J.boireT = 0;
-    jeu.enversUtilise = false;
-    FX.vider();
+    jeu.enversUtilise = 0;
+    FX.vider(); G.Bulles.viderTout();
     jeu.projectiles = []; jeu.retards = []; jeu.butins = [];
     // arènes et boss reprennent du début
     for (const a of jeu.arenes) if (a.etat !== 'fini') { a.etat = 'attente'; a.vague = 0; fermer(a, false); }
@@ -212,7 +256,7 @@
         const premiere = !c.allumee;
         c.allumee = true;
         jeu.point = { x: c.x, y: c.y };
-        J.vie = J.vieMax; J.riposte = 0; J.fioles = J.fiolesMax; jeu.enversUtilise = false;
+        J.vie = J.vieMax; J.riposte = 0; J.fioles = J.fiolesMax; jeu.enversUtilise = 0;
         if (J.envers) jeu.remonter();
         G.Son.jouer('clocheCheck'); FX.lumiere(c.x, c.y - 16, 110, 1, 0.8, '#ffd27a'); FX.ames(c.x, c.y - 10, 24, '#ffd27a');
         if (premiere) G.UI.annonce('CLOCHE SONNÉE', 'Vie et fioles rendues. Tu reviendras ici.', 'cloche');
@@ -343,6 +387,7 @@
     G.Monde.majFriables(niv, dt, J);
     G.Monde.majPieges(niv, dt);
     majObjets(dt);
+    G.Elements.maj(jeu, dt);
     if (jeu.comboT > 0) { jeu.comboT -= dt; if (jeu.comboT <= 0) jeu.combo = 0; }
     // l'Envers attire des ombres
     if (J.envers && !J.mort) {
@@ -442,6 +487,7 @@
       for (let k = 0; k < p.l; k += 3) g.fillRect(Math.round(p.x + (p.bx - p.x) * k / p.l - cx), Math.round(p.y + (p.by - p.y) * k / p.l - cy), 1, 2);
       G.Pixel.dessiner(g, S().objets.pendule, p.bx - cx, p.by + 4 - cy, 1, 0);
     }
+    G.Elements.dessiner(jeu, g, cx, cy, 0);
     G.Combat.dessinerButins(jeu, g, cx, cy, jeu.t);
     const visible = e => e.x + e.w > cx - 20 && e.x < cx + VW + 20 && e.y + e.h > cy - 30 && e.y < cy + VH + 30;
     for (const e of jeu.ennemis) if (visible(e)) G.Ennemis.dessiner(e, g, cx, cy, 0);
@@ -466,6 +512,7 @@
     for (const e of jeu.ennemis) { if (e.D.lumiere) trou(e.x + e.w / 2, e.y, e.D.lumiere, 0.8); else if (e.type === 'pleureuse') trou(e.x + e.w / 2, e.y + 8, 30, 0.5); }
     for (const p of jeu.projectiles) if (p.type !== 'onde' && p.type !== 'marque') trou(p.x, p.y, p.type === 'colonne' ? 48 : p.type === 'anneauGlas' ? 32 : 24, 0.7);
     for (const l of FX.lumieres) trou(l.x, l.y, l.r, l.k * l.t / l.t0);
+    G.Elements.lumieres(jeu, trou);
     if (jeu.boss && !jeu.boss.mort) trou(jeu.boss.x + jeu.boss.w / 2, jeu.boss.y + jeu.boss.h / 2, 90, 0.6);
     L.globalAlpha = 1; L.globalCompositeOperation = 'source-over';
     g.drawImage(lum, 0, 0);
@@ -490,6 +537,7 @@
     G.Joueur.dessiner(J, g, cx, cy, true);
     dessinerLame(g, cx, cy);
     G.Combat.dessinerProjectiles(jeu, g, cx, cy);
+    G.Elements.dessiner(jeu, g, cx, cy, 1);
     FX.dessinerParticules(g, cx, cy, 1, VW, VH);
     FX.dessinerAnneaux(g, cx, cy);
     FX.dessinerTextes(g, cx, cy);
@@ -507,7 +555,15 @@
     hud(g);
     // agrandissement : la fraction de caméra glisse l'image d'une fraction de pixel
     sctx.drawImage(buf, 0, 0, VW + 2, VH + 2, -fx * echelle, -fy * echelle, (VW + 2) * echelle, (VH + 2) * echelle);
+    // bulles de texte (DOM) : point du monde -> pixels CSS de la page
+    G.Bulles.placer((x, y) => versEcran(x - camX, y - camY));
   }
+  // Coordonnées relatives à la caméra (pixels de jeu) -> pixels CSS dans la page
+  function versEcran(x, y) {
+    const r = ecran.getBoundingClientRect(), k = r.width / ecran.width * echelle;
+    return { x: r.left + x * k, y: r.top + y * k };
+  }
+  jeu.versEcran = versEcran;
 
   // Lanterne du bourg, bougies de la cathédrale, braseros partout ailleurs
   function spriteLampe(A) { return A.style === 'bourg' ? S().objets.lampe : A.style === 'cathedrale' ? S().objets.bougies : S().objets.brasero; }
@@ -602,7 +658,7 @@
       G.UI.majBoutons(jeu.J);
     } else if (jeu.etat === 'titre' || jeu.etat === 'menu') {
       renduTitre(dt);
-    } else if (jeu.etat === 'pause' && jeu.niv) {
+    } else if ((jeu.etat === 'pause' || jeu.etat === 'autel') && jeu.niv) {
       rendu(0);
     }
   }

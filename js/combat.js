@@ -21,7 +21,7 @@
       if (J.sol && dy > 0.1) { dy = 0; dx = J.face; }
       if (Math.abs(dx) > 0.1) J.face = dx > 0 ? 1 : -1;
       const ox = J.x + J.w / 2 + dx * 8, oy = J.y + 8 + dy * 8;
-      tirer(jeu, ox, oy, dx * 340, dy * 340, 'dard', 'j', D.degats * J.mods.degats * (J.envers ? 1.2 : 1), 0.42);
+      tirer(jeu, ox, oy, dx * 340, dy * 340, 'dard', 'j', D.degats * G.Joueur.puissance(J), 0.42);
       if (dy > 0.5 && !J.sol) J.vy = Math.min(J.vy * 0.3, 10);
       J.attaque = { t: 0, dur: 0.12, dir: dy < -0.5 ? 'haut' : dy > 0.5 ? 'bas' : 'cote', id: 0, fin: false, tir: true };
       G.Son.jouer('dard');
@@ -56,7 +56,7 @@
     if (!actif) return;
     const [bx, by, bw, bh] = J.ecrase ? [J.x - 4, J.y + J.h - 4, J.w + 8, 12] : boiteAttaque(J);
     let rebond = false;
-    const deg = J.D.degats * J.mods.degats * (A.fort ? 1.6 : 1) * (J.envers ? 1.2 : 1);
+    const deg = J.D.degats * G.Joueur.puissance(J) * (A.fort ? 1.6 : 1);
     for (const e of jeu.ennemis) {
       if (e.mort || A.touches.has(e)) continue;
       if (!U.chevauche(bx, by, bw, bh, e.x, e.y, e.w, e.h)) continue;
@@ -107,7 +107,7 @@
       J.rueeT = Math.max(J.rueeT, 0.05);
       G.Son.jouer('lame', 1.3); G.Son.jouer('touche', 0.8);
     };
-    const deg = (DEG_RUEE[J.classe] + J.mods.rueeBlesse) * J.mods.degats * (J.envers ? 1.2 : 1);
+    const deg = (DEG_RUEE[J.classe] + J.mods.rueeBlesse) * G.Joueur.puissance(J);
     for (const e of jeu.ennemis) {
       if (e.mort || J.rueeTouches.has(e)) continue;
       if (!U.chevauche(bx, by, bw, bh, e.x, e.y, e.w, e.h)) continue;
@@ -132,7 +132,7 @@
     const J = jeu.J;
     const [ex, ey] = [e.x + e.w / 2, e.y + e.h / 2];
     // bouclier du Porte-Cloche : de face, il pare (sauf coup d'en haut, Art ou ennemi brisé)
-    if (e.D.bouclier && !opts.art && opts.vertical !== 'bas' && e.etourdi <= 0 && e.etat !== 'repos' && e.etat !== 'frappe') {
+    if (e.D.bouclier && !opts.art && opts.vertical !== 'bas' && e.etourdi <= 0 && e.etat !== 'repos' && e.etat !== 'frappe' && !G.RPG.a(J, 'briseGarde')) {
       const deFace = (J.x + J.w / 2 - ex) * e.face > 0;
       if (deFace) {
         FX.etincelles(ex + e.face * 8, ey, 10, '#ffd27a'); G.Son.jouer('bouclier'); FX.arreter(0.04); FX.secouer(2);
@@ -142,8 +142,11 @@
     }
     let d = deg;
     if (e.brise > 0 && !opts.art) { d *= 3.2; e.brise = 0; FX.texte('VISCÉRAL', ex, e.y - 6, '#ff4d58', 0.9); FX.sang(ex, ey, dirX, 40, 1.4); FX.arreter(0.14); FX.secouer(9); G.Son.jouer('tue'); E.vibre(60); }
+    // talent Exécution (Force 3) : l'ennemi affaibli meurt d'un coup
+    if (G.RPG.a(J, 'execution') && !e.D.fixe && e.vie - d > 0 && e.vie - d <= e.vieMax * 0.15) { d = e.vie; FX.texte('EXÉCUTION', ex, e.y - 8, '#ff4d58', 0.9); FX.sang(ex, ey, dirX, 30, 1.3); }
     e.vie -= d;
     e.flash = 0.09;
+    if (G.Reglages.lire('afficherDegats')) FX.texte(String(Math.round(d)), ex + (Math.random() - 0.5) * 8, e.y - 2, d >= 30 ? '#ffd27a' : '#efe7d8', 0.5);
     G.Joueur.aTouche(J, d);
     jeu.ajouterCombo(1);
     const recul = e.D.fixe ? 0 : (opts.fort ? 1.6 : 1) * (e.type === 'porteCloche' ? 0.35 : 1);
@@ -202,7 +205,7 @@
   function art(J, jeu) {
     const cx = J.x + J.w / 2, cy = J.y + J.h / 2;
     J.artT = 0.28;
-    const deg = J.mods.degats * (J.envers ? 1.2 : 1);
+    const deg = G.Joueur.puissance(J) * G.RPG.multArt(J);
     if (J.D.art === 'tromblon') {
       G.Son.jouer('tir'); FX.secouer(8); FX.arreter(0.06); E.vibre(40);
       const bx = cx + J.face * 12, by = J.y + 9;
@@ -251,9 +254,9 @@
     const cx = J.x + J.w / 2, sol = J.y + J.h;
     G.Son.jouer('ecrase'); FX.secouer(9); FX.arreter(0.06); E.vibre(45);
     FX.poussiere(cx, sol, 18, 0); FX.anneau(cx, sol, 2, 36, 0.25, '#f3d48e'); FX.lumiere(cx, sol, 50, 0.8, 0.2, '#f3d48e');
-    const deg = 18 * J.mods.degats;
+    const deg = 18 * G.Joueur.puissance(J);
     for (const e of jeu.ennemis) if (!e.mort && Math.abs(e.x + e.w / 2 - cx) < 40 && Math.abs(e.y + e.h - sol) < 26) { toucher(jeu, e, deg, Math.sign(e.x - J.x) || 1, { art: true }); if (!e.mort) { e.vy = -220; } }
-    if (!enLAir) { onde(jeu, cx, sol, 1, 'j', 14 * J.mods.degats); onde(jeu, cx, sol, -1, 'j', 14 * J.mods.degats); }
+    if (!enLAir) { onde(jeu, cx, sol, 1, 'j', 14 * G.Joueur.puissance(J)); onde(jeu, cx, sol, -1, 'j', 14 * G.Joueur.puissance(J)); }
   }
 
   // ---------------------------------------------------------------- projectiles

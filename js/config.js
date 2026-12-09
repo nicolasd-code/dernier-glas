@@ -44,7 +44,7 @@
     aideSaut: { type: 'choix', defaut: 'normale', choix: ['stricte', 'normale', 'genereuse'] },
     flashs: { type: 'oui', defaut: true },          // éclairs plein écran et impact frames (désactivable : photosensibilité)
     cinematiques: { type: 'oui', defaut: true },
-    afficherDegats: { type: 'oui', defaut: true }
+    afficherDegats: { type: 'oui', defaut: false }
   };
 
   // Valeurs concrètes derrière les choix (le code de jeu lit ces tables, jamais les chaînes elles-mêmes).
