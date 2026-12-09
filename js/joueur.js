@@ -13,7 +13,7 @@
 
   const K = {
     GRAV: 1500, CHUTE: 1.55, COUPE: 2.0, SOMMET: 0.55, SAUT: 470, SAUT2: 430, CHUTE_MAX: 440, MUR_GLISSE: 72,
-    ACC_SOL: 2700, ACC_AIR: 1900, FREIN_SOL: 3400, FREIN_AIR: 1300, COYOTE: 0.13, TAMPON: 0.16,
+    ACC_SOL: 2700, ACC_AIR: 1900, FREIN_SOL: 3400, FREIN_AIR: 1300, // coyote et tampon : voir G.Reglages.aideSaut()
     RUEE_V: 430, RUEE_T: 0.14, RUEE_CD: 0.26, MUR_VX: 200, MUR_VY: 370, MUR_VERROU: 0.13, REBOND: 365
   };
 
@@ -51,7 +51,10 @@
     // riposte : retenue un instant, puis s'efface
     if (J.riposteT > 0) J.riposteT -= dt; else if (J.riposte > 0) J.riposte = Math.max(0, J.riposte - dt * 22);
     if (J.coyote > 0) J.coyote -= dt;
+    if (J.murCoyote > 0) J.murCoyote -= dt;
     J.sautT = (J.sautT || 0) + dt;
+    // Aide au saut (réglable) : coyote = grâce après avoir quitté le bord ; tampon = saut demandé un peu trop tôt.
+    const AIDE = G.Reglages.aideSaut();
 
     const vit = J.D.vitesse;
     const dir = E.droite ? 1 : E.gauche ? -1 : 0;
@@ -147,14 +150,19 @@
       if (dir && !J.attaque && J.verrou <= 0) J.face = dir;
 
       // ---- saut
-      const contreMur = !J.sol && (J.murG || J.murD || contact(J, niv, -1) || contact(J, niv, 1));
-      if (E.recent('saut', K.TAMPON) && J.boireT <= 0) {
+      const murG = J.murG || contact(J, niv, -1), murD = J.murD || contact(J, niv, 1);
+      const contreMur = !J.sol && (murG || murD);
+      // coyote mural : on peut encore sauter du mur quelques centièmes après l'avoir lâché
+      if (contreMur) { J.murCoyote = AIDE.coyoteMur; J.murCote = murG ? 1 : -1; }
+      if (E.recent('saut', AIDE.tampon) && J.boireT <= 0) {
         if (J.sol || J.coyote > 0) {
-          if (E.bas && J.sol && J.solTuile === 2) { J.descendre = 0.22; J.y += 1; E.consommer('saut'); }
+          // bas + saut sur une plateforme : on la traverse (et pas de coyote, sinon le saut repartirait aussitôt)
+          if (E.bas && J.sol && J.solTuile === 2) { J.descendre = 0.22; J.y += 1; J.coyote = 0; E.consommer('saut'); }
           else { E.consommer('saut'); sauter(J, K.SAUT); G.Son.jouer('saut'); FX.poussiere(J.x + J.w / 2, J.y + J.h, 5, 0); }
-        } else if (contreMur) {
+        } else if (contreMur || J.murCoyote > 0) {
           E.consommer('saut');
-          const cote = (J.murG || contact(J, niv, -1)) ? 1 : -1;
+          const cote = contreMur ? (murG ? 1 : -1) : J.murCote;
+          J.murCoyote = 0;
           J.vx = cote * K.MUR_VX; J.vy = -K.MUR_VY; J.sautT = 0; J.face = cote; J.verrou = K.MUR_VERROU;
           J.ruees = 1 + J.mods.ruees; J.sauts = 1 + J.mods.sauts;
           G.Son.jouer('saut'); FX.poussiere(cote > 0 ? J.x : J.x + J.w, J.y + J.h / 2, 6, cote);
@@ -193,7 +201,7 @@
     }
     if ((J.murG && J.vx < 0) || (J.murD && J.vx > 0)) { if (J.rueeT <= 0) J.vx = 0; }
     if (J.sol) {
-      J.coyote = K.COYOTE; J.sauts = 1 + J.mods.sauts; J.ruees = 1 + J.mods.ruees;
+      J.coyote = AIDE.coyote; J.sauts = 1 + J.mods.sauts; J.ruees = 1 + J.mods.ruees;
       G.Monde.marcherSur(niv, J.solX, J.solY);
       if (!J.solAvant) atterrir(J, jeu);
       // position sûre (pour revenir après les pics ou le vide)
@@ -202,8 +210,9 @@
         J.surT = 0.2; J.sur.x = J.x; J.sur.y = J.y;
       }
       if (Math.abs(J.vx) > 40) { J.pasT -= dt; if (J.pasT <= 0) { J.pasT = 0.26; G.Son.jouer('pas'); if (Math.random() < 0.5) FX.poussiere(J.x + J.w / 2, J.y + J.h, 1, -J.face); } }
-    } else if (J.solAvant && J.vy >= 0) {
-      J.coyote = K.COYOTE;
+    } else if (J.solAvant && J.vy >= 0 && J.descendre <= 0) {
+      // on vient de quitter le sol sans sauter (marche dans le vide) : la grâce commence maintenant
+      J.coyote = AIDE.coyote;
     }
 
     // ---- dangers

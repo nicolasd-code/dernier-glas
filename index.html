@@ -36,8 +36,8 @@
       <button type="button" id="b-chroniques" class="bouton discret">Chroniques</button>
     </div>
     <div class="reglages">
+      <button type="button" id="b-parametres" class="bouton petit discret">Paramètres</button>
       <button type="button" id="b-son" class="bouton petit discret" aria-pressed="true">Son : oui</button>
-      <button type="button" id="b-vibre" class="bouton petit discret" aria-pressed="true">Vibrations : oui</button>
     </div>
     <p class="aide-paysage">Se joue au mieux téléphone tourné, en paysage. Pouce gauche pour bouger, pouce droit pour sauter, frapper, foncer. Maintiens Frappe quand la jauge dorée est pleine pour l’Art. Les fioles se boivent seules. Clavier : ZQSD ou flèches, Espace, J, L.</p>
   </div>
@@ -67,8 +67,8 @@
     <div class="actions">
       <button type="button" id="b-reprendre" class="bouton principal">Reprendre</button>
       <button type="button" id="b-pause-chroniques" class="bouton">Chroniques</button>
+      <button type="button" id="b-pause-parametres" class="bouton">Paramètres</button>
       <button type="button" id="b-pause-son" class="bouton discret">Son : oui</button>
-      <button type="button" id="b-pause-vibre" class="bouton discret">Vibrations : oui</button>
       <button type="button" id="b-quitter" class="bouton discret">Quitter vers le titre</button>
     </div>
     <div id="pause-reliques" class="reliques-tenues"></div>
@@ -98,6 +98,14 @@
   </div>
 </section>
 
+<section id="parametres" class="ecran-menu voile" hidden aria-labelledby="titre-parametres">
+  <div class="cadre large defile">
+    <header class="entete"><h2 id="titre-parametres">Paramètres</h2><button type="button" id="b-param-fermer" class="bouton petit">Fermer</button></header>
+    <nav id="param-onglets" class="onglets" role="tablist" aria-label="Catégories de paramètres"></nav>
+    <div id="param-corps" class="param-corps" role="tabpanel"></div>
+  </div>
+</section>
+
 <section id="fin" class="ecran-menu" hidden>
   <div class="prologue-bloc">
     <p id="fin-texte" class="recit"></p>
@@ -108,6 +116,7 @@
 </section>
 
 <script src="js/base.js"></script>
+<script src="js/config.js"></script>
 <script src="js/pixel.js"></script>
 <script src="js/sprites.js"></script>
 <script src="js/son.js"></script>
@@ -122,6 +131,7 @@
 <script src="js/combat.js"></script>
 <script src="js/boss.js"></script>
 <script src="js/jeu.js"></script>
+<script src="js/parametres.js"></script>
 <script src="js/interface.js"></script>
 
 </body></html>

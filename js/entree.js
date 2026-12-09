@@ -1,13 +1,14 @@
 /*
  * Le Dernier Glas : commandes. Tactile d'abord (joystick flottant à gauche, boutons à droite qu'on peut glisser de
  * l'un à l'autre), puis clavier (ZQSD ou flèches) et manette.
+ * Les touches du clavier viennent de G.Reglages (remappables dans Paramètres).
  * Le jeu lit : E.x, E.y (direction -1..1), E.tenu(action), E.prendre(action, fenêtre) (appui mis en mémoire tampon :
  * un saut demandé 120 ms trop tôt part quand même), E.relache(action).
  */
 (function (G) {
   'use strict';
   const ACTIONS = ['saut', 'frappe', 'ruee', 'art', 'fiole', 'pause'];
-  const E = (G.Entree = { x: 0, y: 0, tactile: false, vibrer: G.stock.lire('vibrer', true) });
+  const E = (G.Entree = { x: 0, y: 0, tactile: false, vibrer: true });
   const tenu = {}, appuiA = {}, sources = {};
   ACTIONS.forEach(a => { tenu[a] = false; appuiA[a] = -1; sources[a] = new Set(); });
   const maintenant = () => performance.now() / 1000;
@@ -30,16 +31,25 @@
   E.oublier = () => { ACTIONS.forEach(a => { appuiA[a] = -1; }); };
   E.vibre = ms => { if (E.vibrer && navigator.vibrate) { try { navigator.vibrate(ms); } catch (e) { /* rien */ } } };
 
-  // ---------------------------------------------------------------- clavier
-  const CLES = {
-    ArrowLeft: 'g', KeyA: 'g', KeyQ: 'g', ArrowRight: 'd', KeyD: 'd', ArrowUp: 'h', KeyW: 'h', KeyZ: 'h', ArrowDown: 'b', KeyS: 'b',
-    Space: 'saut', KeyK: 'saut', KeyJ: 'frappe', KeyX: 'frappe', KeyL: 'ruee', ShiftLeft: 'ruee', ShiftRight: 'ruee', KeyC: 'ruee',
-    KeyI: 'art', KeyV: 'art', KeyE: 'art', KeyH: 'fiole', KeyF: 'fiole', KeyR: 'fiole', Escape: 'pause', KeyP: 'pause'
-  };
+  // ---------------------------------------------------------------- clavier (touches remappables, voir config.js)
+  // Index inverse code -> action, reconstruit quand le joueur change ses touches. Les directions vont dans `dirs`.
+  const DIRECTIONS = { gauche: 'g', droite: 'd', haut: 'h', bas: 'b' };
+  let CLES = {};
+  function indexerTouches() {
+    CLES = {};
+    const t = G.Reglages.lire('touches');
+    for (const action in t) for (const code of t[action]) if (code) CLES[code] = DIRECTIONS[action] || action;
+  }
+  indexerTouches();
+  G.Reglages.ecouter(cle => { if (cle === 'touches') indexerTouches(); if (cle === 'vibrations') E.vibrer = G.Reglages.lire('vibrations'); });
+  E.vibrer = G.Reglages.lire('vibrations');
+  // Pendant le remappage, l'écran Paramètres capte la prochaine touche : le jeu ne la voit pas.
+  E.capture = null;
   const dirs = { g: false, d: false, h: false, b: false };
   let clavierX = 0, clavierY = 0;
   function majClavier() { clavierX = (dirs.d ? 1 : 0) - (dirs.g ? 1 : 0); clavierY = (dirs.b ? 1 : 0) - (dirs.h ? 1 : 0); }
   addEventListener('keydown', e => {
+    if (E.capture) { e.preventDefault(); const f = E.capture; E.capture = null; f(e.code); return; }
     const a = CLES[e.code]; if (!a) return;
     if (e.target && (e.target.tagName === 'INPUT' || e.target.tagName === 'SELECT')) return;
     e.preventDefault();

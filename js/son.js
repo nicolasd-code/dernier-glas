@@ -8,7 +8,9 @@
 (function (G) {
   'use strict';
   let ctx = null, maitre, sortieSfx, sortieMus, reverb, bruit = null;
-  let muet = G.stock.lire('muet', false);
+  // Les volumes viennent des réglages (config.js) ; « muet » = volume général à zéro.
+  const RG = G.Reglages;
+  let muet = RG.lire('volumeGeneral') <= 0;
   const dernier = {};
   const S = (G.Son = { pret: false });
 
@@ -23,11 +25,11 @@
     const AC = window.AudioContext || window.webkitAudioContext;
     if (!AC) return;
     try { ctx = new AC(); } catch (e) { return; }
-    maitre = ctx.createGain(); maitre.gain.value = muet ? 0 : 0.9;
+    maitre = ctx.createGain(); maitre.gain.value = RG.lire('volumeGeneral');
     const comp = ctx.createDynamicsCompressor(); comp.threshold.value = -14; comp.ratio.value = 4;
     maitre.connect(comp); comp.connect(ctx.destination);
-    sortieSfx = ctx.createGain(); sortieSfx.gain.value = 0.8; sortieSfx.connect(maitre);
-    sortieMus = ctx.createGain(); sortieMus.gain.value = 0.42; sortieMus.connect(maitre);
+    sortieSfx = ctx.createGain(); sortieSfx.gain.value = RG.lire('volumeEffets'); sortieSfx.connect(maitre);
+    sortieMus = ctx.createGain(); sortieMus.gain.value = RG.lire('volumeMusique'); sortieMus.connect(maitre);
     reverb = creerReverb(2.8, 2.6);
     const rg = ctx.createGain(); rg.gain.value = 0.32; reverb.connect(rg); rg.connect(maitre);
     const n = ctx.sampleRate * 2; bruit = ctx.createBuffer(1, n, ctx.sampleRate);
@@ -36,11 +38,19 @@
     Musique.demarrer();
   };
   S.muet = () => muet;
+  // Coupe ou rétablit le son (garde le dernier volume non nul pour le rétablir).
+  let volumeAvantMuet = RG.lire('volumeGeneral') || 0.9;
   S.basculer = function () {
-    muet = !muet; G.stock.ecrire('muet', muet);
-    if (maitre) maitre.gain.setTargetAtTime(muet ? 0 : 0.9, ctx.currentTime, 0.05);
+    if (muet) RG.ecrire('volumeGeneral', volumeAvantMuet || 0.9);
+    else { volumeAvantMuet = RG.lire('volumeGeneral'); RG.ecrire('volumeGeneral', 0); }
     return muet;
   };
+  // Les curseurs de volume agissent tout de suite (rampe courte : pas de claquement).
+  RG.ecouter((cle, v) => {
+    if (cle === 'volumeGeneral') { muet = v <= 0; if (maitre) maitre.gain.setTargetAtTime(v, ctx.currentTime, 0.05); }
+    else if (cle === 'volumeEffets' && sortieSfx) sortieSfx.gain.setTargetAtTime(v, ctx.currentTime, 0.05);
+    else if (cle === 'volumeMusique' && sortieMus) sortieMus.gain.setTargetAtTime(v, ctx.currentTime, 0.05);
+  });
   S.suspendre = function (oui) { if (ctx) { if (oui) ctx.suspend(); else ctx.resume(); } };
 
   // ---------------------------------------------------------------- briques

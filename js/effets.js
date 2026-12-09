@@ -69,10 +69,11 @@
   };
 
   // ---------------------------------------------------------------- secousses, arrêts, ralentis, flash
-  E.secouer = f => { E.secousse = Math.min(14, Math.max(E.secousse, f)); };
+  // Secousses et éclairs passent par les réglages (accessibilité : on peut les réduire ou les couper).
+  E.secouer = f => { f *= G.Reglages.lire('secousses'); E.secousse = Math.min(14, Math.max(E.secousse, f)); };
   E.arreter = t => { E.arret = Math.max(E.arret, t); };
   E.ralentir = (k, t) => { E.ralenti = k; E.ralentiT = t; };
-  E.flash = (c, t) => { E.flashCoul = c; E.flashT = E.flashT0 = t; };
+  E.flash = (c, t) => { if (!G.Reglages.lire('flashs')) return; E.flashCoul = c; E.flashT = E.flashT0 = t; };
   // lumière passagère : x, y, rayon, intensité, durée
   E.lumiere = (x, y, r, k, t, c) => { E.lumieres.push({ x, y, r, k, t, t0: t, c: c || null }); };
   E.traine = (spr, x, y, face, t, col) => { E.traines.push({ spr, x, y, face, t, t0: t, col: col || '#ffffff' }); };

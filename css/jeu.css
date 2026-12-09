@@ -189,3 +189,32 @@ body.portrait .stick-aide { bottom: calc(40px + var(--sab)); }
 @media (prefers-reduced-motion: reduce) {
   .prologue-bloc .recit, .mort-bloc, #annonce { animation-duration: 0.01s; }
 }
+
+/* ---------------------------------------------------------------- paramètres (v2) */
+.onglets { display: flex; gap: 4px; border-bottom: 1px solid var(--trait); overflow-x: auto; min-height: 46px; } /* un conteneur défilant peut sinon être écrasé à 0 par la grille */
+.onglets [role="tab"] {
+  font: 700 0.95rem/1 var(--f-texte); color: var(--texte-2); background: none; border: 0; border-bottom: 2px solid transparent;
+  padding: 10px 14px; min-height: 44px; cursor: pointer; white-space: nowrap;
+}
+.onglets [role="tab"][aria-selected="true"] { color: var(--or-clair); border-bottom-color: var(--or); }
+.onglets [role="tab"]:focus-visible { outline: 2px solid var(--or-clair); outline-offset: -2px; }
+.param-corps { display: grid; gap: 14px; }
+.param-ligne { display: grid; grid-template-columns: minmax(150px, 1fr) minmax(0, 2fr) auto; gap: 4px 14px; align-items: center; }
+.param-nom { font-weight: 700; }
+.param-aide { grid-column: 1 / -1; margin: 0; font-size: 0.84rem; color: var(--texte-2); }
+.param-ligne output { font-variant-numeric: tabular-nums; color: var(--texte-2); min-width: 4ch; text-align: right; }
+.param-ligne input[type="range"] { width: 100%; accent-color: var(--or); min-height: 32px; }
+.segments { display: flex; flex-wrap: wrap; gap: 4px; grid-column: 2 / -1; }
+.segment, .bascule, .touche {
+  font: 600 0.9rem/1 var(--f-texte); color: var(--texte); background: var(--cuir-2); border: 1px solid var(--trait);
+  border-radius: 6px; padding: 8px 12px; min-height: 40px; cursor: pointer;
+}
+.segment[aria-pressed="true"], .bascule[aria-checked="true"] { background: var(--or); color: #241708; border-color: var(--or-clair); }
+.bascule { justify-self: start; grid-column: 2 / -1; min-width: 72px; }
+.segment:focus-visible, .bascule:focus-visible, .touche:focus-visible { outline: 2px solid var(--or-clair); outline-offset: 2px; }
+.touches { width: 100%; border-collapse: collapse; font-size: 0.92rem; }
+.touches th, .touches td { padding: 4px 6px; text-align: left; border-bottom: 1px solid var(--cuir-2); }
+.touches thead th { color: var(--texte-2); font-size: 0.78rem; letter-spacing: 0.08em; text-transform: uppercase; }
+.touche { width: 100%; min-width: 88px; }
+.touche.attente { border-color: var(--sang-vif); color: var(--sang-vif); }
+@media (max-width: 560px) { .param-ligne { grid-template-columns: 1fr auto; } .param-ligne input[type="range"] { grid-column: 1 / 2; } .segments, .bascule { grid-column: 1 / -1; } }

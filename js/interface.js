@@ -6,7 +6,7 @@
   'use strict';
   const $ = id => document.getElementById(id);
   const jeu = G.Jeu, R = G.Recit;
-  const ecrans = ['titre', 'prologue', 'classes', 'pause', 'mort', 'relique', 'chroniques', 'fin'];
+  const ecrans = ['titre', 'prologue', 'classes', 'pause', 'mort', 'relique', 'chroniques', 'fin', 'parametres'];
   function montrer(id) { ecrans.forEach(e => { $(e).hidden = e !== id; }); }
   function cacherTout() { ecrans.forEach(e => { $(e).hidden = true; }); }
   function enJeu(oui) { $('controles').hidden = !oui; $('hud').hidden = !oui; }
@@ -30,15 +30,17 @@
   addEventListener('keydown', premierToucher, { once: true });
 
   // ---------------------------------------------------------------- réglages
+  // Raccourci « Son : oui/non » (le détail des volumes est dans Paramètres)
   function majReglages() {
     const muet = G.Son.muet();
     for (const id of ['b-son', 'b-pause-son']) { $(id).textContent = 'Son : ' + (muet ? 'non' : 'oui'); $(id).setAttribute('aria-pressed', String(!muet)); }
-    for (const id of ['b-vibre', 'b-pause-vibre']) { $(id).textContent = 'Vibrations : ' + (G.Entree.vibrer ? 'oui' : 'non'); $(id).setAttribute('aria-pressed', String(G.Entree.vibrer)); }
   }
   const basculerSon = () => { G.Son.init(); G.Son.basculer(); majReglages(); };
-  const basculerVibre = () => { G.Entree.vibrer = !G.Entree.vibrer; G.stock.ecrire('vibrer', G.Entree.vibrer); G.Entree.vibre(30); majReglages(); };
   $('b-son').onclick = basculerSon; $('b-pause-son').onclick = basculerSon;
-  $('b-vibre').onclick = basculerVibre; $('b-pause-vibre').onclick = basculerVibre;
+  G.Reglages.ecouter(cle => { if (cle === 'volumeGeneral') majReglages(); });
+  // Paramètres : ouverts depuis le titre ou la pause, on revient d'où l'on vient
+  $('b-parametres').onclick = () => { cacherTout(); G.Parametres.ouvrir(ouvrirTitre); };
+  $('b-pause-parametres').onclick = () => { cacherTout(); G.Parametres.ouvrir(() => montrer('pause')); };
 
   // ---------------------------------------------------------------- titre
   function ouvrirTitre() {
