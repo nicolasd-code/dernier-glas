@@ -43,6 +43,7 @@
   $('b-pause-parametres').onclick = () => { cacherTout(); G.Parametres.ouvrir(() => montrer('pause')); };
 
   // ---------------------------------------------------------------- titre
+  $('version').textContent = 'v' + G.VERSION + ' · ' + G.VERSION_NOM;
   function ouvrirTitre() {
     jeu.etat = 'titre';
     enJeu(false);

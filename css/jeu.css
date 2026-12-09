@@ -261,3 +261,4 @@ body.portrait .stick-aide { bottom: calc(40px + var(--sab)); }
 body.en-cine #controles, body.en-cine #b-pause { opacity: 0; transition: opacity 0.3s; }
 body.en-cine #annonce { display: none; }
 body.en-cine #bulles .bulle { font-size: 1.05rem; }
+.version { margin: 10px 0 0; font-size: 0.72rem; letter-spacing: 0.12em; color: var(--texte-2); opacity: 0.7; }
