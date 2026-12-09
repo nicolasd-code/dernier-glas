@@ -295,6 +295,7 @@
     J.riposte = Math.min(J.riposte + d, J.vieMax);
     J.riposteT = 0.9;
     J.blesseT = 0.28; J.invuln = 1.0; J.boireT = 0; J.combo = 0;
+    G.Style.blesse();
     if (!(J.D.superArmure && J.attaque) || danger) { J.attaque = null; J.ecrase = false; }
     const k = sx < J.x + J.w / 2 ? 1 : -1;
     if (!J.D.superArmure || danger) { J.vx = k * 170; J.vy = -230; } else { J.vx = k * 60; }

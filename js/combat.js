@@ -117,8 +117,10 @@
       toucher(jeu, e, deg, J.face, { art: true, ruee: true });
       if (!e.mort) { e.etourdi = Math.max(e.etourdi, 0.45); e.alerte = 0; if (e.etat === 'armer') e.etat = 'repos'; }
       if (J.classe === 'saignee') G.Joueur.soigner(J, 2);
-      if (J.rueeTouches.size === 2) FX.texte('DOUBLE TRAVERSÉE', cx, e.y - 10, '#ffd27a', 0.9);
-      else if (J.rueeTouches.size === 3) FX.texte('MASSACRE', cx, e.y - 10, '#ff4d58', 1);
+      // combo de ruée : impact frame (le monde s'efface, seuls restent le héros et ses victimes)
+      if (J.rueeTouches.size === 2) { FX.texte('DOUBLE TRAVERSÉE', cx, e.y - 10, '#ffd27a', 0.9); FX.impact(0.07, [J, ...J.rueeTouches]); FX.arreter(0.07); }
+      else if (J.rueeTouches.size >= 3) { FX.texte('MASSACRE', cx, e.y - 10, '#ff4d58', 1); FX.impact(0.1, [J, ...J.rueeTouches]); FX.arreter(0.1); FX.secouer(8); if (J.rueeTouches.size === 3) G.Style.ajouter(jeu, 'massacre', cx, cy); }
+      else if (e.mort) FX.impact(0.045, [J, e]);
     }
     const b = jeu.boss;
     if (b && !b.mort && !J.rueeTouches.has(b)) for (const r of G.Boss.boites(b)) if (U.chevauche(bx, by, bw, bh, r[0], r[1], r[2], r[3])) {
@@ -141,14 +143,17 @@
       }
     }
     let d = deg;
-    if (e.brise > 0 && !opts.art) { d *= 3.2; e.brise = 0; FX.texte('VISCÉRAL', ex, e.y - 6, '#ff4d58', 0.9); FX.sang(ex, ey, dirX, 40, 1.4); FX.arreter(0.14); FX.secouer(9); G.Son.jouer('tue'); E.vibre(60); }
+    if (e.brise > 0 && !opts.art) { d *= 3.2; e.brise = 0; FX.texte('VISCÉRAL', ex, e.y - 6, '#ff4d58', 0.9); FX.sang(ex, ey, dirX, 40, 1.4); FX.arreter(0.14); FX.secouer(9); G.Son.jouer('tue'); E.vibre(60); FX.impact(0.06, [J, e]); G.Style.ajouter(jeu, 'visceral', ex, ey); }
     // talent Exécution (Force 3) : l'ennemi affaibli meurt d'un coup
-    if (G.RPG.a(J, 'execution') && !e.D.fixe && e.vie - d > 0 && e.vie - d <= e.vieMax * 0.15) { d = e.vie; FX.texte('EXÉCUTION', ex, e.y - 8, '#ff4d58', 0.9); FX.sang(ex, ey, dirX, 30, 1.3); }
+    if (G.RPG.a(J, 'execution') && !e.D.fixe && e.vie - d > 0 && e.vie - d <= e.vieMax * 0.15) { d = e.vie; FX.texte('EXÉCUTION', ex, e.y - 8, '#ff4d58', 0.9); FX.sang(ex, ey, dirX, 30, 1.3); G.Style.ajouter(jeu, 'execution', ex, ey); }
     e.vie -= d;
     e.flash = 0.09;
     if (G.Reglages.lire('afficherDegats')) FX.texte(String(Math.round(d)), ex + (Math.random() - 0.5) * 8, e.y - 2, d >= 30 ? '#ffd27a' : '#efe7d8', 0.5);
     G.Joueur.aTouche(J, d);
     jeu.ajouterCombo(1);
+    // style : les coups de l'Art et des pièges sont comptés ailleurs (à l'Art lancé, à la mise à mort)
+    const cle = opts.piege ? null : opts.ruee ? 'ruee' : opts.art ? null : J.sol ? 'frappe' : 'aerien';
+    if (cle) G.Style.ajouter(jeu, cle, ex, ey);
     const recul = e.D.fixe ? 0 : (opts.fort ? 1.6 : 1) * (e.type === 'porteCloche' ? 0.35 : 1);
     if (!e.D.fixe) {
       e.vx = dirX * 150 * recul;
@@ -176,9 +181,13 @@
     if (!silencieux) {
       FX.sang(ex, ey, dirX || 0, 36, 1.2);
       FX.sang(ex, ey, 0, 14, 0.8);
+      FX.lambeaux(ex, ey, dirX || 0, 5);
       FX.arreter(0.08); FX.secouer(5); G.Son.jouer('tue'); E.vibre(30);
       FX.lumiere(ex, ey, 36, 0.7, 0.2, '#ff4d58');
     }
+    // style de la mise à mort : piège > ruée > en l'air > au sol
+    G.Style.ajouter(jeu, e.piegeT > 0 ? 'piege' : J.rueeT > 0 ? 'tueRuee' : !J.sol ? 'tueAerien' : 'tue', ex, ey);
+    bainDeSang(jeu, e, ex, ey);
     if (e.type === 'pelerin') { exploser(jeu, e); return; }
     if (J.envers) { J.ames++; FX.ames(ex, ey, 10, '#9ff6ff'); if (J.ames >= J.mods.ames) jeu.remonter(); }
     if (J.mods.vol) G.Joueur.soigner(J, J.mods.vol);
@@ -189,8 +198,28 @@
     if ((e.elite && Math.random() < 0.9) || Math.random() < 0.07) poserFiole(jeu, ex, ey);
   }
 
+  // Bain de sang (Ultrakill) : tuer au contact soigne. Le jeu pousse à rester dans la mêlée, pas à reculer.
+  // Portée 56 px ; soin 5 + 8 % de la vie de la victime, ×1,5 pour la Saignée. Pas dans l'Envers (on y vit d'âmes).
+  const PORTEE_BAIN = 56;
+  function bainDeSang(jeu, e, ex, ey) {
+    const J = jeu.J;
+    if (J.mort || J.envers) return;
+    const d2 = U.dist2(ex, ey, J.x + J.w / 2, J.y + J.h / 2);
+    if (d2 > PORTEE_BAIN * PORTEE_BAIN) return;
+    const soin = (5 + e.vieMax * 0.08) * (J.classe === 'saignee' ? 1.5 : 1);
+    if (J.vie < J.vieMax) {
+      G.Joueur.soigner(J, soin);
+      // le sang « remonte » vers le héros
+      const jx = J.x + J.w / 2, jy = J.y + J.h / 2;
+      for (let k = 0; k < 10; k++) FX.particule(ex + (Math.random() - 0.5) * 8, ey + (Math.random() - 0.5) * 8, (jx - ex) * 3 + (Math.random() - 0.5) * 60, (jy - ey) * 3 - 30, 0.32, k & 1 ? '#ff4d58' : '#c42a3a', 1, FX.EMIS);
+      G.Style.ajouter(jeu, 'bainDeSang');
+    }
+    FX.eclabousser(d2 < 26 * 26 ? 5 : 2);
+  }
+
   function exploser(jeu, e) {
     e.mort = true;
+    G.Style.ajouter(jeu, 'explose', e.x, e.y);
     const ex = e.x + e.w / 2, ey = e.y + e.h / 2, r = 44;
     FX.explosion(ex, ey, r); G.Son.jouer('explose'); E.vibre(60);
     const J = jeu.J;
@@ -206,6 +235,7 @@
     const cx = J.x + J.w / 2, cy = J.y + J.h / 2;
     J.artT = 0.28;
     const deg = G.Joueur.puissance(J) * G.RPG.multArt(J);
+    G.Style.ajouter(jeu, 'art', cx, cy);
     if (J.D.art === 'tromblon') {
       G.Son.jouer('tir'); FX.secouer(8); FX.arreter(0.06); E.vibre(40);
       const bx = cx + J.face * 12, by = J.y + 9;

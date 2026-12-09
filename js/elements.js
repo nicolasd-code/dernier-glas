@@ -80,7 +80,7 @@
     const J = jeu.J;
     if (!J.mort && U.chevauche(x, y, w, h, J.x, J.y, J.w, J.h)) G.Joueur.blesser(J, deg, x + w / 2, jeu, 'piege');
     for (const e of jeu.ennemis) if (!e.mort && !e.D.vole && U.chevauche(x, y, w, h, e.x, e.y, e.w, e.h) && !(e.piegeT > 0)) {
-      e.piegeT = 0.5; G.Combat.toucher(jeu, e, deg * 1.5, Math.sign(e.x + e.w / 2 - x - w / 2) || 1, { art: true });
+      e.piegeT = 0.5; G.Combat.toucher(jeu, e, deg * 1.5, Math.sign(e.x + e.w / 2 - x - w / 2) || 1, { art: true, piege: true });
     }
   }
 

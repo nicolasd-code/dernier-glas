@@ -10,7 +10,7 @@
 
   const ecran = document.getElementById('ecran');
   const sctx = ecran.getContext('2d', { alpha: false });
-  let buf, bctx, lum, lctx, vignette;
+  let buf, bctx, lum, lctx, vignette, sil, sctxSil;
   let VW = 384, VH = G.VUE_H, echelle = 3, portrait = false;
   let fonds = null, fondsCle = '';
 
@@ -40,6 +40,7 @@
     document.documentElement.style.setProperty('--zone-jeu', ah + 'px');
     buf = U.toile(VW + 2, VH + 2); bctx = buf.getContext('2d'); bctx.imageSmoothingEnabled = false;
     lum = U.toile(VW + 2, VH + 2); lctx = lum.getContext('2d');
+    sil = U.toile(VW + 2, VH + 2); sctxSil = sil.getContext('2d'); sctxSil.imageSmoothingEnabled = false; // silhouettes des impact frames
     vignette = U.toile(VW + 2, VH + 2);
     const vg = vignette.getContext('2d'), gr = vg.createRadialGradient(VW / 2, VH / 2, VH * 0.35, VW / 2, VH / 2, VW * 0.62);
     gr.addColorStop(0, 'rgba(0,0,0,0)'); gr.addColorStop(1, 'rgba(0,0,0,0.55)');
@@ -140,6 +141,7 @@
     jeu.J.envers = false; jeu.enversUtilise = 0;
     jeu.J.vie = Math.max(jeu.J.vie, jeu.J.vieMax * 0.5);
     G.Bulles.viderTout();
+    G.Style.reinitialiser();
     G.Elements.preparer(jeu);
     peupler();
     G.Joueur.placer(jeu.J, jeu.point.x, jeu.point.y);
@@ -189,7 +191,7 @@
     for (const p of PALIERS) if (jeu.combo === p[0]) { FX.texte(p[1], jeu.J.x + jeu.J.w / 2, jeu.J.y - 14, '#ffd27a', 1.2); G.Son.jouer('combo', jeu.combo / 5); G.Entree.vibre(20); break; }
   };
   jeu.ajouterEchos = function (v) {
-    const n = v * (1 + Math.min(jeu.combo, 100) * 0.04) * jeu.J.mods.combo;
+    const n = v * (1 + Math.min(jeu.combo, 100) * 0.04) * jeu.J.mods.combo * G.Style.multEchos();
     jeu.echos += n; jeu.echosTotal += n; // echosTotal : pour les statistiques, les dépenses à l'autel n'y touchent pas
   };
 
@@ -331,7 +333,10 @@
   function finirArene(a) {
     a.etat = 'fini'; jeu.arene = null; fermer(a, false);
     G.Son.jouer('porte'); G.Son.cloche(196, 0.2, 3);
-    G.UI.annonce('ÉPREUVE SURMONTÉE', '', 'cloche');
+    // bilan de style de l'épreuve : le meilleur rang atteint, et une prime d'échos qui en dépend
+    const r = G.Style.bilan(), i = G.Style.RANGS.indexOf(r), prime = i * 25 * jeu.zone;
+    if (prime) G.Combat.semerEchos(jeu, (a.x0 + a.x1) / 2, a.sol - 30, prime);
+    G.UI.annonce('ÉPREUVE SURMONTÉE', 'Style : ' + r.nom + (prime ? '  (+' + prime + ' échos)' : ''), 'cloche');
     G.Combat.poserFiole(jeu, (a.x0 + a.x1) / 2, a.sol - 40);
     G.Son.musique(jeu.zone);
   }
@@ -341,7 +346,7 @@
     setTimeout(() => {
       if (b.type === 'agonisant') { jeu.etat = 'fin'; G.stock.ecrire('partie', null); enregistrerFin(); G.Son.musique('fin'); G.UI.fin(); return; }
       if (a) { a.etat = 'fini'; fermer(a, false); jeu.arene = null; }
-      G.UI.annonce('SA CLOCHE S’EST TUE', b.nom, 'boss');
+      G.UI.annonce('SA CLOCHE S’EST TUE', b.nom + '. Style : ' + G.Style.bilan().nom, 'boss');
       G.Son.musique(jeu.zone);
     }, 1800);
   };
@@ -388,6 +393,7 @@
     G.Monde.majPieges(niv, dt);
     majObjets(dt);
     G.Elements.maj(jeu, dt);
+    G.Style.maj(dt);
     if (jeu.comboT > 0) { jeu.comboT -= dt; if (jeu.comboT <= 0) jeu.combo = 0; }
     // l'Envers attire des ombres
     if (J.envers && !J.mort) {
@@ -552,6 +558,8 @@
     }
     if (J.vie < J.vieMax * 0.25 && !J.mort) { g.globalAlpha = 0.18 + 0.12 * Math.sin(jeu.t * 7); g.fillStyle = '#5e0a1a'; g.fillRect(0, 0, VW + 2, VH + 2); g.globalAlpha = 1; }
     if (FX.flashT > 0) { g.globalAlpha = Math.min(0.32, FX.flashT / FX.flashT0 * 0.32); g.fillStyle = FX.flashCoul; g.fillRect(0, 0, VW + 2, VH + 2); g.globalAlpha = 1; }
+    FX.dessinerTaches(g, VW + 2, VH + 2);
+    if (FX.impactT > 0) impactFrame(g, cx, cy);
     hud(g);
     // agrandissement : la fraction de caméra glisse l'image d'une fraction de pixel
     sctx.drawImage(buf, 0, 0, VW + 2, VH + 2, -fx * echelle, -fy * echelle, (VW + 2) * echelle, (VH + 2) * echelle);
@@ -564,6 +572,24 @@
     return { x: r.left + x * k, y: r.top + y * k };
   }
   jeu.versEcran = versEcran;
+
+  // Impact frame : noir total, combattants en blanc, entailles en rouge. Les silhouettes sont dessinées normalement
+  // dans une toile à part, puis « peintes » en blanc (source-in) : ça marche pour tout sprite, sans version dédiée.
+  function impactFrame(g, cx, cy) {
+    const s = sctxSil;
+    s.globalCompositeOperation = 'source-over';
+    s.clearRect(0, 0, VW + 2, VH + 2);
+    for (const c of FX.impactCibles) {
+      if (c === jeu.J) G.Joueur.dessiner(c, s, cx, cy, false);
+      else if (c === jeu.boss) G.Boss.dessiner(c, s, cx, cy, 0);
+      else if (c && c.D) G.Ennemis.dessiner(c, s, cx, cy, 0);
+    }
+    s.globalCompositeOperation = 'source-in'; s.fillStyle = '#ffffff'; s.fillRect(0, 0, VW + 2, VH + 2);
+    s.globalCompositeOperation = 'source-over';
+    g.fillStyle = '#000000'; g.fillRect(0, 0, VW + 2, VH + 2);
+    g.drawImage(sil, 0, 0);
+    for (const e of FX.entailles) { g.strokeStyle = '#ff2030'; g.lineWidth = 3; g.beginPath(); g.moveTo(Math.round(e.x0 - cx), Math.round(e.y0 - cy)); g.lineTo(Math.round(e.x1 - cx), Math.round(e.y1 - cy)); g.stroke(); }
+  }
 
   // Lanterne du bourg, bougies de la cathédrale, braseros partout ailleurs
   function spriteLampe(A) { return A.style === 'bourg' ? S().objets.lampe : A.style === 'cathedrale' ? S().objets.bougies : S().objets.brasero; }
@@ -628,6 +654,8 @@
       g.fillStyle = c; g.fillRect(VW - 30 - marges.d - Math.round(30 * jeu.comboT / 2.4), y0 + 34, Math.round(30 * jeu.comboT / 2.4), 1);
       g.globalAlpha = 1;
     }
+    // rang de style (sous le combo)
+    G.Style.dessiner(g, VW - 30 - marges.d, y0 + 40, jeu.t);
     // Envers
     if (J.envers) G.Pixel.texte(g, 'ÂMES ' + J.ames + '/' + J.mods.ames, VW / 2, y0, '#9ff6ff', 'c');
   }
@@ -644,6 +672,7 @@
     if (G.Entree.prendre('pause', 0.2) && (jeu.etat === 'jeu')) G.UI.pause(true);
     if (jeu.etat === 'jeu' || jeu.etat === 'mort' || jeu.etat === 'relique' || jeu.etat === 'fin') {
       const vrai = dt;
+      if (FX.impactT > 0) FX.impactT -= vrai; // en temps réel : l'image reste même pendant l'arrêt sur image
       dt *= FX.ralenti;
       if (FX.arret > 0) { FX.arret -= vrai; dt = 0; }
       if (jeu.etat === 'jeu' || jeu.etat === 'mort') {

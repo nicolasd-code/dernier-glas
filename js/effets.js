@@ -10,7 +10,7 @@
   const px = new Float32Array(MAX), py = new Float32Array(MAX), vx = new Float32Array(MAX), vy = new Float32Array(MAX);
   const vie = new Float32Array(MAX), vie0 = new Float32Array(MAX), taille = new Uint8Array(MAX), coul = new Uint8Array(MAX), drap = new Uint8Array(MAX);
   let n = 0;
-  const GRAV = 1, EMIS = 2, COLLE = 4, FROTTE = 8, MONTE = 16, CLIGNE = 32;
+  const GRAV = 1, EMIS = 2, COLLE = 4, FROTTE = 8, MONTE = 16, CLIGNE = 32, GROS = 64;
   const COULEURS = [];
   const indexCoul = new Map();
   function ic(c) { let i = indexCoul.get(c); if (i === undefined) { i = COULEURS.length; COULEURS.push(c); indexCoul.set(c, i); } return i; }
@@ -22,7 +22,7 @@
     GRAV, EMIS, COLLE, FROTTE, MONTE
   });
 
-  E.vider = function () { n = 0; E.lumieres.length = 0; E.traines.length = 0; E.entailles.length = 0; E.anneaux.length = 0; E.textes.length = 0; E.secousse = 0; E.arret = 0; E.ralenti = 1; E.ralentiT = 0; E.flashT = 0; };
+  E.vider = function () { n = 0; E.taches.length = 0; E.impactT = 0; E.lumieres.length = 0; E.traines.length = 0; E.entailles.length = 0; E.anneaux.length = 0; E.textes.length = 0; E.secousse = 0; E.arret = 0; E.ralenti = 1; E.ralentiT = 0; E.flashT = 0; };
 
   function ajouter(x, y, ax, ay, v, c, t, f) {
     let i;
@@ -32,14 +32,58 @@
   E.particule = (x, y, ax, ay, v, c, t, f) => ajouter(x, y, ax, ay, v, ic(c), t || 1, f || 0);
 
   // ---------------------------------------------------------------- recettes
+  // Le nombre de gouttes suit le réglage « Sang » (sobre ×0,45, normal ×1,4, carnage ×2,6) : un seul point de réglage.
   E.sang = function (x, y, dir, nb, force) {
     force = force || 1;
+    nb = Math.round(nb * G.Reglages.sang());
     for (let k = 0; k < nb; k++) {
       const a = (dir === 0 ? -Math.PI / 2 : dir > 0 ? -0.35 : Math.PI + 0.35) + (Math.random() - 0.5) * 1.6;
       const s = (60 + Math.random() * 200) * force;
       ajouter(x, y, Math.cos(a) * s, Math.sin(a) * s - 40, 0.6 + Math.random() * 0.9, SANG[k % SANG.length], Math.random() < 0.25 ? 2 : 1, GRAV | COLLE);
     }
   };
+  // Lambeaux : gros morceaux sombres qui retombent et laissent une large tache (mises à mort)
+  const LAMBEAUX = ['#4e0712', '#6a0a18', '#8a0d1e', '#c2a593'].map(ic);
+  E.lambeaux = function (x, y, dir, nb) {
+    nb = Math.round(nb * Math.min(2, G.Reglages.sang()));
+    for (let k = 0; k < nb; k++) {
+      const a = -Math.PI / 2 + (dir || 0) * 0.7 + (Math.random() - 0.5) * 2, s = 90 + Math.random() * 170;
+      ajouter(x, y, Math.cos(a) * s, Math.sin(a) * s - 60, 0.9 + Math.random() * 0.8, LAMBEAUX[k % 4 === 3 && Math.random() < 0.5 ? 3 : k % 3], 3, GRAV | COLLE | GROS);
+    }
+  };
+  // Éclaboussures sur l'« objectif » : quelques taches à l'écran quand on tue au contact (pas en mode sobre)
+  E.taches = [];
+  E.eclabousser = function (force) {
+    if (G.Reglages.sang() < 1) return;
+    const n = Math.round(force * G.Reglages.sang());
+    for (let k = 0; k < n; k++) {
+      const bord = Math.random() < 0.5;
+      // une tache = une goutte principale et quelques gouttelettes autour, tirées une fois pour toutes
+      const r = 2 + Math.random() * 4, gouttes = [];
+      for (let q = 0; q < 5 + r; q++) { const a = Math.random() * 6.28, d = r + 1 + Math.random() * r * 1.6; gouttes.push([Math.round(Math.cos(a) * d), Math.round(Math.sin(a) * d * 0.8), Math.random() < 0.3 ? 2 : 1]); }
+      E.taches.push({ u: bord ? Math.random() : Math.random() < 0.5 ? Math.random() * 0.12 : 0.88 + Math.random() * 0.12, v: bord ? (Math.random() < 0.5 ? Math.random() * 0.15 : 0.85 + Math.random() * 0.15) : Math.random(), r, gouttes, t: 1.6 + Math.random(), t0: 2.6, c: SANG[k % SANG.length] });
+    }
+    if (E.taches.length > 40) E.taches.splice(0, E.taches.length - 40);
+  };
+  E.dessinerTaches = function (ctx, vw, vh) {
+    for (const t of E.taches) {
+      const x = Math.round(t.u * vw), y = Math.round(t.v * vh), k = Math.min(1, t.t / 0.8);
+      ctx.globalAlpha = 0.7 * k; ctx.fillStyle = COULEURS[t.c];
+      const r = Math.round(t.r);
+      for (let dy = -r; dy <= r; dy++) { const q = Math.round(Math.sqrt(r * r - dy * dy)); ctx.fillRect(x - q, y + dy, q * 2 + 1, 1); }
+      for (const g of t.gouttes) ctx.fillRect(x + g[0], y + g[1], g[2], g[2]);
+      ctx.fillRect(x - 1, y + r - 1, 2, Math.round((1 - k) * 10) + 2); // la tache coule
+    }
+    ctx.globalAlpha = 1;
+  };
+  // Impact frame : quelques images noires où seuls les combattants restent, en silhouettes blanches
+  // (ruées qui traversent plusieurs ennemis, coups viscéraux). Coupée avec les flashs (accessibilité).
+  E.impactT = 0; E.impactCibles = [];
+  E.impact = function (t, cibles) {
+    if (!G.Reglages.lire('flashs')) return;
+    E.impactT = Math.max(E.impactT, t); E.impactCibles = cibles;
+  };
+
   E.etincelles = function (x, y, nb, c, force) {
     const k0 = ic(c || '#ffd27a');
     for (let k = 0; k < nb; k++) { const a = Math.random() * Math.PI * 2, s = (80 + Math.random() * 220) * (force || 1); ajouter(x, y, Math.cos(a) * s, Math.sin(a) * s, 0.15 + Math.random() * 0.25, k0, 1, EMIS | FROTTE); }
@@ -83,14 +127,15 @@
 
   // ---------------------------------------------------------------- mise à jour
   const ctxMorceaux = new Map();
-  function tacher(niv, x, y, c) {
+  function tacher(niv, x, y, c, gros) {
     const m = niv.morceauA(x, y);
     if (!m || !m.image) return;
     let g = ctxMorceaux.get(m);
     if (!g) { g = m.image.getContext('2d'); ctxMorceaux.set(m, g); }
     g.fillStyle = c;
     const lx = Math.floor(x - m.x0 * T), ly = Math.floor(y - (m.imgY || 0));
-    g.fillRect(lx, ly, 1 + (Math.random() < 0.4 ? 1 : 0), 1 + (Math.random() < 0.3 ? 1 : 0));
+    if (gros) { g.fillRect(lx - 2, ly, 5, 2); g.fillRect(lx - 1, ly - 1, 3, 4); if (Math.random() < 0.5) g.fillRect(lx, ly + 2, 1, 3 + (Math.random() * 4 | 0)); } // flaque, coulure
+    else g.fillRect(lx, ly, 1 + (Math.random() < 0.4 ? 1 : 0), 1 + (Math.random() < 0.3 ? 1 : 0));
   }
   E.oublierTaches = () => ctxMorceaux.clear();
 
@@ -107,7 +152,7 @@
       if (f & FROTTE) { vx[i] *= 1 - 4 * dt; vy[i] *= 1 - 4 * dt; }
       const nx = px[i] + vx[i] * dt, ny = py[i] + vy[i] * dt;
       if ((f & COLLE) && niv && G.Monde.dansPierre(niv, nx, ny)) {
-        tacher(niv, px[i], py[i], COULEURS[coul[i]]);
+        tacher(niv, px[i], py[i], COULEURS[coul[i]], f & GROS);
         vie[i] = 0;
         continue;
       }
@@ -119,6 +164,8 @@
     E.entailles = E.entailles.filter(t => t.t > 0);
     for (const a of E.anneaux) a.t -= dt;
     for (const t of E.textes) { t.t -= dt; t.y -= dt * 14; }
+    for (const t of E.taches) t.t -= dt;
+    if (E.taches.length) E.taches = E.taches.filter(t => t.t > 0);
     E.lumieres = E.lumieres.filter(l => l.t > 0);
     E.traines = E.traines.filter(t => t.t > 0);
     E.anneaux = E.anneaux.filter(a => a.t > 0);
@@ -134,7 +181,7 @@
       const x = Math.round(px[i] - cx), y = Math.round(py[i] - cy);
       if (x < -2 || y < -2 || x > vw + 2 || y > vh + 2) continue;
       if (coul[i] !== derniere) { ctx.fillStyle = COULEURS[coul[i]]; derniere = coul[i]; }
-      const s = taille[i] > 1 && vie[i] > vie0[i] * 0.4 ? 2 : 1;
+      const s = taille[i] > 1 && vie[i] > vie0[i] * 0.4 ? taille[i] : 1;
       ctx.fillRect(x, y, s, s);
     }
   };

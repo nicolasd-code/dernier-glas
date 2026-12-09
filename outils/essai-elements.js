@@ -101,7 +101,22 @@ const { servir } = require('./serveur');
   }
   verifier(await page.evaluate(() => { const s = G.Jeu.lireSauvegarde(); G.Jeu.sauver(); return G.Jeu.lireSauvegarde().enigmes.includes(G.Jeu.zone); }), 'l’énigme résolue est sauvegardée');
 
-  // 6. Migration d'une sauvegarde v1 (4 zones)
+  // 6. Combat (lot 5) : une ruée à travers trois ennemis déclenche l'impact frame, tuer au contact soigne, le style monte
+  await page.evaluate(() => {
+    const jeu = G.Jeu, J = jeu.J;
+    J.invuln = 0; J.vie = J.vieMax * 0.4; J.face = 1; J.rueeCd = 0; J.ruees = 2;
+    jeu.ennemis.length = 0; G.Style.reinitialiser();
+    for (let i = 0; i < 3; i++) { const e = G.Ennemis.creer('fievreux', J.x + 22 + i * 14, J.y, jeu.zone, Math.random, false); e.vie = 1; jeu.ennemis.push(e); }
+    window.__vie = J.vie; window.__impact = 0;
+    const f = G.Effets.impact; G.Effets.impact = function (t, c) { window.__impact = Math.max(window.__impact, c.length); return f.call(this, t, c); };
+  });
+  await page.keyboard.down('KeyD'); await page.keyboard.press('KeyL'); await attendre(40); await capture('impact'); await attendre(260); await page.keyboard.up('KeyD');
+  const combat = await page.evaluate(() => ({ impact: window.__impact, morts: G.Jeu.ennemis.filter(e => e.mort).length + (3 - G.Jeu.ennemis.length), soin: G.Jeu.J.vie - window.__vie, style: Math.round(G.Style.points), rang: G.Style.rang().nom }));
+  verifier(combat.impact >= 3, 'la ruée à travers plusieurs ennemis déclenche une impact frame (' + combat.impact + ' silhouettes)');
+  verifier(combat.soin > 0, 'tuer au contact soigne (bain de sang : +' + Math.round(combat.soin) + ' PV)');
+  verifier(combat.style > 0, 'le style monte (' + combat.style + ' points, rang ' + combat.rang + ')');
+
+  // 7. Migration d'une sauvegarde v1 (4 zones)
   const migree = await page.evaluate(() => {
     G.stock.ecrire('partie', { classe: 'saignee', zone: 4, echos: 120, tues: 3, morts: 1, temps: 50, comboMax: 4, reliques: [], graine: 42 });
     return G.Jeu.lireSauvegarde();
