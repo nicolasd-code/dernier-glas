@@ -1,0 +1,623 @@
+/*
+ * Le Dernier Glas : le cœur. Boucle (pas fixes de 1/120 s, rendu à chaque image de l'écran), caméra, éclairage,
+ * cloches (points de repos), arènes, pendules, Envers, mort, passage d'un cercle à l'autre, interface en jeu.
+ * Rendu : tout est dessiné dans une petite image (216 pixels de haut en paysage) puis agrandie sans lissage ;
+ * la caméra garde sa partie fractionnaire, appliquée à l'agrandissement : le défilement reste parfaitement fluide.
+ */
+(function (G) {
+  'use strict';
+  const U = G.util, T = G.T, FX = G.Effets, S = () => G.Sprites;
+
+  const ecran = document.getElementById('ecran');
+  const sctx = ecran.getContext('2d', { alpha: false });
+  let buf, bctx, lum, lctx, vignette;
+  let VW = 384, VH = G.VUE_H, echelle = 3, portrait = false;
+  let fonds = null, fondsCle = '';
+
+  const jeu = (G.Jeu = {
+    etat: 'titre', J: null, niv: null, zone: 1, classe: 'chasseur', ennemis: [], projectiles: [], butins: [], retards: [],
+    cloches: [], lampes: [], pendules: [], portes: [], arenes: [], boss: null, cam: { x: 0, y: 0, av: 0 },
+    echos: 0, tues: 0, morts: 0, temps: 0, combo: 0, comboT: 0, comboMax: 0, vus: new Set(G.stock.lire('bestiaire', [])),
+    point: null, enversUtilise: false, ombreT: 0, t: 0, difficulte: 1, graine: 1, enCours: false, arene: null, horsJeu: 0
+  });
+
+  // ---------------------------------------------------------------- taille de l'écran
+  function dimensionner() {
+    const w = innerWidth, h = innerHeight;
+    portrait = h > w * 1.05;
+    document.body.classList.toggle('portrait', portrait);
+    const dpr = Math.min(window.devicePixelRatio || 1, 2);
+    let aw = w, ah = h;
+    if (portrait) ah = Math.round(Math.min(h * 0.6, w * 0.82));
+    ecran.style.width = aw + 'px'; ecran.style.height = ah + 'px';
+    ecran.width = Math.round(aw * dpr); ecran.height = Math.round(ah * dpr);
+    if (portrait) { VW = G.VUE_W_PORTRAIT; echelle = ecran.width / VW; VH = Math.round(ecran.height / echelle); }
+    else { VH = G.VUE_H; echelle = ecran.height / VH; VW = Math.ceil(ecran.width / echelle); }
+    document.documentElement.style.setProperty('--zone-jeu', ah + 'px');
+    buf = U.toile(VW + 2, VH + 2); bctx = buf.getContext('2d'); bctx.imageSmoothingEnabled = false;
+    lum = U.toile(VW + 2, VH + 2); lctx = lum.getContext('2d');
+    vignette = U.toile(VW + 2, VH + 2);
+    const vg = vignette.getContext('2d'), gr = vg.createRadialGradient(VW / 2, VH / 2, VH * 0.35, VW / 2, VH / 2, VW * 0.62);
+    gr.addColorStop(0, 'rgba(0,0,0,0)'); gr.addColorStop(1, 'rgba(0,0,0,0.55)');
+    vg.fillStyle = gr; vg.fillRect(0, 0, VW + 2, VH + 2);
+    sctx.imageSmoothingEnabled = false;
+    fondsCle = '';
+    FX.preparerAmbiance(jeu.zone, VW, VH);
+    lireMarges();
+  }
+  let marges = { h: 0, g: 0, d: 0 };
+  function lireMarges() {
+    const cs = getComputedStyle(document.documentElement);
+    const v = n => parseFloat(cs.getPropertyValue(n)) || 0;
+    const k = (window.devicePixelRatio > 2 ? 2 : window.devicePixelRatio || 1) / echelle;
+    marges = { h: Math.round(v('--sat') * k), g: Math.round(v('--sal') * k), d: Math.round(v('--sar') * k) };
+  }
+  addEventListener('resize', dimensionner);
+  addEventListener('orientationchange', () => setTimeout(dimensionner, 120));
+
+  function assurerFonds() {
+    const cle = jeu.zone + ':' + VW + 'x' + VH;
+    if (cle !== fondsCle) { fonds = G.Decor.fonds(jeu.zone, VW + 2, VH + 2); fondsCle = cle; }
+  }
+
+  // ---------------------------------------------------------------- partie
+  jeu.nouvellePartie = function (classe) {
+    jeu.classe = classe;
+    jeu.J = G.Joueur.creer(classe);
+    jeu.echos = 0; jeu.tues = 0; jeu.morts = 0; jeu.temps = 0; jeu.comboMax = 0;
+    jeu.graine = (Math.random() * 1e9) | 0;
+    chargerZone(1);
+  };
+  jeu.continuer = function (sauve) {
+    jeu.classe = sauve.classe;
+    jeu.J = G.Joueur.creer(sauve.classe);
+    jeu.echos = sauve.echos || 0; jeu.tues = sauve.tues || 0; jeu.morts = sauve.morts || 0; jeu.temps = sauve.temps || 0; jeu.comboMax = sauve.comboMax || 0;
+    jeu.graine = sauve.graine || 1;
+    for (const id of sauve.reliques || []) { const r = G.Recit.reliques.find(q => q.id === id); if (r) { r.mod(jeu.J); jeu.J.reliques.push(id); } }
+    jeu.J.vie = jeu.J.vieMax; jeu.J.fioles = jeu.J.fiolesMax;
+    chargerZone(sauve.zone);
+  };
+  function sauver() {
+    const J = jeu.J;
+    G.stock.ecrire('partie', { classe: jeu.classe, zone: jeu.zone, echos: jeu.echos, tues: jeu.tues, morts: jeu.morts, temps: jeu.temps, comboMax: jeu.comboMax, reliques: J.reliques, graine: jeu.graine });
+  }
+
+  function chargerZone(zone) {
+    jeu.zone = zone;
+    FX.vider(); FX.oublierTaches();
+    jeu.niv = G.Monde.construire(zone, jeu.graine + zone * 7919);
+    jeu.projectiles = []; jeu.butins = []; jeu.retards = []; jeu.boss = null; jeu.arene = null;
+    jeu.cloches = []; jeu.lampes = []; jeu.pendules = []; jeu.portes = []; jeu.arenes = [];
+    const niv = jeu.niv;
+    let depart = null;
+    for (const o of niv.objets) {
+      if (o.type === 'S') depart = o;
+      else if (o.type === 'B') jeu.cloches.push({ x: o.x, y: o.y, allumee: false, cd: 0 });
+      else if (o.type === 'L') jeu.lampes.push({ x: o.x, y: o.y, ph: Math.random() * 6 });
+      else if (o.type === '|') jeu.pendules.push({ x: o.x, y: o.y, l: longueurPendule(niv, o) , ph: Math.random() * 6, v: 1.6 + Math.random() * 0.6 });
+      else if (o.type === 'D') jeu.portes.push({ x: o.x, y: o.y });
+    }
+    for (const m of niv.morceaux) if (m.arene) jeu.arenes.push({ m, x0: m.x0 * T, x1: (m.x0 + m.w) * T, sol: (m.oy + m.sg) * T, solRang: m.oy + m.sg, haut: (m.oy + (m.boss === 'sonneur' ? G.Niveaux.PAD + 3 : 0)) * T, etat: 'attente', vague: 0, boss: m.boss, points: niv.objets.filter(o => o.type === 'a' && o.m === m) });
+    jeu.point = { x: depart.x, y: depart.y };
+    jeu.J.envers = false; jeu.enversUtilise = false;
+    jeu.J.vie = Math.max(jeu.J.vie, jeu.J.vieMax * 0.5);
+    peupler();
+    G.Joueur.placer(jeu.J, depart.x, depart.y);
+    jeu.cam.x = U.clamp(jeu.J.x - VW / 2, 0, niv.pxW - VW); jeu.cam.y = U.clamp(jeu.J.y - VH * 0.56, 0, niv.pxH - VH); jeu.refY = undefined;
+    FX.preparerAmbiance(zone, VW, VH);
+    G.Son.musique(zone);
+    sauver();
+    jeu.etat = 'jeu';
+    G.UI.titreZone(zone);
+  }
+
+  function longueurPendule(niv, o) {
+    let ty = Math.floor(o.y / T) + 1;
+    while (ty < niv.h && niv.tuile(Math.floor(o.x / T), ty) === 0) ty++;
+    return Math.max(40, ty * T - 30 - o.y);
+  }
+
+  function peupler() {
+    const niv = jeu.niv, rng = U.alea(jeu.graine + jeu.zone * 31 + jeu.morts * 13);
+    jeu.ennemis = [];
+    for (const o of niv.objets) {
+      if (o.m.arene) continue;
+      if (o.type === 'E' || o.type === 'F') {
+        const type = U.choixPondere(rng, G.Ennemis.POOLS[o.type][jeu.zone]);
+        const elite = jeu.zone >= 2 && rng() < 0.1 + jeu.zone * 0.03;
+        jeu.ennemis.push(G.Ennemis.creer(type, o.x, o.type === 'F' ? o.y - 8 : o.y, jeu.zone, rng, elite));
+      } else if (o.type === 'G') {
+        const e = G.Ennemis.creer('gargouille', o.x + o.face * 2, o.y + 6, jeu.zone, rng, false); e.face = o.face; jeu.ennemis.push(e);
+      } else if (o.type === 'P' && rng() < 0.5) G.Combat.poserFiole(jeu, o.x, o.y - 6);
+    }
+  }
+
+  jeu.invoquer = function (type, n, x, y) {
+    const rng = Math.random;
+    for (let i = 0; i < n; i++) {
+      const e = G.Ennemis.creer(type, x + (rng() - 0.5) * 80, y + (rng() - 0.5) * 30, jeu.zone, U.alea((Math.random() * 1e9) | 0), false);
+      e.aggro = true; jeu.ennemis.push(e);
+      FX.ames(e.x + e.w / 2, e.y + e.h / 2, 12, type === 'ombre' ? '#9ff6ff' : '#ff4d58');
+    }
+  };
+
+  // ---------------------------------------------------------------- combo et échos
+  const PALIERS = [[100, 'APOCALYPSE'], [50, 'CARNAGE'], [25, 'FRÉNÉSIE'], [10, 'SAUVAGE'], [5, 'SANGLANT']];
+  jeu.ajouterCombo = function (n) {
+    jeu.combo += n; jeu.comboT = 2.4;
+    if (jeu.combo > jeu.comboMax) jeu.comboMax = jeu.combo;
+    for (const p of PALIERS) if (jeu.combo === p[0]) { FX.texte(p[1], jeu.J.x + jeu.J.w / 2, jeu.J.y - 14, '#ffd27a', 1.2); G.Son.jouer('combo', jeu.combo / 5); G.Entree.vibre(20); break; }
+  };
+  jeu.ajouterEchos = function (v) { jeu.echos += v * (1 + Math.min(jeu.combo, 100) * 0.04) * jeu.J.mods.combo; };
+
+  // ---------------------------------------------------------------- chute, Envers, mort
+  jeu.chute = function () {
+    const J = jeu.J;
+    if (!J.envers && !jeu.enversUtilise) {
+      J.envers = true; jeu.enversUtilise = true; J.ames = 0;
+      J.vie = J.vieMax * 0.5; J.riposte = 0; J.invuln = 1.6;
+      FX.ralentir(0.25, 0.9); FX.flash('#9ff6ff', 0.6); FX.secouer(10);
+      FX.ames(J.x + J.w / 2, J.y + J.h / 2, 40, '#9ff6ff');
+      G.Son.jouer('envers'); G.Entree.vibre(120);
+      G.UI.annonce('L’ENVERS', 'Fauche ' + J.mods.ames + ' âmes ou trouve une cloche pour remonter', 'envers');
+      jeu.ombreT = 2.5;
+      jeu.vus.add('ombre');
+      return;
+    }
+    mourir();
+  };
+  jeu.remonter = function () {
+    const J = jeu.J;
+    if (!J.envers) return;
+    J.envers = false; J.ames = 0;
+    G.Joueur.soigner(J, J.vieMax * 0.3);
+    FX.flash('#ffffff', 0.4); G.Son.jouer('remonte');
+    G.UI.annonce('TU REMONTES', '', 'remonte');
+    for (const e of jeu.ennemis) if (e.type === 'ombre' && !e.mort) { e.mort = true; FX.ames(e.x + e.w / 2, e.y + e.h / 2, 8, '#9ff6ff'); }
+  };
+  function mourir() {
+    const J = jeu.J;
+    J.mort = true; jeu.morts++;
+    FX.sang(J.x + J.w / 2, J.y + J.h / 2, 0, 60, 1.6);
+    FX.ralentir(0.2, 1.0); FX.secouer(12); G.Son.jouer('tue'); G.Son.cloche(82, 0.3, 6); G.Entree.vibre([60, 40, 120]);
+    jeu.combo = 0;
+    jeu.etat = 'mort';
+    setTimeout(() => G.UI.mort(G.Recit.morts[Math.floor(Math.random() * G.Recit.morts.length)]), 700);
+  }
+  jeu.renaitre = function () {
+    const J = jeu.J;
+    J.mort = false; J.vie = J.vieMax; J.riposte = 0; J.fioles = J.fiolesMax; J.ferveur = 0; J.envers = false; J.invuln = 1;
+    J.attaque = null; J.ecrase = false; J.boireT = 0;
+    jeu.enversUtilise = false;
+    FX.vider();
+    jeu.projectiles = []; jeu.retards = []; jeu.butins = [];
+    // arènes et boss reprennent du début
+    for (const a of jeu.arenes) if (a.etat !== 'fini') { a.etat = 'attente'; a.vague = 0; fermer(a, false); }
+    jeu.boss = null; jeu.arene = null;
+    peupler();
+    G.Joueur.placer(J, jeu.point.x, jeu.point.y);
+    jeu.cam.x = U.clamp(J.x - VW / 2, 0, jeu.niv.pxW - VW); jeu.cam.y = U.clamp(J.y - VH * 0.56, 0, jeu.niv.pxH - VH);
+    jeu.etat = 'jeu';
+    G.Son.musique(jeu.zone);
+    FX.ames(J.x + J.w / 2, J.y + J.h, 20, '#f3d48e');
+  };
+
+  // ---------------------------------------------------------------- cloches, portes, arènes, pendules
+  function majObjets(dt) {
+    const J = jeu.J, jx = J.x + J.w / 2, jy = J.y + J.h;
+    for (const c of jeu.cloches) {
+      if (c.cd > 0) c.cd -= dt;
+      if (Math.abs(jx - c.x) < 16 && Math.abs(jy - c.y) < 24 && c.cd <= 0) {
+        c.cd = 10;
+        const premiere = !c.allumee;
+        c.allumee = true;
+        jeu.point = { x: c.x, y: c.y };
+        J.vie = J.vieMax; J.riposte = 0; J.fioles = J.fiolesMax; jeu.enversUtilise = false;
+        if (J.envers) jeu.remonter();
+        G.Son.jouer('clocheCheck'); FX.lumiere(c.x, c.y - 16, 110, 1, 0.8, '#ffd27a'); FX.ames(c.x, c.y - 10, 24, '#ffd27a');
+        if (premiere) G.UI.annonce('CLOCHE SONNÉE', 'Vie et fioles rendues. Tu reviendras ici.', 'cloche');
+        sauver();
+      }
+    }
+    for (const p of jeu.portes) {
+      if (Math.abs(jx - p.x) < 14 && Math.abs(jy - p.y) < 30 && jeu.etat === 'jeu') {
+        const a = jeu.arenes[jeu.arenes.length - 1];
+        if (!a || a.etat === 'fini') finirZone();
+      }
+    }
+    // arènes
+    for (const a of jeu.arenes) {
+      if (a.etat === 'attente' && jx > a.x0 + T * 4 && jx < a.x1 - T * 2) commencerArene(a);
+      if (a.etat === 'vagues') {
+        if (!(a.troupe || []).some(e => !e.mort)) {
+          a.pause = (a.pause || 0) + dt;
+          if (a.pause > 0.9) { a.pause = 0; if (a.vague >= 3) finirArene(a); else vague(a); }
+        }
+      }
+    }
+    // pendules
+    for (const p of jeu.pendules) {
+      const ang = Math.sin(jeu.t * p.v + p.ph) * 1.05;
+      p.bx = p.x + Math.sin(ang) * p.l; p.by = p.y + Math.cos(ang) * p.l;
+      if (U.dist2(p.bx, p.by, jx, J.y + J.h / 2) < 13 * 13) {
+        if (J.attaque && J.attaque.dir === 'bas' && J.y + J.h < p.by) { G.Joueur.rebondir(J); FX.etincelles(p.bx, p.by - 4, 8, '#ffffff'); G.Son.jouer('bouclier'); }
+        else G.Joueur.blesser(J, 20, p.bx, jeu);
+      }
+    }
+  }
+
+  function fermer(a, oui) {
+    const niv = jeu.niv, c0 = a.m.x0, c1 = a.m.x0 + a.m.w - 1;
+    for (let y = a.solRang - 5; y <= a.solRang - 1; y++) { niv.tuiles[y * niv.w + c0] = oui ? 1 : 0; niv.tuiles[y * niv.w + c1] = oui ? 1 : 0; }
+    a.fermee = oui;
+  }
+  function commencerArene(a) {
+    a.etat = a.boss ? 'boss' : 'vagues';
+    jeu.arene = a;
+    fermer(a, true);
+    G.Son.jouer('porte'); FX.secouer(6);
+    if (a.boss) {
+      jeu.boss = G.Boss.creer(a.boss, a, jeu.zone);
+      G.Son.musique('boss');
+      G.UI.boss(jeu.boss);
+      jeu.vus.add(a.boss);
+    } else {
+      G.UI.annonce('ÉPREUVE', 'Survis à trois vagues', 'arene');
+      a.vague = 0; vague(a);
+    }
+  }
+  function vague(a) {
+    a.vague++;
+    a.troupe = [];
+    const rng = U.alea((Math.random() * 1e9) | 0);
+    const n = 2 + a.vague + (jeu.zone > 2 ? 1 : 0);
+    for (let i = 0; i < n; i++) {
+      const pt = a.points[i % a.points.length];
+      const vol = pt.y < 12 * T;
+      const type = U.choixPondere(rng, G.Ennemis.POOLS[vol ? 'F' : 'E'][jeu.zone]);
+      const e = G.Ennemis.creer(type, pt.x + (rng() - 0.5) * 24, pt.y, jeu.zone, rng, a.vague === 3 && i === 0);
+      e.aggro = true; e.etat = vol ? 'patrouille' : 'chasse';
+      jeu.ennemis.push(e); a.troupe.push(e);
+      FX.ames(pt.x, pt.y - 10, 14, '#ff4d58'); FX.lumiere(pt.x, pt.y - 10, 40, 0.8, 0.4, '#ff4d58');
+    }
+    G.Son.cloche(130 + a.vague * 20, 0.15, 2);
+    FX.texte('VAGUE ' + a.vague, (a.x0 + a.x1) / 2, a.sol - 120, '#ff4d58', 1.2);
+  }
+  function finirArene(a) {
+    a.etat = 'fini'; jeu.arene = null; fermer(a, false);
+    G.Son.jouer('porte'); G.Son.cloche(196, 0.2, 3);
+    G.UI.annonce('ÉPREUVE SURMONTÉE', '', 'cloche');
+    G.Combat.poserFiole(jeu, (a.x0 + a.x1) / 2, a.sol - 40);
+    G.Son.musique(jeu.zone);
+  }
+  jeu.bossVaincu = function (b) {
+    const a = jeu.arene;
+    G.UI.boss(null);
+    setTimeout(() => {
+      if (b.type === 'agonisant') { jeu.etat = 'fin'; G.stock.ecrire('partie', null); enregistrerFin(); G.Son.musique('fin'); G.UI.fin(); return; }
+      if (a) { a.etat = 'fini'; fermer(a, false); jeu.arene = null; }
+      G.UI.annonce('SA CLOCHE S’EST TUE', b.nom, 'boss');
+      G.Son.musique(jeu.zone);
+    }, 1800);
+  };
+  function enregistrerFin() {
+    const rec = G.stock.lire('records', {});
+    const k = jeu.classe;
+    if (!rec[k] || jeu.temps < rec[k].temps) rec[k] = { temps: jeu.temps, echos: Math.floor(jeu.echos), morts: jeu.morts };
+    G.stock.ecrire('records', rec);
+  }
+  function finirZone() {
+    jeu.etat = 'relique';
+    G.Son.jouer('porte');
+    const J = jeu.J;
+    const dispo = G.Recit.reliques.filter(r => J.reliques.indexOf(r.id) < 0 || r.id === 'croc' || r.id === 'coeur');
+    U.melanger(Math.random, dispo);
+    G.UI.relique(dispo.slice(0, 3), r => {
+      r.mod(J); J.reliques.push(r.id); G.Son.jouer('relique');
+      J.vie = J.vieMax; J.fioles = J.fiolesMax;
+      chargerZone(jeu.zone + 1);
+    });
+  }
+
+  // ---------------------------------------------------------------- mise à jour
+  function maj(dt) {
+    jeu.t += dt;
+    const J = jeu.J, niv = jeu.niv;
+    if (jeu.etat === 'jeu') jeu.temps += dt;
+    for (const r of jeu.retards) { r.t -= dt; if (r.t <= 0 && !r.fait) { r.fait = true; r.f(); } }
+    jeu.retards = jeu.retards.filter(r => !r.fait);
+    G.Joueur.maj(J, dt, jeu);
+    G.Combat.majAttaque(J, dt, jeu);
+    const actifX0 = jeu.cam.x - VW * 0.7, actifX1 = jeu.cam.x + VW * 1.7;
+    for (const e of jeu.ennemis) {
+      if (e.mort) continue;
+      if (e.x < actifX0 || e.x > actifX1) continue;
+      G.Ennemis.maj(e, dt, jeu);
+    }
+    U.purger(jeu.ennemis);
+    if (jeu.boss) G.Boss.maj(jeu.boss, dt, jeu);
+    G.Combat.majProjectiles(jeu, dt);
+    G.Combat.majButins(jeu, dt);
+    G.Monde.majFriables(niv, dt, J);
+    majObjets(dt);
+    if (jeu.comboT > 0) { jeu.comboT -= dt; if (jeu.comboT <= 0) jeu.combo = 0; }
+    // l'Envers attire des ombres
+    if (J.envers && !J.mort) {
+      jeu.ombreT -= dt;
+      if (jeu.ombreT <= 0 && jeu.ennemis.filter(e => e.type === 'ombre' && !e.mort).length < 5) {
+        jeu.ombreT = 2.6 + Math.random() * 1.5;
+        const cote = Math.random() < 0.5 ? -1 : 1;
+        jeu.invoquer('ombre', 1, J.x + cote * (VW * 0.45), J.y - 30);
+      }
+    }
+    // intensité de la musique
+    let n = 0;
+    for (const e of jeu.ennemis) if (e.aggro && Math.abs(e.x - J.x) < 260) n++;
+    G.Son.intensite(jeu.boss && !jeu.boss.mort ? 1 : Math.min(0.9, (n ? 0.3 : 0.05) + n * 0.15 + (J.envers ? 0.3 : 0)));
+    if (J.vie < J.vieMax * 0.25 && !J.mort) { jeu.coeurT = (jeu.coeurT || 0) - dt; if (jeu.coeurT <= 0) { jeu.coeurT = 0.9; G.Son.jouer('battement'); } }
+  }
+
+  function majCamera(dt) {
+    const J = jeu.J, niv = jeu.niv, cam = jeu.cam;
+    cam.av = U.lerp(cam.av, J.face * 26 + J.vx * 0.12, 1 - Math.exp(-3 * dt));
+    let tx = J.x + J.w / 2 + cam.av - VW / 2;
+    cam.vy = U.lerp(cam.vy || 0, J.sol ? 0 : U.clamp(J.vy * 0.16, -30, 60), 1 - Math.exp(-4 * dt));
+    let ty = J.y + J.h / 2 - VH * 0.56 + cam.vy;
+    let x0 = 0, x1 = niv.pxW - VW;
+    if (jeu.arene) { const a = jeu.arene; x0 = a.x0; x1 = a.x1 - VW; if (x1 < x0) x0 = x1 = (a.x0 + a.x1 - VW) / 2; }
+    tx = U.clamp(tx, x0, Math.max(x0, x1)); ty = U.clamp(ty, 0, niv.pxH - VH);
+    cam.x += (tx - cam.x) * (1 - Math.exp(-9 * dt));
+    cam.y += (ty - cam.y) * (1 - Math.exp(-(J.vy > 300 ? 12 : 7) * dt));
+    cam.x = U.clamp(cam.x, 0, Math.max(0, niv.pxW - VW));
+  }
+
+  // ---------------------------------------------------------------- rendu
+  function rendu(dt) {
+    assurerFonds();
+    const J = jeu.J, niv = jeu.niv, A = G.Decor.AMBIANCES[jeu.zone];
+    let sx = 0, sy = 0;
+    if (FX.secousse > 0) { const k = FX.secousse * 0.55; sx = (Math.random() * 2 - 1) * k; sy = (Math.random() * 2 - 1) * k; }
+    const camX = jeu.cam.x + sx, camY = jeu.cam.y + sy;
+    const cx = Math.floor(camX), cy = Math.floor(camY), fx = camX - cx, fy = camY - cy;
+    const g = bctx;
+    // ciel et couches lointaines
+    g.drawImage(fonds.ciel, 0, 0);
+    if (jeu.zone === 4) { g.globalAlpha = 0.25 + 0.2 * Math.max(0, Math.sin(jeu.t * 5.5)) * Math.max(0, Math.sin(jeu.t * 2.75)); g.fillStyle = '#5a0c16'; g.fillRect(0, 0, VW + 2, VH + 2); g.globalAlpha = 1; }
+    const yMax = niv.pxH - VH;
+    const mc = niv.morceauA(J.x) || niv.morceaux[0];
+    jeu.refY = jeu.refY === undefined ? (mc.oy + mc.sg) * T - VH * 0.7 : U.lerp(jeu.refY, (mc.oy + Math.max(mc.sg, mc.sd)) * T - VH * 0.7, 0.02);
+    const refY = jeu.refY;
+    for (const c of fonds.couches) {
+      const larg = c.c.width;
+      let ox = -((camX * c.f) % larg); if (ox > 0) ox -= larg;
+      const oy = Math.round(VH + 2 - c.c.height + Math.max(0, (refY - camY) * c.fy));
+      for (let x = Math.round(ox); x < VW + 2; x += larg) g.drawImage(c.c, x, oy);
+    }
+    // brume lointaine
+    g.globalAlpha = 0.35;
+    const b = fonds.brume, bo = -((camX * 0.5 + jeu.t * 6) % b.width);
+    for (let x = Math.round(bo) - b.width; x < VW + 2; x += b.width) g.drawImage(b, x, Math.round(VH * 0.55 + (refY - camY) * 0.4));
+    g.globalAlpha = 1;
+    // décor des morceaux
+    for (const m of niv.morceaux) {
+      const x = m.x0 * T - cx;
+      if (x > VW + 2 || x + m.w * T < -2) continue;
+      const iy = m.imgY - cy;
+      if (iy < VH + 2 && iy + m.image.height > -2) g.drawImage(m.image, x, iy);
+      const bas = iy + m.image.height;
+      if (bas < VH + 2) { g.fillStyle = m.fondBas; g.fillRect(x, Math.max(0, bas), m.w * T, VH + 2 - Math.max(0, bas)); }
+    }
+    // sols friables
+    niv.friables.forEach(f => {
+      if (f.etat === 2) return;
+      const x = f.x * T - cx + (f.etat === 1 ? Math.round((Math.random() - 0.5) * 2) : 0), y = f.y * T - cy;
+      if (x < -T || x > VW + 2) return;
+      g.fillStyle = '#0b0810'; g.fillRect(x, y, T, T);
+      g.fillStyle = A.pierre.cap; g.fillRect(x + 1, y + 1, T - 2, 3);
+      g.fillStyle = A.pierre.fond; g.fillRect(x + 1, y + 4, T - 2, T - 6);
+      g.fillStyle = A.pierre.joint; g.fillRect(x + 5, y + 4, 1, 9); g.fillRect(x + 10, y + 7, 1, 8);
+    });
+    // barreaux des arènes
+    for (const a of jeu.arenes) if (a.fermee) for (const c of [a.m.x0, a.m.x0 + a.m.w - 1]) G.Pixel.dessiner(g, S().objets.barreaux, c * T + 8 - cx, a.sol - cy, 1, 0);
+    // objets
+    for (const l of jeu.lampes) {
+      const spr = jeu.zone === 1 ? S().objets.lampe : jeu.zone === 2 ? S().objets.bougies : S().objets.brasero;
+      G.Pixel.dessiner(g, spr, l.x - cx, l.y - cy, 1, 0);
+    }
+    for (const c of jeu.cloches) G.Pixel.dessiner(g, c.allumee ? S().objets.clocheAllumee : S().objets.clocheEteinte, c.x - cx, c.y - cy, 1, 0);
+    for (const p of jeu.portes) G.Pixel.dessiner(g, S().objets.porte, p.x - cx, p.y - cy, 1, 0);
+    for (const p of jeu.pendules) {
+      if (p.bx === undefined) continue;
+      g.fillStyle = '#5a6072';
+      for (let k = 0; k < p.l; k += 3) g.fillRect(Math.round(p.x + (p.bx - p.x) * k / p.l - cx), Math.round(p.y + (p.by - p.y) * k / p.l - cy), 1, 2);
+      G.Pixel.dessiner(g, S().objets.pendule, p.bx - cx, p.by + 4 - cy, 1, 0);
+    }
+    G.Combat.dessinerButins(jeu, g, cx, cy, jeu.t);
+    for (const e of jeu.ennemis) if (e.x + e.w > cx - 20 && e.x < cx + VW + 20) G.Ennemis.dessiner(e, g, cx, cy, 0);
+    if (jeu.boss) G.Boss.dessiner(jeu.boss, g, cx, cy, 0);
+    G.Joueur.dessiner(J, g, cx, cy, false);
+    FX.dessinerParticules(g, cx, cy, 0, VW, VH);
+
+    // ---- obscurité et lumières
+    const L = lctx;
+    L.globalCompositeOperation = 'source-over';
+    L.clearRect(0, 0, VW + 2, VH + 2);
+    L.fillStyle = J.envers ? 'rgba(2,10,14,0.64)' : A.obscur;
+    L.fillRect(0, 0, VW + 2, VH + 2);
+    L.globalCompositeOperation = 'destination-out';
+    const trou = (x, y, r, k) => { const h = S().halo(r); L.globalAlpha = k; L.drawImage(h, Math.round(x - cx - r), Math.round(y - cy - r), r * 2, r * 2); };
+    const lr = 110 + J.mods.lumiere;
+    if (!J.mort) trou(J.x + J.w / 2, J.y + J.h / 2, lr, 0.95);
+    for (const l of jeu.lampes) { const fl = 0.85 + Math.sin(jeu.t * 9 + l.ph) * 0.06 + Math.random() * 0.05; trou(l.x, l.y - (jeu.zone === 1 ? 22 : 6), jeu.zone === 1 ? 80 : 64, fl); }
+    for (const c of jeu.cloches) if (c.allumee) trou(c.x, c.y - 8, 56, 0.9);
+    for (const p of jeu.portes) trou(p.x, p.y - 20, 60, 0.8);
+    for (const e of jeu.ennemis) { if (e.D.lumiere) trou(e.x + e.w / 2, e.y, e.D.lumiere, 0.8); else if (e.type === 'pleureuse') trou(e.x + e.w / 2, e.y + 8, 30, 0.5); }
+    for (const p of jeu.projectiles) if (p.type !== 'onde' && p.type !== 'marque') trou(p.x, p.y, p.type === 'colonne' ? 48 : p.type === 'anneauGlas' ? 32 : 24, 0.7);
+    for (const l of FX.lumieres) trou(l.x, l.y, l.r, l.k * l.t / l.t0);
+    if (jeu.boss && !jeu.boss.mort) trou(jeu.boss.x + jeu.boss.w / 2, jeu.boss.y + jeu.boss.h / 2, 90, 0.6);
+    L.globalAlpha = 1; L.globalCompositeOperation = 'source-over';
+    g.drawImage(lum, 0, 0);
+
+    // ---- lueurs colorées (additives)
+    g.globalCompositeOperation = 'lighter';
+    const lueur = (x, y, r, c, k) => { g.globalAlpha = k; g.drawImage(S().lueur(r, c), Math.round(x - cx - r), Math.round(y - cy - r)); };
+    for (const l of jeu.lampes) lueur(l.x, l.y - (jeu.zone === 1 ? 22 : 6), 32, A.lumiere, 0.5 + Math.sin(jeu.t * 11 + l.ph) * 0.08);
+    for (const l of FX.lumieres) if (l.c) lueur(l.x, l.y, Math.min(64, l.r * 0.6) | 0, l.c, 0.8 * l.t / l.t0);
+    for (const e of jeu.ennemis) if (e.D.lumiere) lueur(e.x + e.w / 2, e.y, 20, '#ff8a2a', 0.45);
+    if (J.envers) lueur(J.x + J.w / 2, J.y + J.h / 2, 32, '#9ff6ff', 0.35);
+    if (J.rueeT > 0) lueur(J.x + J.w / 2, J.y + J.h / 2, 32, G.Joueur.couleurRuee(J), 0.5);
+    g.globalAlpha = 1; g.globalCompositeOperation = 'source-over';
+
+    // ---- émissifs
+    for (const l of jeu.lampes) { const spr = jeu.zone === 1 ? S().objets.lampe : jeu.zone === 2 ? S().objets.bougies : S().objets.brasero; G.Pixel.dessiner(g, spr, l.x - cx, l.y - cy, 1, 2); }
+    for (const c of jeu.cloches) if (c.allumee) G.Pixel.dessiner(g, S().objets.clocheAllumee, c.x - cx, c.y - cy, 1, 2);
+    for (const p of jeu.portes) G.Pixel.dessiner(g, S().objets.porte, p.x - cx, p.y - cy, 1, 2);
+    for (const e of jeu.ennemis) if (e.x + e.w > cx - 20 && e.x < cx + VW + 20) G.Ennemis.dessiner(e, g, cx, cy, 1);
+    if (jeu.boss) G.Boss.dessiner(jeu.boss, g, cx, cy, 1);
+    FX.dessinerTraines(g, cx, cy);
+    G.Joueur.dessiner(J, g, cx, cy, true);
+    dessinerLame(g, cx, cy);
+    G.Combat.dessinerProjectiles(jeu, g, cx, cy);
+    FX.dessinerParticules(g, cx, cy, 1, VW, VH);
+    FX.dessinerAnneaux(g, cx, cy);
+    FX.dessinerTextes(g, cx, cy);
+    FX.dessinerAmbiance(g, dt, VW + 2, VH + 2, 0, 0, jeu.t);
+
+    // ---- voile final
+    g.drawImage(vignette, 0, 0);
+    if (J.envers) {
+      g.globalCompositeOperation = 'saturation'; g.fillStyle = 'rgba(128,128,128,0.75)'; g.fillRect(0, 0, VW + 2, VH + 2);
+      g.globalCompositeOperation = 'multiply'; g.fillStyle = '#8ad0d6'; g.fillRect(0, 0, VW + 2, VH + 2);
+      g.globalCompositeOperation = 'source-over';
+    }
+    if (J.vie < J.vieMax * 0.25 && !J.mort) { g.globalAlpha = 0.18 + 0.12 * Math.sin(jeu.t * 7); g.fillStyle = '#5e0a1a'; g.fillRect(0, 0, VW + 2, VH + 2); g.globalAlpha = 1; }
+    if (FX.flashT > 0) { g.globalAlpha = Math.min(0.32, FX.flashT / FX.flashT0 * 0.32); g.fillStyle = FX.flashCoul; g.fillRect(0, 0, VW + 2, VH + 2); g.globalAlpha = 1; }
+    hud(g);
+    // agrandissement : la fraction de caméra glisse l'image d'une fraction de pixel
+    sctx.drawImage(buf, 0, 0, VW + 2, VH + 2, -fx * echelle, -fy * echelle, (VW + 2) * echelle, (VH + 2) * echelle);
+  }
+
+  function dessinerLame(g, cx, cy) {
+    const J = jeu.J, A = J.attaque;
+    if (!A || A.tir || A.fin || J.mort) return;
+    const jeuL = S().lames[J.classe];
+    if (!jeuL) return;
+    const k = Math.min(2, Math.floor(A.t / A.dur * 3));
+    const arc = jeuL[A.dir][k];
+    const mx = J.x + J.w / 2, my = J.y + J.h / 2;
+    let x = mx, y = my - 2;
+    if (A.dir === 'cote') x += J.face * (J.classe === 'penitent' ? 12 : 9);
+    else if (A.dir === 'haut') y = J.y - 2;
+    else y = J.y + J.h + 1;
+    if (J.ecrase) { y = J.y + J.h + 4; }
+    g.drawImage(J.face < 0 ? arc.g : arc.d, Math.round(x - cx - arc.R), Math.round(y - cy - arc.R));
+  }
+
+  // ---------------------------------------------------------------- interface en jeu (pixel art)
+  function hud(g) {
+    const J = jeu.J;
+    const x0 = 6 + marges.g, y0 = 5 + marges.h;
+    // vie
+    const lw = Math.round(Math.min(J.vieMax, 200) * 0.62), h = 6;
+    g.fillStyle = '#0b0810'; g.fillRect(x0 - 1, y0 - 1, lw + 2, h + 2);
+    g.fillStyle = '#2a1018'; g.fillRect(x0, y0, lw, h);
+    const vw = Math.round(J.vie / J.vieMax * lw), rw = Math.round(Math.min(J.riposte, J.vieMax - J.vie) / J.vieMax * lw);
+    if (rw > 0) { g.fillStyle = J.riposteT > 0 ? '#ffb070' : '#d8743a'; g.fillRect(x0 + vw, y0, rw, h); }
+    g.fillStyle = J.envers ? '#5fb8c0' : '#b5182d'; g.fillRect(x0, y0, vw, h);
+    g.fillStyle = J.envers ? '#c6efe9' : '#ff5a5a'; g.fillRect(x0, y0, vw, 2);
+    g.fillStyle = '#e2b85c'; g.fillRect(x0 - 1, y0 - 1, 1, h + 2); g.fillRect(x0 + lw, y0 - 1, 1, h + 2);
+    // ferveur : trois perles
+    for (let i = 0; i < 3; i++) {
+      const px = x0 + i * 13, py = y0 + h + 4, rempli = U.clamp((J.ferveur - i * 33.4) / 33.4, 0, 1);
+      g.fillStyle = '#0b0810'; g.fillRect(px - 1, py - 1, 12, 5);
+      g.fillStyle = '#2a2233'; g.fillRect(px, py, 10, 3);
+      g.fillStyle = rempli >= 1 ? (Math.sin(jeu.t * 8) > 0 ? '#fff6d8' : '#f3d48e') : '#9a7430';
+      g.fillRect(px, py, Math.round(10 * rempli), 3);
+    }
+    // fioles
+    const fv = S().objets.fiole;
+    for (let i = 0; i < J.fiolesMax; i++) {
+      g.globalAlpha = i < J.fioles ? 1 : 0.25;
+      g.drawImage(fv.d, x0 + 42 + i * 7, y0 + h + 1);
+    }
+    g.globalAlpha = 1;
+    // échos
+    const ex = VW - 30 - marges.d, txt = U.format(jeu.echos).replace(/ /g, ' ');
+    G.Pixel.texte(g, txt, ex, y0, '#efe7d8', 'd');
+    g.fillStyle = '#ff4d58'; g.fillRect(ex + 2, y0 + 2, 3, 3); g.fillRect(ex + 3, y0 + 1, 1, 1);
+    // combo
+    if (jeu.combo >= 3) {
+      const k = Math.min(1, jeu.comboT / 0.6);
+      g.globalAlpha = k;
+      const c = jeu.combo >= 50 ? '#ff4d58' : jeu.combo >= 10 ? '#ffd27a' : '#efe7d8';
+      G.Pixel.texte(g, '×' + jeu.combo, VW - 30 - marges.d, y0 + 10, c, 'd', 2);
+      let nom = '';
+      for (const p of PALIERS) if (jeu.combo >= p[0]) { nom = p[1]; break; }
+      if (nom) G.Pixel.texte(g, nom, VW - 30 - marges.d, y0 + 26, c, 'd');
+      g.fillStyle = c; g.fillRect(VW - 30 - marges.d - Math.round(30 * jeu.comboT / 2.4), y0 + 34, Math.round(30 * jeu.comboT / 2.4), 1);
+      g.globalAlpha = 1;
+    }
+    // Envers
+    if (J.envers) G.Pixel.texte(g, 'ÂMES ' + J.ames + '/' + J.mods.ames, VW / 2, y0, '#9ff6ff', 'c');
+  }
+
+  // ---------------------------------------------------------------- boucle
+  let avant = performance.now(), acc = 0;
+  const PAS = 1 / 120;
+  function boucle(maintenant) {
+    requestAnimationFrame(boucle);
+    let dt = (maintenant - avant) / 1000; avant = maintenant;
+    if (dt > 0.1) dt = 0.1;
+    if (dt <= 0) return;
+    G.Entree.lire();
+    if (G.Entree.prendre('pause', 0.2) && (jeu.etat === 'jeu')) G.UI.pause(true);
+    if (jeu.etat === 'jeu' || jeu.etat === 'mort' || jeu.etat === 'relique' || jeu.etat === 'fin') {
+      const vrai = dt;
+      dt *= FX.ralenti;
+      if (FX.arret > 0) { FX.arret -= vrai; dt = 0; }
+      if (jeu.etat === 'jeu' || jeu.etat === 'mort') {
+        acc += dt;
+        let n = 0;
+        while (acc >= PAS && n < 14) { maj(PAS); acc -= PAS; n++; }
+      }
+      FX.maj(vrai * (FX.arret > 0 ? 0.15 : FX.ralenti), jeu.niv);
+      majCamera(vrai);
+      rendu(vrai);
+      G.UI.majBoss(jeu.boss);
+      G.UI.majBoutons(jeu.J);
+    } else if (jeu.etat === 'titre' || jeu.etat === 'menu') {
+      renduTitre(dt);
+    } else if (jeu.etat === 'pause' && jeu.niv) {
+      rendu(0);
+    }
+  }
+
+  // Écran titre : le bourg sous la lune, sans héros
+  const titre = { x: 0 };
+  function renduTitre(dt) {
+    if (jeu.zone !== 1) jeu.zone = 1;
+    assurerFonds();
+    titre.x += dt * 14;
+    const g = bctx;
+    g.drawImage(fonds.ciel, 0, 0);
+    for (const c of fonds.couches) {
+      const larg = c.c.width;
+      let ox = -((titre.x * c.f * 2) % larg); if (ox > 0) ox -= larg;
+      for (let x = Math.round(ox); x < VW + 2; x += larg) g.drawImage(c.c, x, Math.round(VH + 2 - c.c.height + 40 * c.fy));
+    }
+    g.globalAlpha = 0.4;
+    const b = fonds.brume;
+    for (let x = -((titre.x * 1.5) % b.width) - b.width; x < VW + 2; x += b.width) g.drawImage(b, Math.round(x), Math.round(VH * 0.62));
+    g.globalAlpha = 1;
+    if (FX.ambianceType !== 'pluie') FX.preparerAmbiance(1, VW, VH);
+    FX.dessinerAmbiance(g, dt, VW + 2, VH + 2, 0, 0, 0);
+    g.drawImage(vignette, 0, 0);
+    sctx.drawImage(buf, 0, 0, VW + 2, VH + 2, 0, 0, (VW + 2) * echelle, (VH + 2) * echelle);
+  }
+
+  jeu.demarrer = function () {
+    dimensionner();
+    requestAnimationFrame(t => { avant = t; boucle(t); });
+  };
+  jeu.dimensionner = dimensionner;
+})(window.G);

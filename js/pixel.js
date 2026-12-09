@@ -1,0 +1,240 @@
+/*
+ * Le Dernier Glas : outils du pixel art (même principe que le Grimoire Instable).
+ * Un sprite est une grille de lettres, une lettre = une matière (RAMPES : clair, moyen, sombre). Le code ajoute
+ * l'ombrage (clair en haut à gauche, sombre en bas à droite) et le contour sombre. Les lettres minuscules de FIXES
+ * sont des couleurs fixes ; celles d'EMISSIFS brillent dans le noir : elles sont aussi copiées dans une image à part,
+ * dessinée après l'obscurité (yeux, flammes, lanternes).
+ * Chaque sprite est construit une fois, tourné vers la droite et vers la gauche, avec sa silhouette blanche (coup reçu).
+ */
+(function (G) {
+  'use strict';
+  const U = G.util;
+
+  const CONTOUR = '#0b0810';
+  const RAMPES = {
+    H: ['#463d50', '#2a2331', '#17121b'], // chapeau, tissu noir
+    C: ['#514760', '#332b3d', '#1d1724'], // manteau
+    L: ['#77513f', '#4d3329', '#2c1c17'], // cuir
+    F: ['#ecdccb', '#c2a593', '#806659'], // peau pâle
+    R: ['#c43c47', '#86212e', '#4a1019'], // tissu rouge
+    S: ['#e4e8ef', '#9aa1b2', '#5a6072'], // acier
+    K: ['#8f6843', '#5e422b', '#3a2719'], // bois
+    G: ['#f3d48e', '#e2b85c', '#9a7430'], // or (celui du Grimoire)
+    W: ['#f3ead8', '#c8bca4', '#887c68'], // os, linge
+    N: ['#433648', '#2a202f', '#170f1b'], // robe sombre
+    V: ['#b0a1bb', '#766886', '#463b52'], // voile
+    A: ['#7f7884', '#534c5a', '#302a35'], // fourrure, cendre
+    M: ['#aab0bc', '#6f7584', '#3f4451'], // armure
+    O: ['#c29a5e', '#86643a', '#4f3a1f'], // bronze
+    T: ['#827c8c', '#58525f', '#36313d'], // pierre
+    P: ['#d6c8f0', '#9583c2', '#5a4a80'], // spectre
+    Q: ['#ccf2ec', '#7ebabb', '#447276'], // envers
+    E: ['#ffd27a', '#ff8a2a', '#c2401a'], // feu
+    X: ['#dc908c', '#a8525b', '#692b37'], // chair
+    Y: ['#f1e3b0', '#c9b478', '#8a7746'], // dents, os jaunis
+    B: ['#ff5a5a', '#b5182d', '#5e0a1a'], // sang
+    D: ['#3c3548', '#272130', '#16111d'], // noir
+    U: ['#9a7a62', '#6a503f', '#3f2e24']  // terre, haillons
+  };
+  const FIXES = {
+    e: '#ff2b3c', y: '#ffd860', c: '#9ff6ff', g: '#8dff9c', f: '#ffae3d', r: '#ff4d58', p: '#e4b4ff',
+    w: '#ffffff', k: '#07050a', o: CONTOUR, z: '#1a0c12', b: '#7a0d1c'
+  };
+  const EMISSIFS = 'eycgfrp';
+
+  function remplir(d, i, k, a) { d[i] = k[0]; d[i + 1] = k[1]; d[i + 2] = k[2]; d[i + 3] = a === undefined ? 255 : a; }
+
+  // Retourne une image en miroir horizontal.
+  function miroir(src) {
+    const c = U.toile(src.width, src.height), g = c.getContext('2d');
+    g.translate(src.width, 0); g.scale(-1, 1); g.drawImage(src, 0, 0);
+    return c;
+  }
+
+  /*
+   * construire(lignes, opts) -> sprite
+   *   opts.rampes : rampes de remplacement pour cette image (recolorer une silhouette)
+   *   opts.contour : couleur du contour (élites)
+   *   opts.ax : colonne du pied (par défaut : milieu) ; le pied est sur la dernière ligne.
+   * sprite = { d, g (gauche), bd, bg (blanc), ed, eg (émissif ou null), w, h, ax }
+   */
+  function construire(lignes, opts) {
+    opts = opts || {};
+    const h = lignes.length;
+    let w = 0;
+    for (const l of lignes) if (l.length > w) w = l.length;
+    const R = opts.rampes ? Object.assign({}, RAMPES, opts.rampes) : RAMPES;
+    const cell = (x, y) => (y >= 0 && y < h && x >= 0 && x < lignes[y].length ? lignes[y][x] : '.');
+    const vide = (x, y) => { const k = cell(x, y); return k === '.' || k === ' '; };
+    const W = w + 2, H = h + 2;
+    const cn = U.toile(W, H), gc = cn.getContext('2d');
+    const img = gc.createImageData(W, H), d = img.data;
+    const cb = U.toile(W, H), gb = cb.getContext('2d');
+    const imb = gb.createImageData(W, H), db = imb.data;
+    let ce = null, ge = null, ime = null, de = null;
+    const blanc = [255, 255, 255];
+    const kc = U.hex(opts.contour || CONTOUR);
+    for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
+      const ch = cell(x, y);
+      if (ch === '.' || ch === ' ') continue;
+      let col;
+      if (FIXES[ch] && !(opts.rampes && opts.rampes[ch])) col = FIXES[ch];
+      else {
+        const rampe = R[ch] || RAMPES.D;
+        const k = cell(x, y - 1);
+        const sousAutre = k !== '.' && k !== ' ' && k !== ch && R[k] && !FIXES[k];
+        const clair = (vide(x - 1, y) ? 1 : 0) + (vide(x, y - 1) ? 1 : 0);
+        const sombre = (vide(x + 1, y) ? 1 : 0) + (vide(x, y + 1) ? 1 : 0);
+        let n = clair > sombre ? 0 : sombre > clair ? 2 : 1;
+        if (sousAutre && n !== 2) n = 2;
+        col = rampe[n];
+      }
+      const i = ((y + 1) * W + x + 1) * 4;
+      remplir(d, i, U.hex(col));
+      remplir(db, i, blanc);
+      if (EMISSIFS.indexOf(ch) >= 0) {
+        if (!ce) { ce = U.toile(W, H); ge = ce.getContext('2d'); ime = ge.createImageData(W, H); de = ime.data; }
+        remplir(de, i, U.hex(col));
+      }
+    }
+    // Contour : chaque case vide qui touche une case pleine (4 voisins)
+    for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
+      if (!vide(x - 1, y - 1)) continue;
+      if (!vide(x - 2, y - 1) || !vide(x, y - 1) || !vide(x - 1, y - 2) || !vide(x - 1, y)) {
+        const i = (y * W + x) * 4;
+        remplir(d, i, kc);
+        remplir(db, i, blanc);
+      }
+    }
+    gc.putImageData(img, 0, 0);
+    gb.putImageData(imb, 0, 0);
+    if (ce) ge.putImageData(ime, 0, 0);
+    const ax = (opts.ax !== undefined ? opts.ax : Math.floor(w / 2)) + 1;
+    return {
+      d: cn, g: miroir(cn), bd: cb, bg: miroir(cb), ed: ce, eg: ce ? miroir(ce) : null,
+      w: W, h: H, ax, axg: W - 1 - ax
+    };
+  }
+
+  // Dessine un sprite, pied en (x, y) (coordonnées de la vue). face : 1 droite, -1 gauche.
+  // mode : 0 normal, 1 blanc, 2 émissif seul.
+  function dessiner(ctx, s, x, y, face, mode) {
+    let img;
+    if (mode === 2) { img = face < 0 ? s.eg : s.ed; if (!img) return; }
+    else if (mode === 1) img = face < 0 ? s.bg : s.bd;
+    else img = face < 0 ? s.g : s.d;
+    const ax = face < 0 ? s.axg : s.ax;
+    ctx.drawImage(img, Math.round(x) - ax, Math.round(y) - s.h + 1);
+  }
+
+  // Une image peinte pixel par pixel (décor) : renvoie une petite API de dessin sur ImageData.
+  function Peinture(w, h) {
+    const c = U.toile(w, h), g = c.getContext('2d');
+    const img = g.createImageData(w, h), d = img.data;
+    const cache = new Map();
+    const rgb = col => { let k = cache.get(col); if (!k) { k = U.hex(col); cache.set(col, k); } return k; };
+    const P = {
+      w, h, c, d,
+      px(x, y, col, a) {
+        x |= 0; y |= 0;
+        if (x < 0 || y < 0 || x >= w || y >= h) return;
+        const i = (y * w + x) * 4, k = rgb(col);
+        if (a === undefined || a >= 1 || d[i + 3] === 0) {
+          d[i] = k[0]; d[i + 1] = k[1]; d[i + 2] = k[2];
+          d[i + 3] = a === undefined || a >= 1 ? 255 : Math.max(d[i + 3], Math.round(255 * a));
+          return;
+        }
+        d[i] += (k[0] - d[i]) * a; d[i + 1] += (k[1] - d[i + 1]) * a; d[i + 2] += (k[2] - d[i + 2]) * a;
+      },
+      rect(x, y, rw, rh, col, a) { for (let j = 0; j < rh; j++) for (let i = 0; i < rw; i++) P.px(x + i, y + j, col, a); },
+      disque(cx, cy, r, col, a) {
+        for (let y = -r; y <= r; y++) { const q = Math.floor(Math.sqrt(Math.max(0, r * r - y * y + r * 0.6))); for (let x = -q; x <= q; x++) P.px(cx + x, cy + y, col, a); }
+      },
+      alpha(x, y) { return x < 0 || y < 0 || x >= w || y >= h ? 0 : d[(y * w + x) * 4 + 3]; },
+      teinter(x, y, k) {
+        x |= 0; y |= 0;
+        if (x < 0 || y < 0 || x >= w || y >= h) return;
+        const i = (y * w + x) * 4;
+        if (!d[i + 3]) return;
+        for (let q = 0; q < 3; q++) d[i + q] = k > 0 ? d[i + q] * (1 - k) : d[i + q] + (255 - d[i + q]) * -k;
+      },
+      // Contour sombre autour de tout ce qui est peint
+      cerner(col) {
+        const k = rgb(col || CONTOUR), plein = new Uint8Array(w * h);
+        for (let i = 0; i < w * h; i++) plein[i] = d[i * 4 + 3] > 0 ? 1 : 0;
+        for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
+          if (plein[y * w + x]) continue;
+          const v = (a, b) => a >= 0 && b >= 0 && a < w && b < h && plein[b * w + a];
+          if (v(x - 1, y) || v(x + 1, y) || v(x, y - 1) || v(x, y + 1)) { const i = (y * w + x) * 4; d[i] = k[0]; d[i + 1] = k[1]; d[i + 2] = k[2]; d[i + 3] = 255; }
+        }
+      },
+      fin() { g.putImageData(img, 0, 0); return c; }
+    };
+    return P;
+  }
+
+  // ---------------------------------------------------------------- Police pixel (5 de haut, cernée)
+  const GLYPHES = {
+    '0': ['###', '#.#', '#.#', '#.#', '###'], '1': ['.#', '##', '.#', '.#', '.#'], '2': ['###', '..#', '###', '#..', '###'],
+    '3': ['###', '..#', '.##', '..#', '###'], '4': ['#.#', '#.#', '###', '..#', '..#'], '5': ['###', '#..', '###', '..#', '###'],
+    '6': ['###', '#..', '###', '#.#', '###'], '7': ['###', '..#', '.#.', '.#.', '.#.'], '8': ['###', '#.#', '###', '#.#', '###'],
+    '9': ['###', '#.#', '###', '..#', '###'], ',': ['.', '.', '.', '#', '#'], '.': ['.', '.', '.', '.', '#'], '-': ['...', '...', '###', '...', '...'],
+    '+': ['...', '.#.', '###', '.#.', '...'], '%': ['#.#', '..#', '.#.', '#..', '#.#'], '!': ['#', '#', '#', '.', '#'], ':': ['.', '#', '.', '#', '.'],
+    '×': ['...', '#.#', '.#.', '#.#', '...'], '/': ['..#', '..#', '.#.', '#..', '#..'], ' ': ['..', '..', '..', '..', '..'], "'": ['#', '#', '.', '.', '.'],
+    A: ['.#.', '#.#', '###', '#.#', '#.#'], B: ['##.', '#.#', '##.', '#.#', '##.'], C: ['###', '#..', '#..', '#..', '###'],
+    D: ['##.', '#.#', '#.#', '#.#', '##.'], E: ['###', '#..', '##.', '#..', '###'], F: ['###', '#..', '##.', '#..', '#..'],
+    G: ['###', '#..', '#.#', '#.#', '###'], H: ['#.#', '#.#', '###', '#.#', '#.#'], I: ['###', '.#.', '.#.', '.#.', '###'],
+    J: ['..#', '..#', '..#', '#.#', '###'], K: ['#.#', '#.#', '##.', '#.#', '#.#'], L: ['#..', '#..', '#..', '#..', '###'],
+    M: ['#...#', '##.##', '#.#.#', '#...#', '#...#'], N: ['#..#', '##.#', '#.##', '#..#', '#..#'], O: ['###', '#.#', '#.#', '#.#', '###'],
+    P: ['###', '#.#', '###', '#..', '#..'], Q: ['###', '#.#', '#.#', '###', '..#'], R: ['##.', '#.#', '##.', '#.#', '#.#'],
+    S: ['###', '#..', '###', '..#', '###'], T: ['###', '.#.', '.#.', '.#.', '.#.'], U: ['#.#', '#.#', '#.#', '#.#', '###'],
+    V: ['#.#', '#.#', '#.#', '#.#', '.#.'], W: ['#...#', '#...#', '#.#.#', '##.##', '#...#'], X: ['#.#', '#.#', '.#.', '#.#', '#.#'],
+    Y: ['#.#', '#.#', '.#.', '.#.', '.#.'], Z: ['###', '..#', '.#.', '#..', '###'], 'É': ['.#', '###', '#..', '##.', '###']
+  };
+  const NORM = { 'é': 'É', 'è': 'E', 'ê': 'E', 'à': 'A', 'â': 'A', 'ù': 'U', 'û': 'U', 'ô': 'O', 'î': 'I', 'ç': 'C', 'x': '×' };
+  const ATLAS = {};
+  function atlas(coul) {
+    if (ATLAS[coul]) return ATLAS[coul];
+    const cles = Object.keys(GLYPHES), pos = {};
+    let x = 0;
+    cles.forEach(k => { const w = GLYPHES[k][0].length; pos[k] = { x, w }; x += w + 3; });
+    const c = U.toile(x, 7), g = c.getContext('2d');
+    g.fillStyle = CONTOUR;
+    cles.forEach(k => GLYPHES[k].forEach((l, r) => { for (let q = 0; q < l.length; q++) if (l[q] === '#') g.fillRect(pos[k].x + q, r, 3, 3); }));
+    g.fillStyle = coul;
+    cles.forEach(k => GLYPHES[k].forEach((l, r) => { for (let q = 0; q < l.length; q++) if (l[q] === '#') g.fillRect(pos[k].x + q + 1, r + 1, 1, 1); }));
+    return (ATLAS[coul] = { c, pos });
+  }
+  function cle(ch) { const k = NORM[ch] || ch.toUpperCase(); return GLYPHES[k] ? k : ' '; }
+  function largeur(s) {
+    let w = 0;
+    for (const ch of s) w += GLYPHES[cle(ch)][0].length + 1;
+    return Math.max(0, w - 1) + 2;
+  }
+  // Écrit s ; ancre : 'g' (gauche), 'c' (centre), 'd' (droite) ; y = haut du texte.
+  function texte(ctx, s, x, y, coul, ancre, e) {
+    e = e || 1;
+    const A = atlas(coul);
+    const w = largeur(s) * e;
+    let cx = Math.round(ancre === 'c' ? x - w / 2 : ancre === 'd' ? x - w : x);
+    const cy = Math.round(y);
+    for (const ch of s) {
+      const p = A.pos[cle(ch)];
+      ctx.drawImage(A.c, p.x, 0, p.w + 2, 7, cx, cy, (p.w + 2) * e, 7 * e);
+      cx += (p.w + 1) * e;
+    }
+    return w;
+  }
+
+  // Silhouette teintée d'un sprite (traînées de ruée), gardée en cache
+  const TEINTES = new WeakMap();
+  function teinte(s, col) {
+    let m = TEINTES.get(s);
+    if (!m) { m = {}; TEINTES.set(s, m); }
+    if (m[col]) return m[col];
+    const f = src => { const c = U.toile(src.width, src.height), g = c.getContext('2d'); g.drawImage(src, 0, 0); g.globalCompositeOperation = 'source-in'; g.fillStyle = col; g.fillRect(0, 0, c.width, c.height); return c; };
+    return (m[col] = { d: f(s.bd), g: f(s.bg), ax: s.ax, axg: s.axg, h: s.h });
+  }
+
+  G.Pixel = { teinte, CONTOUR, RAMPES, FIXES, EMISSIFS, construire, dessiner, miroir, Peinture, texte, largeur };
+})(window.G);

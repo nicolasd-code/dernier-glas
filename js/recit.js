@@ -1,0 +1,91 @@
+/*
+ * Le Dernier Glas : le récit. Prologue, classes, cercles (zones), bestiaire, reliques, fins et phrases de mort.
+ */
+(function (G) {
+  'use strict';
+  G.Recit = {
+    prologue: [
+      'Il y a mille ans, un dieu tomba du ciel sur la lande de Vœlmor. Il ne mourut pas.',
+      'Sur sa chair, on bâtit une ville. Dans sa gorge, une cathédrale. Et tout en haut, une cloche, pour qu’il ne se réveille jamais.',
+      'Son sang suintait des fondations. L’Ordre du Glas le recueillait, le bénissait, le versait aux fidèles. Il guérissait tout. Il guérissait trop.',
+      'Pendant mille ans, chaque nuit, la cloche a sonné.',
+      'Cette nuit, le sonneur s’est pendu à sa propre corde. La cloche s’est tue. La lune s’est mise à saigner.',
+      'Ceux qui avaient bu le sang ont cessé d’être des hommes.',
+      'Toi, tu n’en as jamais bu. C’est pour ça qu’on t’a sorti du cachot, qu’on t’a rendu tes armes, et qu’on a refermé la grille derrière toi.',
+      'Il n’y aura pas d’aube. Chasse quand même.'
+    ],
+    classes: {
+      chasseur: {
+        nom: 'Le Chasseur', titre: 'Ancien bourreau de l’Ordre',
+        recit: 'Il a pendu sa propre sœur quand elle a commencé à changer. Depuis, il ne dort plus. Sa scie-crochet n’a jamais été nettoyée. Elle ne le sera pas.',
+        armes: ['Scie-crochet : trois coups rapides, le troisième fend en deux', 'Tromblon (Art) : tir à bout portant. Tirer sur un ennemi qui prend son élan le brise : le coup suivant est Viscéral'],
+        stats: { vie: 3, force: 3, vitesse: 4 }
+      },
+      saignee: {
+        nom: 'La Saignée', titre: 'Chirurgienne défroquée',
+        recit: 'Elle opérait les fiévreux à l’hospice de Sainte-Vaële. Le jour où elle a goûté leur sang, elle a compris qu’elle n’avait plus besoin de scalpel.',
+        armes: ['Dards de sang : tir rapide dans les huit directions. Tirer vers le bas en l’air ralentit la chute', 'Hémorragie (Art) : le sang de tous les ennemis proches explose, et soigne', 'Chaque mise à mort rend un peu de vie'],
+        stats: { vie: 2, force: 2, vitesse: 5 }
+      },
+      penitent: {
+        nom: 'Le Pénitent', titre: 'Chevalier de la Lanterne',
+        recit: 'Il a juré de porter la masse de son ordre jusqu’au fond du dieu. Chaque pas lui arrache la peau des épaules. Il ne s’est jamais plaint. Il n’a plus de langue.',
+        armes: ['Masse d’airain : lente, large, rien ne l’interrompt', 'Écrasement : frapper vers le bas en l’air fait s’abattre la masse et une onde de choc', 'Sentence (Art) : des chaînes de lumière jaillissent du sol devant lui'],
+        stats: { vie: 5, force: 5, vitesse: 2 }
+      }
+    },
+    zones: {
+      1: { nom: 'Le Bourg Écarlate', num: 'Premier cercle', texte: 'La pluie tombe rouge depuis que la cloche s’est tue. Dans les rues, les fiévreux allument des bûchers. Ils cherchent quelqu’un à brûler. Ils te cherchent.' },
+      2: { nom: 'La Cathédrale du Glas', num: 'Deuxième cercle', texte: 'Les fidèles prient encore, à genoux dans la nef. Ils n’ont plus de visage. Tout en haut, dans le clocher, quelque chose se balance au bout d’une corde.' },
+      3: { nom: 'Les Ossuaires', num: 'Troisième cercle', texte: 'Mille ans de morts entassés sous la ville. Mille ans de sonneurs. Le sang du dieu a coulé jusqu’ici, et les os se souviennent comment marcher.' },
+      4: { nom: 'La Gorge du Dieu', num: 'Dernier cercle', texte: 'Ici, les murs respirent. Ici, le sol a un pouls. Tu marches dans un dieu qui agonise depuis mille ans. Il t’a senti. Il a faim.' }
+    },
+    bestiaire: {
+      fievreux: { nom: 'Le Fiévreux', texte: 'Bouchers, lavandières, enfants. Ils ont bu le Sang Clair pour guérir d’une toux. Maintenant ils toussent du sang, et ils veulent le tien.' },
+      torche: { nom: 'Le Porte-Bûcher', texte: 'Il a brûlé sa femme pour la sauver. Elle hurlait encore quand il a compris. Il cherche une autre âme à purifier.' },
+      bete: { nom: 'La Bête', texte: 'Ce qui reste d’un fiévreux après trois nuits. Les os ont poussé, la peau a craqué. Il se souvient de son nom. C’est pire.' },
+      corbeau: { nom: 'Le Corbeau charognard', texte: 'Ils ont mangé les yeux des pendus de la place. Ils ont pris goût au divin.' },
+      pleureuse: { nom: 'La Pleureuse', texte: 'Les sœurs de Sainte-Vaële pleurent des larmes qui brûlent. Elles ne se rappellent plus pourquoi. Elles pleurent quand même.' },
+      porteCloche: { nom: 'Le Porte-Cloche', texte: 'Les acolytes du clocher portent les cloches fondues de leurs frères morts. Rien ne traverse le bronze. Rien, sauf le dos.' },
+      pelerin: { nom: 'Le Pèlerin Ardent', texte: 'Ils ont voulu purifier le sang par le feu. Le feu a accepté. Il les consume depuis, et cherche à se répandre.' },
+      gargouille: { nom: 'La Gargouille', texte: 'Sculptées pour effrayer les démons. Le sang a coulé dans la pierre. Elles crachent maintenant ce qu’elles ont bu.' },
+      ombre: { nom: 'L’Ombre', texte: 'Dans l’Envers, les morts ont encore faim. Ils n’ont plus de corps pour la porter.' },
+      sonneur: { nom: 'Frère Aldric, le Sonneur Pendu', texte: 'Il a sonné la cloche chaque nuit pendant quarante ans. Une nuit, il a entendu le dieu lui répondre. Il s’est pendu à la corde. Il sonne encore.' },
+      agonisant: { nom: 'L’Agonisant', texte: 'Il n’a pas de nom. Les prêtres l’appelaient Seigneur. Il a mille ans de faim et un seul rêve : ouvrir les yeux.' }
+    },
+    envers: 'L’Envers est l’autre côté de la mort. On n’y reste pas. Fauche assez d’âmes, ou trouve une cloche, et tu remontes. Meurs encore, et c’est fini.',
+    morts: [
+      'La cloche ne sonnera pas pour toi.',
+      'Ton sang rejoint le sien.',
+      'La nuit est longue. Relève-toi.',
+      'Les fiévreux se disputent ta dépouille.',
+      'Même la mort ne veut pas de toi.',
+      'Tu n’es pas le premier. Tu ne seras pas le dernier.',
+      'Le dieu a goûté ton sang. Il en redemande.',
+      'Quelque part, une cloche se tait un peu plus.',
+      'Ils t’ont oublié avant que tu touches le sol.'
+    ],
+    fin: [
+      'L’Agonisant s’est tu. Pour la première fois depuis mille ans, le dieu ne rêve plus.',
+      'Mais un dieu ne meurt pas. Il attend. Et quelqu’un doit sonner la cloche.',
+      'Tu remontes le clocher, marche après marche, jusqu’à la corde encore tiède du pendu.',
+      'Tu tires. Le glas roule sur la ville morte.',
+      'Chaque nuit. Pour mille ans.',
+      'À Vœlmor, on dit que la cloche sonne à nouveau. Personne ne sait qui la tire.'
+    ],
+    reliques: [
+      { id: 'croc', nom: 'Croc de la Bête', texte: '+25 % de dégâts.', mod: j => { j.mods.degats *= 1.25; } },
+      { id: 'coeur', nom: 'Cœur du Pendu', texte: '+25 points de vie maximum, soignés.', mod: j => { j.vieMax += 25; j.vie += 25; } },
+      { id: 'plume', nom: 'Plume charognarde', texte: 'Un saut de plus dans les airs.', mod: j => { j.mods.sauts += 1; } },
+      { id: 'fiole', nom: 'Fiole fêlée', texte: '+1 fiole de sang, et la réserve est pleine.', mod: j => { j.fiolesMax += 1; j.fioles = j.fiolesMax; } },
+      { id: 'sangvif', nom: 'Sang vif', texte: 'Riposter rend deux fois plus de vie perdue.', mod: j => { j.mods.riposte *= 2; } },
+      { id: 'eperon', nom: 'Éperon d’os', texte: 'Les traversées en ruée font deux fois plus mal.', mod: j => { j.mods.rueeBlesse += 18; } },
+      { id: 'lanterne', nom: 'Lanterne de Sainte-Vaële', texte: 'Lumière plus vaste. La Ferveur monte 40 % plus vite.', mod: j => { j.mods.lumiere += 30; j.mods.ferveur *= 1.4; } },
+      { id: 'chapelet', nom: 'Chapelet brisé', texte: 'Les fioles soignent 50 % de plus, et plus vite.', mod: j => { j.mods.soin *= 1.5; } },
+      { id: 'dent', nom: 'Dent du dieu', texte: 'Chaque mise à mort rend 4 points de vie.', mod: j => { j.mods.vol += 4; } },
+      { id: 'glas', nom: 'Cloche de poche', texte: 'Dans l’Envers, il ne faut plus que 5 âmes pour remonter.', mod: j => { j.mods.ames = 5; } },
+      { id: 'furie', nom: 'Furie du bourreau', texte: 'Les combos rapportent le double d’échos, et la Ferveur ne retombe pas.', mod: j => { j.mods.combo *= 2; } },
+      { id: 'aile', nom: 'Aile du corbeau', texte: 'Deux ruées en l’air au lieu d’une.', mod: j => { j.mods.ruees += 1; } }
+    ]
+  };
+})(window.G);

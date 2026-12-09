@@ -1,0 +1,127 @@
+<!doctype html><html><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style></head><body>
+<title>Le Dernier Glas</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<meta name="theme-color" content="#0b0810">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Alegreya+Sans:ital,wght@0,400;0,500;0,700;0,800;1,400&family=Grenze+Gotisch:wght@500;700;900&family=IM+Fell+English:ital@0;1&display=swap">
+<link rel="stylesheet" href="css/jeu.css">
+<canvas id="ecran" aria-label="Le jeu"></canvas>
+
+<div id="controles" hidden>
+  <div class="stick-base" aria-hidden="true"><div class="stick-bouton"></div></div>
+  <p class="stick-aide" aria-hidden="true">Glisse ici pour bouger</p>
+  <div class="grappe">
+    <button type="button" class="tb t-saut" data-action="saut" aria-label="Sauter"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 14l6-6 6 6"/><path d="M6 19l6-6 6 6" opacity=".5"/></svg><span>Saut</span></button>
+    <button type="button" class="tb t-frappe" data-action="frappe" aria-label="Frapper (maintenir quand la jauge est pleine : Art)"><i class="jauge-art"></i><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 20L16 8"/><path d="M14 4h6v6"/><path d="M7 13l4 4"/></svg><span class="lib-frappe">Frappe</span></button>
+    <button type="button" class="tb t-ruee" data-action="ruee" aria-label="Ruée"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M13 5l7 7-7 7"/><path d="M3 9h7M5 13h6M3 17h5" opacity=".6"/></svg><span>Ruée</span></button>
+  </div>
+</div>
+
+<div id="hud" hidden>
+  <button type="button" id="b-pause" class="b-rond" aria-label="Pause"><svg viewBox="0 0 24 24" fill="currentColor"><rect x="6" y="5" width="4" height="14" rx="1"/><rect x="14" y="5" width="4" height="14" rx="1"/></svg></button>
+  <div id="barre-boss" hidden><p id="nom-boss"></p><div class="jauge"><i id="vie-boss"></i></div></div>
+  <div id="annonce" hidden><p class="annonce-titre"></p><p class="annonce-sous"></p></div>
+</div>
+
+<section id="titre" class="ecran-menu">
+  <div class="titre-bloc">
+    <p class="surtitre">Vœlmor · la nuit où la cloche s’est tue</p>
+    <h1><span class="h1-petit">Le Dernier</span><span class="h1-grand">Glas</span></h1>
+    <p class="accroche">Il n’y aura pas d’aube. Chasse quand même.</p>
+    <div class="actions">
+      <button type="button" id="b-jouer" class="bouton principal">Commencer la chasse</button>
+      <button type="button" id="b-continuer" class="bouton" hidden>Continuer</button>
+      <button type="button" id="b-chroniques" class="bouton discret">Chroniques</button>
+    </div>
+    <div class="reglages">
+      <button type="button" id="b-son" class="bouton petit discret" aria-pressed="true">Son : oui</button>
+      <button type="button" id="b-vibre" class="bouton petit discret" aria-pressed="true">Vibrations : oui</button>
+    </div>
+    <p class="aide-paysage">Se joue au mieux téléphone tourné, en paysage. Pouce gauche pour bouger, pouce droit pour sauter, frapper, foncer. Maintiens Frappe quand la jauge dorée est pleine pour l’Art. Les fioles se boivent seules. Clavier : ZQSD ou flèches, Espace, J, L.</p>
+  </div>
+</section>
+
+<section id="prologue" class="ecran-menu" hidden>
+  <div class="prologue-bloc">
+    <p id="prologue-texte" class="recit"></p>
+    <p class="prologue-pied"><span id="prologue-num"></span> · touche pour continuer</p>
+  </div>
+  <button type="button" id="b-passer" class="bouton petit discret coin">Passer</button>
+</section>
+
+<section id="classes" class="ecran-menu" hidden>
+  <header class="classes-tete">
+    <p class="surtitre">Qui descend cette nuit ?</p>
+    <h2>Choisis ta chasse</h2>
+  </header>
+  <div id="classes-liste" class="classes-liste"></div>
+  <button type="button" id="b-classes-retour" class="bouton petit discret coin">Retour</button>
+</section>
+
+<section id="pause" class="ecran-menu voile" hidden>
+  <div class="cadre">
+    <h2>Pause</h2>
+    <p id="pause-info" class="discret"></p>
+    <div class="actions">
+      <button type="button" id="b-reprendre" class="bouton principal">Reprendre</button>
+      <button type="button" id="b-pause-chroniques" class="bouton">Chroniques</button>
+      <button type="button" id="b-pause-son" class="bouton discret">Son : oui</button>
+      <button type="button" id="b-pause-vibre" class="bouton discret">Vibrations : oui</button>
+      <button type="button" id="b-quitter" class="bouton discret">Quitter vers le titre</button>
+    </div>
+    <div id="pause-reliques" class="reliques-tenues"></div>
+  </div>
+</section>
+
+<section id="mort" class="ecran-menu voile-sang" hidden>
+  <div class="mort-bloc">
+    <h2 class="mort-titre">Tu es mort</h2>
+    <p id="mort-phrase" class="recit"></p>
+    <button type="button" id="b-renaitre" class="bouton principal">Se relever à la cloche</button>
+  </div>
+</section>
+
+<section id="relique" class="ecran-menu voile" hidden>
+  <div class="cadre large">
+    <p class="surtitre">Sur l’autel de la porte, trois reliques</p>
+    <h2>Prends-en une</h2>
+    <div id="reliques-choix" class="reliques-choix"></div>
+  </div>
+</section>
+
+<section id="chroniques" class="ecran-menu voile" hidden>
+  <div class="cadre large defile">
+    <header class="entete"><h2>Chroniques de Vœlmor</h2><button type="button" id="b-chroniques-fermer" class="bouton petit">Fermer</button></header>
+    <div id="chroniques-corps"></div>
+  </div>
+</section>
+
+<section id="fin" class="ecran-menu" hidden>
+  <div class="prologue-bloc">
+    <p id="fin-texte" class="recit"></p>
+    <div id="fin-stats" class="fin-stats" hidden></div>
+    <p class="prologue-pied" id="fin-pied">touche pour continuer</p>
+    <button type="button" id="b-fin-titre" class="bouton principal" hidden>Revenir au titre</button>
+  </div>
+</section>
+
+<script src="js/base.js"></script>
+<script src="js/pixel.js"></script>
+<script src="js/sprites.js"></script>
+<script src="js/son.js"></script>
+<script src="js/entree.js"></script>
+<script src="js/recit.js"></script>
+<script src="js/niveaux.js"></script>
+<script src="js/decor.js"></script>
+<script src="js/monde.js"></script>
+<script src="js/effets.js"></script>
+<script src="js/joueur.js"></script>
+<script src="js/ennemis.js"></script>
+<script src="js/combat.js"></script>
+<script src="js/boss.js"></script>
+<script src="js/jeu.js"></script>
+<script src="js/interface.js"></script>
+
+</body></html>
