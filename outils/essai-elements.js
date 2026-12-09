@@ -102,15 +102,23 @@ const { servir } = require('./serveur');
   verifier(await page.evaluate(() => { const s = G.Jeu.lireSauvegarde(); G.Jeu.sauver(); return G.Jeu.lireSauvegarde().enigmes.includes(G.Jeu.zone); }), 'l’énigme résolue est sauvegardée');
 
   // 6. Combat (lot 5) : une ruée à travers trois ennemis déclenche l'impact frame, tuer au contact soigne, le style monte
-  await page.evaluate(() => {
-    const jeu = G.Jeu, J = jeu.J;
-    J.invuln = 0; J.vie = J.vieMax * 0.4; J.face = 1; J.rueeCd = 0; J.ruees = 2;
+  // sur le sol du témoin (hors zone calme), du côté où il y a de la place ; ennemis étourdis : ils ne frappent pas
+  await tp(temoin.x, temoin.y); await attendre(150);
+  const sens = await page.evaluate(() => {
+    const jeu = G.Jeu, J = jeu.J, niv = jeu.niv, T = G.T;
+    const libre = d => { for (let k = 1; k <= 5; k++) for (const dy of [4, 14]) if (niv.tuile(Math.floor((J.x + J.w / 2 + d * k * T) / T), Math.floor((J.y + dy) / T)) === 1) return false; return true; };
+    const d = libre(1) ? 1 : -1;
+    J.invuln = 0; J.vie = J.vieMax * 0.4; J.face = d; J.rueeCd = 0; J.ruees = 2;
     jeu.ennemis.length = 0; G.Style.reinitialiser();
-    for (let i = 0; i < 3; i++) { const e = G.Ennemis.creer('fievreux', J.x + 22 + i * 14, J.y, jeu.zone, Math.random, false); e.vie = 1; jeu.ennemis.push(e); }
-    window.__vie = J.vie; window.__impact = 0;
+    for (let i = 0; i < 3; i++) { const e = G.Ennemis.creer('fievreux', J.x + J.w / 2 + d * (20 + i * 14) - 5, J.y, jeu.zone, Math.random, false); e.vie = 1; e.etourdi = 10; jeu.ennemis.push(e); }
+    return d;
+  });
+  await page.evaluate(() => {
+    window.__vie = G.Jeu.J.vie; window.__impact = 0;
     const f = G.Effets.impact; G.Effets.impact = function (t, c) { window.__impact = Math.max(window.__impact, c.length); return f.call(this, t, c); };
   });
-  await page.keyboard.down('KeyD'); await page.keyboard.press('KeyL'); await attendre(40); await capture('impact'); await attendre(260); await page.keyboard.up('KeyD');
+  const touche = sens > 0 ? 'KeyD' : 'KeyA';
+  await page.keyboard.down(touche); await page.keyboard.press('KeyL'); await attendre(40); await capture('impact'); await attendre(260); await page.keyboard.up(touche);
   const combat = await page.evaluate(() => ({ impact: window.__impact, morts: G.Jeu.ennemis.filter(e => e.mort).length + (3 - G.Jeu.ennemis.length), soin: G.Jeu.J.vie - window.__vie, style: Math.round(G.Style.points), rang: G.Style.rang().nom }));
   verifier(combat.impact >= 3, 'la ruée à travers plusieurs ennemis déclenche une impact frame (' + combat.impact + ' silhouettes)');
   verifier(combat.soin > 0, 'tuer au contact soigne (bain de sang : +' + Math.round(combat.soin) + ' PV)');
