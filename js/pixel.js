@@ -112,7 +112,8 @@
     const ax = (opts.ax !== undefined ? opts.ax : Math.floor(w / 2)) + 1;
     return {
       d: cn, g: miroir(cn), bd: cb, bg: miroir(cb), ed: ce, eg: ce ? miroir(ce) : null,
-      w: W, h: H, ax, axg: W - 1 - ax
+      w: W, h: H, ax, axg: W - 1 - ax,
+      lignes, opts // gardés pour reconstruire une variante recolorée (G.Pixel.variante)
     };
   }
 
@@ -236,5 +237,16 @@
     return (m[col] = { d: f(s.bd), g: f(s.bg), ax: s.ax, axg: s.axg, h: s.h });
   }
 
-  G.Pixel = { teinte, CONTOUR, RAMPES, FIXES, EMISSIFS, construire, dessiner, miroir, Peinture, texte, largeur };
+  // Variante recolorée d'un sprite, ou d'un jeu de sprites (objet ou tableau, en profondeur) : nouvelles rampes de
+  // matières, mêmes formes. Sert aux ennemis des cercles 4 à 7 (Noyé, Damné, Harpie) sans redessiner de pixels.
+  function variante(src, rampes, contour) {
+    if (!src) return src;
+    if (src.lignes) return construire(src.lignes, Object.assign({}, src.opts, { rampes: Object.assign({}, src.opts && src.opts.rampes, rampes), contour: contour || (src.opts && src.opts.contour) }));
+    if (Array.isArray(src)) return src.map(s => variante(s, rampes, contour));
+    const out = {};
+    for (const k in src) out[k] = typeof src[k] === 'object' ? variante(src[k], rampes, contour) : src[k];
+    return out;
+  }
+
+  G.Pixel = { variante, teinte, CONTOUR, RAMPES, FIXES, EMISSIFS, construire, dessiner, miroir, Peinture, texte, largeur };
 })(window.G);

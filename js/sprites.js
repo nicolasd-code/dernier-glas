@@ -798,6 +798,10 @@
       S.pelerin = pelerin();
       S.gargouille = gargouille();
       S.ombre = ombre();
+      // variantes recolorées (cercles 4 à 6) : mêmes formes, autres matières
+      S.noye = Px.variante(S.fievreux, { U: ['#5f7a80', '#3a5258', '#1f2f34'], F: ['#b9c9c6', '#7f9895', '#4a5e5c'], D: ['#2a3a40', '#1a262b', '#0e1518'] });
+      S.damne = Px.variante(S.torche, { U: ['#3a2a22', '#24170f', '#120a06'], F: ['#ffb070', '#e0602a', '#8a2a10'] }, '#2a0800');
+      S.harpie = Px.variante(S.corbeau, { D: ['#c8b8a8', '#8a7464', '#4a3a30'], Y: ['#ff8a8a', '#c43c47', '#6a1019'] });
       S.sonneur = sonneur();
       S.agonisant = agonisant();
       S.objets = objets();

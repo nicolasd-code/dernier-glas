@@ -16,20 +16,37 @@
     porteCloche: { w: 14, h: 20, vie: 55, deg: 20, vit: 34, course: 40, echos: 18, bouclier: true },
     pelerin: { w: 10, h: 19, vie: 9, deg: 24, vit: 50, course: 102, echos: 8, lumiere: 34 },
     gargouille: { w: 12, h: 12, vie: 32, deg: 14, fixe: true, echos: 14 },
-    ombre: { w: 10, h: 13, vie: 14, deg: 14, vole: true, fantome: true, echos: 4 }
+    ombre: { w: 10, h: 13, vie: 14, deg: 14, vole: true, fantome: true, echos: 4 },
+    // v2 : ennemis des cercles 4 à 6. Ils réutilisent une intelligence existante (ia) avec d'autres réglages et une
+    // silhouette recolorée (sprites.js) : de nouveaux rythmes sans nouveau code de comportement.
+    noye: { w: 10, h: 20, vie: 40, deg: 18, vit: 22, course: 62, echos: 12, ia: 'fievreux' },        // lent, encaisse
+    damne: { w: 10, h: 20, vie: 30, deg: 20, vit: 36, course: 96, echos: 12, lumiere: 44, ia: 'torche' }, // brûle
+    harpie: { w: 10, h: 7, vie: 18, deg: 16, vole: true, echos: 10, ia: 'corbeau' }                    // pique plus fort
   };
+  // Tirages par cercle : [type, poids]. E = au sol, F = volants. Chaque cercle introduit au plus une nouveauté.
   const POOLS = {
-    E: { 1: [['fievreux', 4], ['torche', 3], ['bete', 2], ['pelerin', 2]], 2: [['fievreux', 3], ['porteCloche', 3], ['pelerin', 2], ['bete', 1]],
-      3: [['bete', 3], ['porteCloche', 2], ['pelerin', 3], ['fievreux', 2]], 4: [['bete', 3], ['porteCloche', 3], ['pelerin', 2], ['torche', 2]] },
-    F: { 1: [['corbeau', 1]], 2: [['pleureuse', 2], ['corbeau', 1]], 3: [['pleureuse', 2], ['corbeau', 1]], 4: [['pleureuse', 2], ['ombre', 1], ['corbeau', 1]] }
+    E: {
+      1: [['fievreux', 4], ['torche', 3], ['bete', 2], ['pelerin', 2]],
+      2: [['fievreux', 3], ['porteCloche', 3], ['pelerin', 2], ['bete', 1]],
+      3: [['bete', 3], ['porteCloche', 2], ['pelerin', 3], ['fievreux', 2]],
+      4: [['noye', 4], ['bete', 2], ['porteCloche', 2], ['pelerin', 1]],                 // le Fleuve Pourpre
+      5: [['damne', 4], ['pelerin', 3], ['porteCloche', 2], ['bete', 1]],                // la Cité de Dis
+      6: [['bete', 3], ['noye', 2], ['damne', 2], ['porteCloche', 2]],                  // le Bois des Pendus
+      7: [['bete', 3], ['porteCloche', 3], ['damne', 2], ['pelerin', 2]]                 // la Gorge du Dieu
+    },
+    F: {
+      1: [['corbeau', 1]], 2: [['pleureuse', 2], ['corbeau', 1]], 3: [['pleureuse', 2], ['corbeau', 1]],
+      4: [['pleureuse', 2], ['corbeau', 2]], 5: [['harpie', 1], ['pleureuse', 2]], 6: [['harpie', 3], ['ombre', 1]],
+      7: [['pleureuse', 2], ['ombre', 1], ['harpie', 2]]
+    }
   };
 
   function creer(type, x, y, zone, rng, elite) {
     const D = DEFS[type];
-    const k = 1 + 0.2 * (zone - 1);
+    const k = 1 + 0.15 * (zone - 1); // v2 : sept cercles, la montée en niveau du héros suit
     const e = {
       type, D, x: x - D.w / 2, y: y - D.h, w: D.w, h: D.h, vx: 0, vy: 0, face: rng() < 0.5 ? -1 : 1,
-      vie: Math.round(D.vie * k * (elite ? 1.9 : 1)), vieMax: 0, deg: D.deg * (1 + 0.1 * (zone - 1)) * (elite ? 1.25 : 1),
+      vie: Math.round(D.vie * k * (elite ? 1.9 : 1)), vieMax: 0, deg: D.deg * (1 + 0.08 * (zone - 1)) * (elite ? 1.25 : 1),
       etat: 'patrouille', t: rng() * 2, flash: 0, etourdi: 0, brise: 0, elite: !!elite, mort: false, sol: false,
       x0: x, y0: y, anim: rng() * 3, alerte: 0, touche: 0, aggro: false, phase: rng() * 6.28, cd: 1 + rng() * 1.5
     };
@@ -222,7 +239,7 @@
       e.vx = U.approche(e.vx, 0, 600 * dt);
       if (!D.vole) e.vy += 1300 * dt; else e.vy *= 0.9;
     } else {
-      IA[e.type](e, dt, jeu);
+      IA[D.ia || e.type](e, dt, jeu);
       if (!D.vole && !D.fixe) e.vy += 1300 * dt;
     }
     if (e.vy > 420) e.vy = 420;
@@ -241,16 +258,16 @@
 
   // ---------------------------------------------------------------- dessin
   function image(e) {
-    const S = G.Sprites, a = e.anim;
-    switch (e.type) {
-      case 'fievreux': case 'torche': { const s = S[e.type]; if (e.etat === 'armer') return s.armer; if (e.etat === 'frappe') return s.frappe; return Math.abs(e.vx) > 5 ? s.marche[Math.floor(a * (Math.abs(e.vx) > 50 ? 9 : 5)) % 2] : s.repos; }
-      case 'bete': { const s = S.bete; if (e.etat === 'armer') return s.armer; if (!e.sol) return s.saut; return s.course[Math.floor(a * (Math.abs(e.vx) > 60 ? 12 : 5)) % 2]; }
-      case 'corbeau': return e.etat === 'pique' ? S.corbeau.pique : S.corbeau.vol[Math.floor(a * 10) % 2];
-      case 'pleureuse': return e.etat === 'armer' ? S.pleureuse.lance : S.pleureuse.flotte[Math.floor(a * 3) % 2];
-      case 'porteCloche': { const s = S.porteCloche; if (e.etat === 'armer') return s.armer; if (e.etat === 'frappe' || e.etat === 'repos') return s.frappe; return Math.abs(e.vx) > 5 ? s.marche[Math.floor(a * 4) % 2] : s.repos; }
-      case 'pelerin': return e.etat === 'meche' ? S.pelerin.meche : S.pelerin.course[Math.floor(a * 8) % 2];
-      case 'gargouille': return e.etat === 'armer' ? S.gargouille.crache : S.gargouille.repos;
-      case 'ombre': return S.ombre.flotte[Math.floor(a * 6) % 2];
+    const S = G.Sprites, a = e.anim, s0 = S[e.type]; // s0 : le jeu d'images du type (variantes recolorées incluses)
+    switch (e.D.ia || e.type) {
+      case 'fievreux': case 'torche': { const s = s0; if (e.etat === 'armer') return s.armer; if (e.etat === 'frappe') return s.frappe; return Math.abs(e.vx) > 5 ? s.marche[Math.floor(a * (Math.abs(e.vx) > 50 ? 9 : 5)) % 2] : s.repos; }
+      case 'bete': { const s = s0; if (e.etat === 'armer') return s.armer; if (!e.sol) return s.saut; return s.course[Math.floor(a * (Math.abs(e.vx) > 60 ? 12 : 5)) % 2]; }
+      case 'corbeau': return e.etat === 'pique' ? s0.pique : s0.vol[Math.floor(a * 10) % 2];
+      case 'pleureuse': return e.etat === 'armer' ? s0.lance : s0.flotte[Math.floor(a * 3) % 2];
+      case 'porteCloche': { const s = s0; if (e.etat === 'armer') return s.armer; if (e.etat === 'frappe' || e.etat === 'repos') return s.frappe; return Math.abs(e.vx) > 5 ? s.marche[Math.floor(a * 4) % 2] : s.repos; }
+      case 'pelerin': return e.etat === 'meche' ? s0.meche : s0.course[Math.floor(a * 8) % 2];
+      case 'gargouille': return e.etat === 'armer' ? s0.crache : s0.repos;
+      case 'ombre': return s0.flotte[Math.floor(a * 6) % 2];
     }
     return null;
   }

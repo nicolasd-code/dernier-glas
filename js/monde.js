@@ -1,71 +1,125 @@
 /*
- * Le Dernier Glas : le monde d'un cercle. Assemble les morceaux (niveaux.js), garde la grille de tuiles, répond aux
- * questions de collision et déplace les corps (axe par axe, à pas courts, sans traverser les murs).
- * Tuiles : 0 vide, 1 pierre, 2 plateforme, 3 pics, 4 pics au plafond, 5 sol qui s'effondre.
+ * Le Dernier Glas : le monde d'un cercle. Place les morceaux du plan (niveaux.js) dans une grille de tuiles, creuse
+ * les puits entre les rangées, répond aux questions de collision et déplace les corps (axe par axe, à pas courts).
+ *
+ * Tuiles : 0 vide, 1 pierre, 2 plateforme, 3 pics, 4 pics au plafond, 5 sol qui s'effondre,
+ *          6 pics rétractables (dangereux seulement quand ils sont sortis), 7 herse d'énigme (pierre tant que fermée).
+ * Placement (v2, zigzag) : la grille est pleine de roche par défaut ; chaque morceau y creuse sa forme. Au-dessus de
+ * la première rangée, le ciel est ouvert. Chaque rangée est entièrement sous la précédente : deux rangées ne se
+ * touchent jamais, seuls les puits les relient.
  * Chaque morceau est peint une fois dans sa propre image (decor.js) ; le sang qui gicle y reste collé.
  */
 (function (G) {
   'use strict';
   const T = G.T, U = G.util;
+  const ECART = 3;     // rangées de roche minimum entre le bas d'une rangée et le haut de la suivante
+  const MARGE = 10;    // ciel ouvert au-dessus de la première rangée
+  const CHUTE_MIN = 14; // un puits fait au moins 14 tuiles de chute
+
+  // Dispose une rangée en coordonnées relatives : x vers son sens de marche, y relatif au sol d'entrée (0).
+  // Renvoie les morceaux posés et les bornes verticales de la rangée.
+  function disposerRangee(rangee) {
+    const N = G.Niveaux, dir = rangee.dir, poses = [];
+    let x = 0, sol = 0, haut = Infinity, bas = -Infinity;
+    for (const p of rangee.morceaux) {
+      const cw = p.rows[0].length, ch = p.rows.length;
+      // bord d'entrée : à gauche si l'on marche vers la droite, à droite sinon
+      const solEntree = N.premierSol(p.rows, dir > 0 ? 0 : cw - 1), solSortie = N.premierSol(p.rows, dir > 0 ? cw - 1 : 0);
+      const oy = sol - solEntree;
+      const x0 = dir > 0 ? x : x - cw;
+      poses.push({ p, x0, oy, w: cw, h: ch, sg: N.premierSol(p.rows, 0), sd: N.premierSol(p.rows, cw - 1) });
+      haut = Math.min(haut, oy); bas = Math.max(bas, oy + ch);
+      sol = oy + solSortie;
+      x += dir * cw;
+    }
+    return { poses, solFin: sol, xFin: x, haut, bas };
+  }
 
   function construire(zone, graine) {
-    const plan = G.Niveaux.plan(zone, graine);
-    const N = G.Niveaux;
-    // placement : chaque morceau est posé pour que son sol d'entrée prolonge le sol de sortie du précédent
-    const morceaux = [];
-    let w = 0, sol = 0, minY = 0, maxY = 0;
-    plan.forEach((p, i) => {
-      const cw = p.rows[0].length, ch = p.rows.length;
-      const sg = N.premierSol(p.rows, 0), sd = N.premierSol(p.rows, cw - 1);
-      const oy = sol - sg;
-      sol = oy + sd;
-      minY = Math.min(minY, oy); maxY = Math.max(maxY, oy + ch);
-      morceaux.push({ x0: w, w: cw, h: ch, oy, sg, sd, rows: p.rows, arene: !!p.arene, boss: p.boss || null, id: p.id, graine: graine + i * 977, image: null });
-      w += cw;
+    const N = G.Niveaux, plan = N.plan(zone, graine);
+    const rng = U.alea(graine ^ 0x5bd1e995);
+    // 1. placement absolu des rangées et des puits (coordonnées en tuiles, origine provisoire)
+    const blocs = []; // { rows, x0, oy, rangee, ...meta }
+    let xEntree = 0, solEntree = 0, basPrecedent = -Infinity;
+    plan.rangees.forEach((rg, k) => {
+      const d = disposerRangee(rg);
+      if (k > 0) {
+        // le sol d'entrée de cette rangée : assez bas pour que la rangée passe entièrement sous la précédente
+        const solMin = Math.max(basPrecedent + ECART - d.haut, solEntree + CHUTE_MIN);
+        const nouveauSol = solMin + Math.floor(rng() * 6);
+        // puits : côté opposé au sens de la nouvelle rangée, collé au bout de la précédente
+        const cote = rg.dir < 0 ? 'g' : 'd';
+        const hautSol = 8, py = solEntree - hautSol;
+        const rows = N.puits(hautSol, nouveauSol - py, cote, rng);
+        const px = rg.dir < 0 ? xEntree : xEntree - N.PUITS_L;
+        blocs.push({ rows, x0: px, oy: py, rangee: k - 0.5, id: 'puits', puits: true, ciel: k === 1 });
+        solEntree = nouveauSol;
+        xEntree = rg.dir < 0 ? px : px + N.PUITS_L;
+      }
+      for (const q of d.poses) blocs.push(Object.assign({}, q.p, { rows: q.p.rows, x0: xEntree + q.x0, oy: solEntree + q.oy, rangee: k, ciel: k === 0 }));
+      basPrecedent = solEntree + d.bas;
+      xEntree += d.xFin; solEntree += d.solFin;
     });
-    const MARGE = 10;
-    for (const m of morceaux) m.oy += MARGE - minY;
-    const h = maxY - minY + MARGE + 2;
-    const tuiles = new Uint8Array(w * h);
-    const friables = new Map();
+    // 2. normalisation : tout en coordonnées positives, avec le ciel au-dessus
+    let minX = Infinity, maxX = -Infinity, minY = Infinity, maxY = -Infinity;
+    for (const b of blocs) { minX = Math.min(minX, b.x0); maxX = Math.max(maxX, b.x0 + b.rows[0].length); minY = Math.min(minY, b.oy); maxY = Math.max(maxY, b.oy + b.rows.length); }
+    const w = maxX - minX, h = maxY - minY + MARGE + 2;
+    const tuiles = new Uint8Array(w * h).fill(1);
+    const friables = new Map(), retractables = [], herses = [];
     const objets = [];
+    const morceaux = blocs.map((b, i) => ({
+      x0: b.x0 - minX, oy: b.oy - minY + MARGE, w: b.rows[0].length, h: b.rows.length, rows: b.rows,
+      sg: N.premierSol(b.rows, 0), sd: N.premierSol(b.rows, b.rows[0].length - 1),
+      arene: !!b.arene, boss: b.boss || null, id: b.id, calme: !!b.calme, enigme: !!b.enigme, piege: !!b.piege, recit: !!b.recit,
+      puits: !!b.puits, ciel: !!b.ciel, rangee: b.rangee, graine: graine + i * 977, image: null
+    }));
     const niv = {
-      zone, w, h, tuiles, morceaux, friables, objets, graine,
+      zone, w, h, tuiles, morceaux, friables, retractables, herses, objets, graine, t: 0,
       pxW: w * T, pxH: h * T,
       tuile(tx, ty) {
         if (tx < 0 || tx >= w) return 1;
         if (ty < 0 || ty >= h) return ty < 0 ? 0 : 1;
         const t = tuiles[ty * w + tx];
         if (t === 5) { const f = friables.get(ty * w + tx); return f && f.etat === 2 ? 0 : 1; }
+        if (t === 6) return 0;                 // pics rétractables : on passe au travers (le danger est à part)
+        if (t === 7) return niv.herseOuverte ? 0 : 1;
         return t;
       },
       brut(tx, ty) { return tx < 0 || tx >= w ? 1 : ty < 0 ? 0 : ty >= h ? 1 : tuiles[ty * w + tx]; },
-      morceauA(px) { const tx = Math.floor(px / T); for (const m of morceaux) if (tx >= m.x0 && tx < m.x0 + m.w) return m; return null; }
+      // Morceau contenant le point (px, py) en pixels ; à défaut (dans la roche), le plus proche en x de la même hauteur.
+      morceauA(px, py) {
+        const tx = Math.floor(px / T), ty = py === undefined ? null : Math.floor(py / T);
+        let proche = null, dmin = Infinity;
+        for (const m of morceaux) {
+          if (tx < m.x0 || tx >= m.x0 + m.w) continue;
+          if (ty === null || (ty >= m.oy - 1 && ty < m.oy + m.h + 2)) return m;
+          const d = Math.min(Math.abs(ty - m.oy), Math.abs(ty - m.oy - m.h));
+          if (d < dmin) { dmin = d; proche = m; }
+        }
+        return proche;
+      }
     };
+    // 3. creusement : chaque morceau grave sa forme ; au-dessus de la première rangée, le ciel
     for (const m of morceaux) {
-      // sous le morceau : la roche continue
-      for (let y = m.oy + m.h; y < h; y++) for (let x = 0; x < m.w; x++) tuiles[y * w + m.x0 + x] = 1;
+      if (m.ciel) for (let y = 0; y < m.oy; y++) for (let x = 0; x < m.w; x++) tuiles[y * w + m.x0 + x] = 0;
       for (let y0 = 0; y0 < m.h; y0++) for (let x = 0; x < m.w; x++) {
         const y = y0 + m.oy;
         const ch = m.rows[y0][x], gx = m.x0 + x, i = y * w + gx;
         const cx = gx * T + T / 2, cy = y * T + T; // pied de la case
+        tuiles[i] = 0;
         switch (ch) {
           case '#': tuiles[i] = 1; break;
           case '=': tuiles[i] = 2; break;
           case '^': tuiles[i] = 3; break;
           case 'v': tuiles[i] = 4; break;
           case '~': tuiles[i] = 5; friables.set(i, { etat: 0, t: 0, x: gx, y }); break;
-          case 'E': objets.push({ type: 'E', x: cx, y: cy, m }); break;
-          case 'F': objets.push({ type: 'F', x: cx, y: cy, m }); break;
-          case 'G': objets.push({ type: 'G', x: cx, y: cy - T / 2, m, gx, gy: y }); break;
-          case 'P': objets.push({ type: 'P', x: cx, y: cy, m }); break;
-          case 'L': objets.push({ type: 'L', x: cx, y: cy, m }); break;
+          case 'R': tuiles[i] = 6; retractables.push({ x: gx, y, i }); break;
+          case 'K': tuiles[i] = 7; herses.push({ x: gx, y, m }); break;
           case '|': objets.push({ type: '|', x: cx, y: y * T, m }); break;
-          case 'B': objets.push({ type: 'B', x: cx, y: cy, m }); break;
-          case 'S': objets.push({ type: 'S', x: cx, y: cy, m }); break;
-          case 'D': objets.push({ type: 'D', x: cx, y: cy, m }); break;
-          case 'a': objets.push({ type: 'a', x: cx, y: cy, m }); break;
-          default: break;
+          case 'G': objets.push({ type: 'G', x: cx, y: cy - T / 2, m, gx, gy: y }); break;
+          case 'X': objets.push({ type: 'X', x: cx, y: y * T, m }); break;
+          case '.': break;
+          default: objets.push({ type: ch, x: cx, y: cy, m, gx, gy: y }); break; // E F P L B S D a A N V J c $
         }
       }
     }
@@ -75,8 +129,15 @@
     return niv;
   }
 
+  // Pics rétractables : sortis ou rentrés selon le temps, en vague (chaque colonne décalée) ; prévenus 0,35 s avant.
+  const CYCLE_PICS = 2.4, SORTIS = 1.0;
+  function etatRetractable(niv, r) {
+    const ph = (niv.t + r.x * 0.12) % CYCLE_PICS;
+    return ph < SORTIS ? 'sortis' : ph > CYCLE_PICS - 0.35 ? 'alerte' : 'rentres';
+  }
+
   // ---------------------------------------------------------------- collisions
-  function solide(niv, tx, ty) { const t = niv.tuile(tx, ty); return t === 1; }
+  function solide(niv, tx, ty) { return niv.tuile(tx, ty) === 1; }
 
   // Déplace e (x, y en haut à gauche, w, h) de (dx, dy). Met à jour e.sol, e.murG, e.murD, e.plafond.
   // descendre : traverse les plateformes (bas + saut)
@@ -121,6 +182,7 @@
     for (let ty = y0; ty <= y1; ty++) for (let tx = x0; tx <= x1; tx++) {
       const t = niv.brut(tx, ty);
       if (t === 3 && e.y + e.h > ty * T + 9) return true;
+      if (t === 6 && e.y + e.h > ty * T + 9 && niv.retractablesSortis && niv.retractablesSortis.has(ty * niv.w + tx)) return true;
       if (t === 4 && e.y < ty * T + 7) return true;
     }
     return false;
@@ -133,7 +195,7 @@
   function solDevant(niv, e, dir) {
     const tx = Math.floor((dir > 0 ? e.x + e.w + 2 : e.x - 2) / T), ty = Math.floor((e.y + e.h + 2) / T);
     const t = niv.tuile(tx, ty);
-    return (t === 1 || t === 2) && niv.brut(tx, ty) !== 3;
+    return (t === 1 || t === 2) && niv.brut(tx, ty) !== 3 && niv.brut(tx, ty - 1) !== 6;
   }
   function murDevant(niv, e, dir) {
     const tx = Math.floor((dir > 0 ? e.x + e.w + 1 : e.x - 1) / T);
@@ -148,6 +210,15 @@
   }
 
   // Les sols qui s'effondrent
+  // Avance l'horloge du monde : pics rétractables (ensemble des cases sorties, relu par pics()).
+  function majPieges(niv, dt) {
+    niv.t += dt;
+    if (!niv.retractables.length) return;
+    const s = niv.retractablesSortis || (niv.retractablesSortis = new Set());
+    s.clear();
+    for (const r of niv.retractables) { r.etat = etatRetractable(niv, r); if (r.etat === 'sortis') s.add(r.i); }
+  }
+
   function majFriables(niv, dt, corps) {
     niv.friables.forEach((f, i) => {
       if (f.etat === 1) { f.t -= dt; if (f.t <= 0) { f.etat = 2; f.t = 2.6; G.Effets.debris(f.x * T + 8, f.y * T + 8, niv.zone); G.Son.jouer('atterrit', 0.6); } }
@@ -166,5 +237,5 @@
     if (f && f.etat === 0) { f.etat = 1; f.t = 0.32; }
   }
 
-  G.Monde = { construire, deplacer, pics, dansPierre, solDevant, murDevant, voit, majFriables, marcherSur, solide };
+  G.Monde = { construire, deplacer, pics, dansPierre, solDevant, murDevant, voit, majFriables, majPieges, marcherSur, solide, etatRetractable };
 })(window.G);

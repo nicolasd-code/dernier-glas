@@ -142,7 +142,11 @@
     1: { racine: 38, tempo: 92, accords: [[0, 3, 7], [-4, 0, 3], [-7, -3, 0], [-5, -1, 2]], glas: 14 },
     2: { racine: 36, tempo: 84, accords: [[0, 3, 7], [1, 5, 8], [-2, 3, 7], [0, 3, 6]], glas: 7 },
     3: { racine: 33, tempo: 100, accords: [[0, 3, 7], [0, 3, 6], [-4, 0, 3], [-1, 3, 6]], glas: 18 },
-    4: { racine: 31, tempo: 112, accords: [[0, 1, 7], [0, 3, 6], [-1, 3, 6], [1, 4, 8]], glas: 11 },
+    4: { racine: 35, tempo: 88, accords: [[0, 3, 7], [-2, 2, 5], [-4, 0, 3], [-5, -2, 2]], glas: 12 },   // le Fleuve : houle lente
+    5: { racine: 34, tempo: 120, accords: [[0, 3, 6], [1, 4, 7], [0, 3, 6], [-2, 1, 5]], glas: 8 },    // Dis : marche de forge
+    6: { racine: 32, tempo: 76, accords: [[0, 3, 7], [0, 2, 7], [-3, 0, 5], [-5, -1, 2]], glas: 16 },  // le Bois : presque silence
+    7: { racine: 31, tempo: 112, accords: [[0, 1, 7], [0, 3, 6], [-1, 3, 6], [1, 4, 8]], glas: 11 },
+    calme: { racine: 40, tempo: 52, accords: [[0, 4, 7], [-3, 0, 4], [-5, -1, 2], [0, 4, 7]], glas: 6 }, // sanctuaires
     boss: { racine: 33, tempo: 138, accords: [[0, 3, 7], [1, 4, 8], [0, 3, 6], [-2, 1, 5]], glas: 6 },
     fin: { racine: 40, tempo: 56, accords: [[0, 3, 7], [-4, 0, 3], [-2, 2, 5], [0, 4, 7]], glas: 5 }
   };

@@ -121,10 +121,10 @@
     const niv = jeu.niv, rng = U.alea(jeu.graine + jeu.zone * 31 + jeu.morts * 13);
     jeu.ennemis = [];
     for (const o of niv.objets) {
-      if (o.m.arene) continue;
+      if (o.m.arene || o.m.calme) continue; // ni arène (vagues à part) ni sanctuaire (zone calme)
       if (o.type === 'E' || o.type === 'F') {
         const type = U.choixPondere(rng, G.Ennemis.POOLS[o.type][jeu.zone]);
-        const elite = jeu.zone >= 2 && rng() < 0.1 + jeu.zone * 0.03;
+        const elite = jeu.zone >= 2 && rng() < 0.08 + jeu.zone * 0.02;
         jeu.ennemis.push(G.Ennemis.creer(type, o.x, o.type === 'F' ? o.y - 8 : o.y, jeu.zone, rng, elite));
       } else if (o.type === 'G') {
         const e = G.Ennemis.creer('gargouille', o.x + o.face * 2, o.y + 6, jeu.zone, rng, false); e.face = o.face; jeu.ennemis.push(e);
@@ -227,7 +227,8 @@
     }
     // arènes
     for (const a of jeu.arenes) {
-      if (a.etat === 'attente' && jx > a.x0 + T * 4 && jx < a.x1 - T * 2) commencerArene(a);
+      // l'arène se ferme quand on y est bien entré, quel que soit le côté d'arrivée (rangées en zigzag)
+      if (a.etat === 'attente' && jx > a.x0 + T * 4 && jx < a.x1 - T * 4 && Math.abs(jy - a.sol) < T * 6) commencerArene(a);
       if (a.etat === 'vagues') {
         if (!(a.troupe || []).some(e => !e.mort)) {
           a.pause = (a.pause || 0) + dt;
@@ -328,10 +329,11 @@
     jeu.retards = jeu.retards.filter(r => !r.fait);
     G.Joueur.maj(J, dt, jeu);
     G.Combat.majAttaque(J, dt, jeu);
-    const actifX0 = jeu.cam.x - VW * 0.7, actifX1 = jeu.cam.x + VW * 1.7;
+    // seuls les ennemis proches de l'écran vivent (les rangées se superposent : on borne aussi en hauteur)
+    const actifX0 = jeu.cam.x - VW * 0.7, actifX1 = jeu.cam.x + VW * 1.7, actifY0 = jeu.cam.y - VH, actifY1 = jeu.cam.y + VH * 2;
     for (const e of jeu.ennemis) {
       if (e.mort) continue;
-      if (e.x < actifX0 || e.x > actifX1) continue;
+      if (e.x < actifX0 || e.x > actifX1 || e.y < actifY0 || e.y > actifY1) continue;
       G.Ennemis.maj(e, dt, jeu);
     }
     U.purger(jeu.ennemis);
@@ -339,6 +341,7 @@
     G.Combat.majProjectiles(jeu, dt);
     G.Combat.majButins(jeu, dt);
     G.Monde.majFriables(niv, dt, J);
+    G.Monde.majPieges(niv, dt);
     majObjets(dt);
     if (jeu.comboT > 0) { jeu.comboT -= dt; if (jeu.comboT <= 0) jeu.combo = 0; }
     // l'Envers attire des ombres
@@ -352,7 +355,7 @@
     }
     // intensité de la musique
     let n = 0;
-    for (const e of jeu.ennemis) if (e.aggro && Math.abs(e.x - J.x) < 260) n++;
+    for (const e of jeu.ennemis) if (e.aggro && Math.abs(e.x - J.x) < 260 && Math.abs(e.y - J.y) < 160) n++;
     G.Son.intensite(jeu.boss && !jeu.boss.mort ? 1 : Math.min(0.9, (n ? 0.3 : 0.05) + n * 0.15 + (J.envers ? 0.3 : 0)));
     if (J.vie < J.vieMax * 0.25 && !J.mort) { jeu.coeurT = (jeu.coeurT || 0) - dt; if (jeu.coeurT <= 0) { jeu.coeurT = 0.9; G.Son.jouer('battement'); } }
   }
@@ -380,11 +383,20 @@
     const camX = jeu.cam.x + sx, camY = jeu.cam.y + sy;
     const cx = Math.floor(camX), cy = Math.floor(camY), fx = camX - cx, fy = camY - cy;
     const g = bctx;
-    // ciel et couches lointaines
+    // Roche partout, puis le fond (ciel, silhouettes, brume) seulement à travers les morceaux visibles :
+    // la grille est pleine de roche hors des morceaux, il ne faut pas voir le ciel à travers les murs.
+    g.fillStyle = fonds.roche; g.fillRect(0, 0, VW + 2, VH + 2);
+    g.save(); g.beginPath();
+    for (const m of niv.morceaux) {
+      const x = m.x0 * T - cx, y = (m.ciel ? 0 : m.oy * T) - cy, b = (m.oy + m.h) * T - cy;
+      if (x > VW + 2 || x + m.w * T < -2 || y > VH + 2 || b < -2) continue;
+      g.rect(x, y, m.w * T, b - y);
+    }
+    g.clip();
     g.drawImage(fonds.ciel, 0, 0);
-    if (jeu.zone === 4) { g.globalAlpha = 0.25 + 0.2 * Math.max(0, Math.sin(jeu.t * 5.5)) * Math.max(0, Math.sin(jeu.t * 2.75)); g.fillStyle = '#5a0c16'; g.fillRect(0, 0, VW + 2, VH + 2); g.globalAlpha = 1; }
+    if (A.style === 'gorge') { g.globalAlpha = 0.25 + 0.2 * Math.max(0, Math.sin(jeu.t * 5.5)) * Math.max(0, Math.sin(jeu.t * 2.75)); g.fillStyle = '#5a0c16'; g.fillRect(0, 0, VW + 2, VH + 2); g.globalAlpha = 1; }
     const yMax = niv.pxH - VH;
-    const mc = niv.morceauA(J.x) || niv.morceaux[0];
+    const mc = niv.morceauA(J.x, J.y + J.h / 2) || niv.morceaux[0];
     jeu.refY = jeu.refY === undefined ? (mc.oy + mc.sg) * T - VH * 0.7 : U.lerp(jeu.refY, (mc.oy + Math.max(mc.sg, mc.sd)) * T - VH * 0.7, 0.02);
     const refY = jeu.refY;
     for (const c of fonds.couches) {
@@ -397,15 +409,16 @@
     g.globalAlpha = 0.35;
     const b = fonds.brume, bo = -((camX * 0.5 + jeu.t * 6) % b.width);
     for (let x = Math.round(bo) - b.width; x < VW + 2; x += b.width) g.drawImage(b, x, Math.round(VH * 0.55 + (refY - camY) * 0.4));
+    // plus on descend, plus le lointain s'assombrit (rangée 0 : surface ; rangée 2 : le fond du cercle)
+    g.globalAlpha = Math.min(0.6, (mc.rangee || 0) * 0.24); g.fillStyle = '#000000'; g.fillRect(0, 0, VW + 2, VH + 2);
     g.globalAlpha = 1;
+    g.restore();
     // décor des morceaux
     for (const m of niv.morceaux) {
       const x = m.x0 * T - cx;
       if (x > VW + 2 || x + m.w * T < -2) continue;
       const iy = m.imgY - cy;
       if (iy < VH + 2 && iy + m.image.height > -2) g.drawImage(m.image, x, iy);
-      const bas = iy + m.image.height;
-      if (bas < VH + 2) { g.fillStyle = m.fondBas; g.fillRect(x, Math.max(0, bas), m.w * T, VH + 2 - Math.max(0, bas)); }
     }
     // sols friables
     niv.friables.forEach(f => {
@@ -420,10 +433,7 @@
     // barreaux des arènes
     for (const a of jeu.arenes) if (a.fermee) for (const c of [a.m.x0, a.m.x0 + a.m.w - 1]) G.Pixel.dessiner(g, S().objets.barreaux, c * T + 8 - cx, a.sol - cy, 1, 0);
     // objets
-    for (const l of jeu.lampes) {
-      const spr = jeu.zone === 1 ? S().objets.lampe : jeu.zone === 2 ? S().objets.bougies : S().objets.brasero;
-      G.Pixel.dessiner(g, spr, l.x - cx, l.y - cy, 1, 0);
-    }
+    for (const l of jeu.lampes) G.Pixel.dessiner(g, spriteLampe(A), l.x - cx, l.y - cy, 1, 0);
     for (const c of jeu.cloches) G.Pixel.dessiner(g, c.allumee ? S().objets.clocheAllumee : S().objets.clocheEteinte, c.x - cx, c.y - cy, 1, 0);
     for (const p of jeu.portes) G.Pixel.dessiner(g, S().objets.porte, p.x - cx, p.y - cy, 1, 0);
     for (const p of jeu.pendules) {
@@ -433,7 +443,8 @@
       G.Pixel.dessiner(g, S().objets.pendule, p.bx - cx, p.by + 4 - cy, 1, 0);
     }
     G.Combat.dessinerButins(jeu, g, cx, cy, jeu.t);
-    for (const e of jeu.ennemis) if (e.x + e.w > cx - 20 && e.x < cx + VW + 20) G.Ennemis.dessiner(e, g, cx, cy, 0);
+    const visible = e => e.x + e.w > cx - 20 && e.x < cx + VW + 20 && e.y + e.h > cy - 30 && e.y < cy + VH + 30;
+    for (const e of jeu.ennemis) if (visible(e)) G.Ennemis.dessiner(e, g, cx, cy, 0);
     if (jeu.boss) G.Boss.dessiner(jeu.boss, g, cx, cy, 0);
     G.Joueur.dessiner(J, g, cx, cy, false);
     FX.dessinerParticules(g, cx, cy, 0, VW, VH);
@@ -448,7 +459,8 @@
     const trou = (x, y, r, k) => { const h = S().halo(r); L.globalAlpha = k; L.drawImage(h, Math.round(x - cx - r), Math.round(y - cy - r), r * 2, r * 2); };
     const lr = 110 + J.mods.lumiere;
     if (!J.mort) trou(J.x + J.w / 2, J.y + J.h / 2, lr, 0.95);
-    for (const l of jeu.lampes) { const fl = 0.85 + Math.sin(jeu.t * 9 + l.ph) * 0.06 + Math.random() * 0.05; trou(l.x, l.y - (jeu.zone === 1 ? 22 : 6), jeu.zone === 1 ? 80 : 64, fl); }
+    const hautLampe = A.style === 'bourg' ? 22 : 6;
+    for (const l of jeu.lampes) { const fl = 0.85 + Math.sin(jeu.t * 9 + l.ph) * 0.06 + Math.random() * 0.05; trou(l.x, l.y - hautLampe, A.style === 'bourg' ? 80 : 64, fl); }
     for (const c of jeu.cloches) if (c.allumee) trou(c.x, c.y - 8, 56, 0.9);
     for (const p of jeu.portes) trou(p.x, p.y - 20, 60, 0.8);
     for (const e of jeu.ennemis) { if (e.D.lumiere) trou(e.x + e.w / 2, e.y, e.D.lumiere, 0.8); else if (e.type === 'pleureuse') trou(e.x + e.w / 2, e.y + 8, 30, 0.5); }
@@ -461,7 +473,7 @@
     // ---- lueurs colorées (additives)
     g.globalCompositeOperation = 'lighter';
     const lueur = (x, y, r, c, k) => { g.globalAlpha = k; g.drawImage(S().lueur(r, c), Math.round(x - cx - r), Math.round(y - cy - r)); };
-    for (const l of jeu.lampes) lueur(l.x, l.y - (jeu.zone === 1 ? 22 : 6), 32, A.lumiere, 0.5 + Math.sin(jeu.t * 11 + l.ph) * 0.08);
+    for (const l of jeu.lampes) lueur(l.x, l.y - hautLampe, 32, A.lumiere, 0.5 + Math.sin(jeu.t * 11 + l.ph) * 0.08);
     for (const l of FX.lumieres) if (l.c) lueur(l.x, l.y, Math.min(64, l.r * 0.6) | 0, l.c, 0.8 * l.t / l.t0);
     for (const e of jeu.ennemis) if (e.D.lumiere) lueur(e.x + e.w / 2, e.y, 20, '#ff8a2a', 0.45);
     if (J.envers) lueur(J.x + J.w / 2, J.y + J.h / 2, 32, '#9ff6ff', 0.35);
@@ -469,10 +481,10 @@
     g.globalAlpha = 1; g.globalCompositeOperation = 'source-over';
 
     // ---- émissifs
-    for (const l of jeu.lampes) { const spr = jeu.zone === 1 ? S().objets.lampe : jeu.zone === 2 ? S().objets.bougies : S().objets.brasero; G.Pixel.dessiner(g, spr, l.x - cx, l.y - cy, 1, 2); }
+    for (const l of jeu.lampes) G.Pixel.dessiner(g, spriteLampe(A), l.x - cx, l.y - cy, 1, 2);
     for (const c of jeu.cloches) if (c.allumee) G.Pixel.dessiner(g, S().objets.clocheAllumee, c.x - cx, c.y - cy, 1, 2);
     for (const p of jeu.portes) G.Pixel.dessiner(g, S().objets.porte, p.x - cx, p.y - cy, 1, 2);
-    for (const e of jeu.ennemis) if (e.x + e.w > cx - 20 && e.x < cx + VW + 20) G.Ennemis.dessiner(e, g, cx, cy, 1);
+    for (const e of jeu.ennemis) if (visible(e)) G.Ennemis.dessiner(e, g, cx, cy, 1);
     if (jeu.boss) G.Boss.dessiner(jeu.boss, g, cx, cy, 1);
     FX.dessinerTraines(g, cx, cy);
     G.Joueur.dessiner(J, g, cx, cy, true);
@@ -496,6 +508,9 @@
     // agrandissement : la fraction de caméra glisse l'image d'une fraction de pixel
     sctx.drawImage(buf, 0, 0, VW + 2, VH + 2, -fx * echelle, -fy * echelle, (VW + 2) * echelle, (VH + 2) * echelle);
   }
+
+  // Lanterne du bourg, bougies de la cathédrale, braseros partout ailleurs
+  function spriteLampe(A) { return A.style === 'bourg' ? S().objets.lampe : A.style === 'cathedrale' ? S().objets.bougies : S().objets.brasero; }
 
   function dessinerLame(g, cx, cy) {
     const J = jeu.J, A = J.attaque;

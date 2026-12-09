@@ -84,7 +84,7 @@
   // ---------------------------------------------------------------- mise à jour
   const ctxMorceaux = new Map();
   function tacher(niv, x, y, c) {
-    const m = niv.morceauA(x);
+    const m = niv.morceauA(x, y);
     if (!m || !m.image) return;
     let g = ctxMorceaux.get(m);
     if (!g) { g = m.image.getContext('2d'); ctxMorceaux.set(m, g); }
@@ -195,11 +195,12 @@
         ctx.fillRect(Math.round(p.x), Math.round(p.y), 1, p.z > 0.9 ? 4 : 3);
       }
     } else {
-      const c = type === 'cendre' ? '#a89cb0' : type === 'spores' ? '#8dff9c' : '#ff4d58';
+      // couleur et sens de chute de chaque ambiance (vy > 0 : tombe ; vy < 0 : monte)
+      const AMB = { cendre: ['#a89cb0', 10], spores: ['#8dff9c', -8], sang: ['#ff4d58', -8], bulles: ['#c43c47', -14], braises: ['#ffae3d', -22], feuilles: ['#6a4a2a', 16] };
+      const [c, vyA] = AMB[type] || AMB.sang;
       ctx.fillStyle = c;
       for (const p of E.ambiance) {
         p.p += dt;
-        const vyA = type === 'cendre' ? 10 : -8;
         p.y += vyA * p.z * dt - dcy * p.z; p.x += Math.sin(p.p * 0.8) * 8 * dt - dcx * p.z;
         if (p.y > vh + 2) p.y -= vh + 4; if (p.y < -2) p.y += vh + 4;
         if (p.x < -2) p.x += vw + 4; if (p.x > vw + 2) p.x -= vw + 4;

@@ -1,5 +1,6 @@
 /*
  * Le Dernier Glas : le récit. Prologue, classes, cercles (zones), bestiaire, reliques, fins et phrases de mort.
+ * Tout le texte du jeu est ici (et dans recit-v2.js) : traduire ou réécrire le jeu ne touche aucun autre fichier.
  */
 (function (G) {
   'use strict';
@@ -34,11 +35,15 @@
         stats: { vie: 5, force: 5, vitesse: 2 }
       }
     },
+    // Les sept cercles : chacun garde un péché de l'Ordre du Glas (voir LORE.md). Le texte s'affiche à l'entrée.
     zones: {
-      1: { nom: 'Le Bourg Écarlate', num: 'Premier cercle', texte: 'La pluie tombe rouge depuis que la cloche s’est tue. Dans les rues, les fiévreux allument des bûchers. Ils cherchent quelqu’un à brûler. Ils te cherchent.' },
-      2: { nom: 'La Cathédrale du Glas', num: 'Deuxième cercle', texte: 'Les fidèles prient encore, à genoux dans la nef. Ils n’ont plus de visage. Tout en haut, dans le clocher, quelque chose se balance au bout d’une corde.' },
-      3: { nom: 'Les Ossuaires', num: 'Troisième cercle', texte: 'Mille ans de morts entassés sous la ville. Mille ans de sonneurs. Le sang du dieu a coulé jusqu’ici, et les os se souviennent comment marcher.' },
-      4: { nom: 'La Gorge du Dieu', num: 'Dernier cercle', texte: 'Ici, les murs respirent. Ici, le sol a un pouls. Tu marches dans un dieu qui agonise depuis mille ans. Il t’a senti. Il a faim.' }
+      1: { nom: 'Le Bourg Écarlate', num: 'Premier cercle', peche: 'la Crédulité', texte: 'La pluie tombe rouge depuis que la cloche s’est tue. Dans les rues, ceux qui ont cru au Sang Clair allument des bûchers. Ils cherchent quelqu’un à brûler. Ils te cherchent.' },
+      2: { nom: 'La Cathédrale du Glas', num: 'Deuxième cercle', peche: 'la Dévotion', texte: 'Les fidèles prient encore, à genoux dans la nef. Ils n’ont plus de visage. Tout en haut, dans le clocher, quelque chose se balance au bout d’une corde.' },
+      3: { nom: 'Les Ossuaires', num: 'Troisième cercle', peche: 'l’Avarice', texte: 'Mille ans de morts entassés sous la ville, chacun vendu au prix de son sang. Le sang du dieu a coulé jusqu’ici, et les os se souviennent comment marcher.' },
+      4: { nom: 'Le Fleuve Pourpre', num: 'Quatrième cercle', peche: 'la Colère', texte: 'Le sang que l’Ordre n’a pas vendu, il l’a jeté ici. Il a fait un fleuve. Ceux qui s’y sont noyés de rage s’y battent encore, sous la surface.' },
+      5: { nom: 'La Cité de Dis', num: 'Cinquième cercle', peche: 'l’Hérésie', texte: 'Les prêtres qui ont douté ont été scellés vivants dans des tombeaux de fer. Le dieu les chauffe. Les couvercles sont ouverts, maintenant. Ils ont fini de douter.' },
+      6: { nom: 'Le Bois des Pendus', num: 'Sixième cercle', peche: 'le Désespoir', texte: 'Chaque sonneur qui a lâché la corde est devenu un arbre. Frère Aldric n’est pas le premier. Les branches grincent quand tu passes. Elles comptent.' },
+      7: { nom: 'La Gorge du Dieu', num: 'Septième cercle', peche: 'l’Orgueil', texte: 'Ici, les murs respirent. Ici, le sol a un pouls. Tu marches dans un dieu qui agonise depuis mille ans. Il t’a senti. Il a faim.' }
     },
     bestiaire: {
       fievreux: { nom: 'Le Fiévreux', texte: 'Bouchers, lavandières, enfants. Ils ont bu le Sang Clair pour guérir d’une toux. Maintenant ils toussent du sang, et ils veulent le tien.' },
@@ -51,6 +56,9 @@
       gargouille: { nom: 'La Gargouille', texte: 'Sculptées pour effrayer les démons. Le sang a coulé dans la pierre. Elles crachent maintenant ce qu’elles ont bu.' },
       ombre: { nom: 'L’Ombre', texte: 'Dans l’Envers, les morts ont encore faim. Ils n’ont plus de corps pour la porter.' },
       sonneur: { nom: 'Frère Aldric, le Sonneur Pendu', texte: 'Il a sonné la cloche chaque nuit pendant quarante ans. Une nuit, il a entendu le dieu lui répondre. Il s’est pendu à la corde. Il sonne encore.' },
+      noye: { nom: 'Le Noyé', texte: 'Il s’est jeté dans le fleuve pour éteindre sa colère. Le fleuve était fait de sang. Elle a grandi.' },
+      damne: { nom: 'Le Damné de Dis', texte: 'Un prêtre qui a osé demander d’où venait le sang. On l’a scellé dans le fer. Il brûle encore, et il a trouvé la réponse.' },
+      harpie: { nom: 'La Harpie', texte: 'Elles nichent dans le Bois des Pendus et se nourrissent des feuilles. Chaque feuille est un remords. Elles en ont pris goût.' },
       agonisant: { nom: 'L’Agonisant', texte: 'Il n’a pas de nom. Les prêtres l’appelaient Seigneur. Il a mille ans de faim et un seul rêve : ouvrir les yeux.' }
     },
     envers: 'L’Envers est l’autre côté de la mort. On n’y reste pas. Fauche assez d’âmes, ou trouve une cloche, et tu remontes. Meurs encore, et c’est fini.',
