@@ -10,8 +10,10 @@ Elle répond au premier playtest (voir [PLAN.md](PLAN.md), section 4).
 ### Ajouté
 - **La ruée est l'attaque** : zone de contact élargie (surtout en l'air), chaîne **Coupure → Revers → Estoc**,
   rebond (pogo) sur les pics et les ennemis, les boucliers arrêtent la ruée.
-- **Verbes de classe** : double ruée (Chasseur), double saut et suspension (Saignée), météore, ricochet et brise-garde
-  (Pénitent), triple saut et piétinement (Fossoyeuse) ; une trace de ruée par classe.
+- **Base commune : double saut et une ruée.** Chaque classe change une règle du mouvement : double ruée (Chasseur),
+  grande ruée deux fois plus longue et suspension (Saignée), la ruée rend les sauts, plus météore, ricochet et
+  brise-garde (Pénitent), triple saut et le saut rend la ruée, plus piétinement (Fossoyeuse) ; une trace de ruée par
+  classe.
 - **Cœurs** : 5 cœurs, quarts de cœur, un coup = 1 cœur, un gros coup = 2 ; fiole = 2 cœurs ; riposte = ½ cœur.
 - **Ex-voto** : 3 par cercle, sur les hauteurs ; 4 = un cœur de plus.
 - **Plans de descente variés** (3 à 5 rangées, zigzag ou cascade, puits à chicanes) et **un sol par cercle**.

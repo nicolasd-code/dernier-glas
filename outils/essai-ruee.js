@@ -1,7 +1,7 @@
 /*
  * Essai du combat v3 « La Ruée » dans le vrai jeu, sans écran :
  *   chaîne Coupure → Revers → Estoc, boîte de ruée élargie en l'air, rebond vers le bas (pogo), mode « ruée seule »
- *   (Frappe lance l'Art), et les verbes des classes : double ruée (Chasseur), suspension et double saut (Saignée),
+ *   (Frappe lance l'Art), et les verbes des classes : double saut pour tous ; double ruée (Chasseur), grande ruée et suspension (Saignée), la ruée rend les sauts (Pénitent), le saut rend la ruée (Fossoyeuse),
  *   météore et ricochet (Pénitent), triple saut et piétinement (Fossoyeuse) ; puis les cœurs (lot 8).
  * Usage : node outils/essai-ruee.js
  * On prépare chaque situation à la main (ennemis posés, héros placé) : on teste les règles, pas l'adresse.
@@ -62,6 +62,12 @@ const { servir } = require('./serveur');
   // ---- Chasseur : chaîne, boîte élargie, double ruée, ruée seule
   let page = await ouvrir('chasseur');
   console.log('Chasseur');
+  await preparer(page, {});
+  await page.waitForTimeout(50);
+  verifier((await etat(page)).sauts === 1, 'base commune : tout le monde a le double saut (un saut en l’air)');
+  // distance d'une ruée en l'air, sans ennemi : référence pour la grande ruée de la Saignée
+  const distanceRuee = async page => { await preparer(page, { h: 80 }); await page.evaluate(() => { G.Jeu.J.__x0 = G.Jeu.J.x; }); await ruee(page, 'KeyD', 30); return page.evaluate(() => new Promise(res => { const J = G.Jeu.J; (function f() { if (J.rueeT > 0) requestAnimationFrame(f); else res(J.x - J.__x0); })(); })); };
+  const dChasseur = await distanceRuee(page);
   await preparer(page, { ennemis: [[30, 0]] });
   await ruee(page, 'KeyD', 160);
   let e1 = await etat(page);
@@ -106,6 +112,10 @@ const { servir } = require('./serveur');
   await preparer(page, { h: 50, ennemis: [[34, -50 + 20]] });
   await page.waitForTimeout(30);
   verifier((await etat(page)).sauts === 1, 'la Saignée a un saut en l’air (double saut)');
+  const dSaignee = await distanceRuee(page);
+  verifier(dSaignee > dChasseur * 1.7, `grande ruée : la Saignée va deux fois plus loin (${Math.round(dSaignee)} px contre ${Math.round(dChasseur)})`);
+  await preparer(page, { h: 50, ennemis: [[34, -50 + 20]] });
+  await page.waitForTimeout(30);
   await ruee(page, 'KeyD', 120);
   const s1 = await etat(page);
   verifier(s1.suspendu > 0 && Math.abs(s1.vy) < 60, 'ruée qui touche : la Saignée reste suspendue (' + s1.suspendu.toFixed(2) + ' s)');
@@ -114,6 +124,10 @@ const { servir } = require('./serveur');
   // ---- Pénitent : météore et ricochet
   page = await ouvrir('penitent');
   console.log('Pénitent');
+  await preparer(page, { h: 90 });
+  await page.evaluate(() => { G.Jeu.J.sauts = 0; });
+  await ruee(page, 'KeyD', 60);
+  verifier((await etat(page)).sauts === 1, 'Pénitent : une ruée en l’air lui rend ses sauts');
   await preparer(page, { h: 70 });
   await page.keyboard.down('KeyS'); await page.keyboard.press('KeyL'); await page.waitForTimeout(30);
   verifier((await etat(page)).ecrase, 'ruée vers le bas en l’air : météore');
@@ -141,6 +155,11 @@ const { servir } = require('./serveur');
   await preparer(page, {});
   await page.waitForTimeout(50);
   verifier((await etat(page)).sauts === 2, 'la Fossoyeuse a deux sauts en l’air (triple saut)');
+  await preparer(page, { h: 90 });
+  await page.evaluate(() => { const J = G.Jeu.J; J.ruees = 0; J.coyote = 0; J.murCoyote = 0; });
+  await page.keyboard.press('Space'); await page.waitForTimeout(40);
+  const fs = await etat(page);
+  verifier(fs.ruees === 1 && fs.sauts === 1, 'Fossoyeuse : un saut en l’air lui rend sa ruée ' + JSON.stringify({ ruees: fs.ruees, sauts: fs.sauts }));
   await preparer(page, { h: 34, ennemis: [[-5, 0]] });
   await page.evaluate(() => { G.Jeu.J.vy = 120; G.Jeu.J.sauts = 0; });
   await page.waitForTimeout(150);

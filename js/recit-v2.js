@@ -76,8 +76,8 @@
   R.classes.fossoyeuse = {
     nom: 'La Fossoyeuse', titre: 'Gardienne des Ossuaires',
     recit: 'Elle a enterré tout son village en une nuit, seule, à la lueur des bûchers. Quand les tombes se sont rouvertes, elle a gardé la pelle. Elle sait où frapper : elle les a vus de près.',
-    verbe: 'Triple saut et piétinement',
-    armes: ['Triple saut', 'Piétinement : retomber sur un ennemi l’étourdit et rend tous les sauts. Elle saute de tête en tête', 'Exhumation (Art) : les morts jaillissent du sol tout autour d’elle et frappent. Chaque mise à mort rend de la Ferveur'],
+    verbe: 'Le saut rend la ruée',
+    armes: ['Triple saut, et chaque saut en l’air lui rend sa ruée', 'Piétinement : retomber sur un ennemi l’étourdit et rend tous les sauts. Elle saute de tête en tête', 'Exhumation (Art) : les morts jaillissent du sol tout autour d’elle et frappent. Chaque mise à mort rend de la Ferveur'],
     stats: { sauts: 3, ruees: 1 }
   };
 

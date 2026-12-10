@@ -100,7 +100,7 @@
       b.innerHTML = '<canvas width="96" height="40" aria-hidden="true"></canvas>' +
         '<div><h3>' + C.nom + '</h3><p class="epithete">' + C.titre + '</p></div>' +
         '<div style="display:grid;gap:8px;align-content:start"><p class="lore">' + C.recit + '</p>' +
-        '<div class="stats"><span>Sauts</span>' + barre(C.stats.sauts) + '<span>Ruées</span>' + barre(C.stats.ruees) + '<span>Signature</span><b class="verbe">' + C.verbe + '</b></div>' +
+        '<div class="stats"><span>Sauts</span>' + barre(C.stats.sauts) + '<span>Ruées</span>' + barre(C.stats.ruees) + (C.stats.longue ? ' <small>× 2 de long</small>' : '') + '<span>Signature</span><b class="verbe">' + C.verbe + '</b></div>' +
         '<ul>' + C.armes.map(a => '<li>' + a + '</li>').join('') + '</ul></div>' +
         '<span class="bouton principal choisir">Descendre</span>';
       b.onclick = () => { G.Son.jouer('relique'); lancer(() => jeu.nouvellePartie(id)); };

@@ -46,12 +46,14 @@ plus étouffant à chaque étage.
 
 Toutes les classes ont **la même vitesse, les mêmes dégâts et 5 cœurs**. Ce qui change, c'est *comment on bouge*.
 
-| Classe | Mouvement | Verbe signature | Art (jauge de Ferveur pleine) | Trace de ruée |
-|--------|-----------|-----------------|-------------------------------|---------------|
-| **Le Chasseur** | 1 saut, **2 ruées** en l'air | **Double ruée**, recharge plus courte | Tromblon | entailles en X |
-| **La Saignée** | **2 sauts**, 1 ruée | **Suspension** : une ruée qui touche la fige en l'air | Hémorragie (soigne) | brume de sang |
-| **Le Pénitent** | 1 saut, 1 ruée | **Météore** (ruée vers le bas, onde de choc), **Ricochet** sur les murs, brise les boucliers | Sentence | rayons dorés |
-| **La Fossoyeuse** | **3 sauts**, 1 ruée | **Piétinement** : retomber sur un ennemi l'étourdit et rend les sauts | Exhumation | feux follets et mottes |
+Base commune : **double saut** et **une ruée** en l'air. Chaque classe change une règle du mouvement :
+
+| Classe | Règle de mouvement | Geste en plus | Art (jauge de Ferveur pleine) | Trace de ruée |
+|--------|--------------------|---------------|-------------------------------|---------------|
+| **Le Chasseur** | **Double ruée** (2 ruées en l'air), recharge plus courte | — | Tromblon | entailles en X |
+| **La Saignée** | **Grande ruée** : va deux fois plus loin | **Suspension** : une ruée qui touche la fige en l'air | Hémorragie (soigne) | brume de sang |
+| **Le Pénitent** | **La ruée rend les sauts** | **Météore** (ruée vers le bas, onde de choc), **Ricochet** sur les murs, brise les boucliers | Sentence | rayons dorés |
+| **La Fossoyeuse** | **Triple saut**, et **le saut rend la ruée** | **Piétinement** : retomber sur un ennemi l'étourdit et rend les sauts | Exhumation | feux follets et mottes |
 
 ### Ce qui rend le combat nerveux
 

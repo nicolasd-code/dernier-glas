@@ -132,15 +132,20 @@ haute. Les chiffres d'équilibrage sont tous regroupés en tête de fichier ou d
 
 ### Les classes de la v3 : des verbes, pas des chiffres
 
-Base commune : 1 saut, 1 ruée en l'air, saut mural, 5 cœurs, mêmes vitesse et dégâts. Toucher en ruée rend la ruée
-et les sauts (on reste en l'air tant qu'on frappe juste).
+Base commune (précisée au deuxième retour : « tous ont déjà le double saut, certains le triple ; tous ont un dash,
+certains un double ») : **double saut**, **1 ruée en l'air**, saut mural, 5 cœurs, mêmes vitesse et dégâts. Toucher en
+ruée rend la ruée et les sauts (on reste en l'air tant qu'on frappe juste). Chaque classe change **une règle** du
+mouvement, puis ajoute un geste à elle :
 
-| Classe | Mouvement | Verbe signature | Ce que ça change dans la façon de jouer |
-|--------|-----------|-----------------|------------------------------------------|
-| **Chasseur** | 1 saut, **2 ruées** | **Double ruée** : deux traversées en l'air, recharge plus courte | le plus libre en l'air ; on enchaîne les ennemis dispersés |
-| **Saignée** | **2 sauts**, 1 ruée | **Suspension** : chaque ruée qui touche la fige un instant en l'air (la gravité s'arrête) | jongleuse : elle ne redescend pas tant qu'elle touche |
-| **Pénitent** | 1 saut, 1 ruée | **Météore** (ruée vers le bas : plongeon jusqu'au sol, onde de choc) et **Ricochet** (une ruée dans un mur repart dans l'autre sens, rendue) ; brise les boucliers | lourd et vertical : il tombe sur les groupes et rebondit entre les murs |
-| **Fossoyeuse** | **3 sauts**, 1 ruée | **Piétinement** : retomber sur un ennemi l'étourdit et rend tous les sauts | elle saute de tête en tête, comme on marche sur des tombes |
+| Classe | Règle de mouvement | Geste en plus | Ce que ça change dans la façon de jouer |
+|--------|--------------------|---------------|------------------------------------------|
+| **Chasseur** | **Double ruée** : deux ruées en l'air, recharge plus courte | — | le plus libre à l'horizontale ; on enchaîne les ennemis dispersés |
+| **Saignée** | **Grande ruée** : la ruée va deux fois plus loin (plus longue et plus rapide) | **Suspension** : une ruée qui touche la fige un instant en l'air | traverse les salles d'un trait, puis jongle sur place |
+| **Pénitent** | **La ruée rend les sauts** : chaque ruée en l'air recharge le double saut | **Météore** (ruée vers le bas, onde de choc), **Ricochet** sur les murs, brise les boucliers | vertical : saut, saut, ruée, saut ; il tombe sur les groupes |
+| **Fossoyeuse** | **Triple saut**, et **le saut rend la ruée** : chaque saut en l'air recharge la ruée | **Piétinement** : retomber sur un ennemi l'étourdit et rend tous les sauts | elle grimpe en alternant saut et ruée, de tête en tête |
+
+Idées gardées en réserve pour d'autres classes ou des reliques : ruée vers le haut gratuite, saut qui plane,
+ruée qui traverse les murs fins, accroche aux plafonds, ruée qui laisse un point de retour.
 
 ### Lots de la v3
 
@@ -162,7 +167,8 @@ Le joueur restait coincé : un passage trop haut, un coffre impossible à ouvrir
   « sauts de puce » sur une grille, avec des portées **mesurées dans le jeu** (un saut monte de 4,8 tuiles ; saut + ruée
   vers le haut : 9 tuiles ; saut + ruée de côté : 8,9 tuiles) : marcher, se coller à une paroi et la monter, se laisser
   tomber à travers une plateforme, tomber en dérivant, et des arcs de saut (8 haut/2 côté, 6/4, 4/6, 2/8) qui vérifient
-  que la roche ne bouche pas le chemin. Un niveau entier est analysé en 0,2 s.
+  que la roche ne bouche pas le chemin. Un niveau entier est analysé en 0,2 s. L'agent n'a qu'**un** saut (pas le double saut de la base) : il est volontairement plus faible que
+  n'importe quelle classe, donc ce qu'il réussit, tout le monde le réussit.
 - **Ce qu'il vérifie.** Depuis le départ, tout ce qu'il atteint ; depuis la porte (ou l'arène du gardien), tout ce d'où
   on peut la rejoindre. Problèmes signalés : **saut impossible** vers une case, **passage bouché par la roche**,
   **cul-de-sac** (on peut y tomber sans pouvoir revenir), **ex-voto inaccessible**.

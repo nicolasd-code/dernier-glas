@@ -20,22 +20,22 @@
         nom: 'Le Chasseur', titre: 'Ancien bourreau de l’Ordre',
         recit: 'Il a pendu sa propre sœur quand elle a commencé à changer. Depuis, il ne dort plus. Sa scie-crochet n’a jamais été nettoyée. Elle ne le sera pas.',
         verbe: 'Double ruée',
-        armes: ['Double ruée : deux traversées en l’air au lieu d’une, et une ruée qui se recharge plus vite', 'Tromblon (Art) : tir à bout portant. Tirer sur un ennemi qui prend son élan le brise : le coup suivant est Viscéral'],
-        stats: { sauts: 1, ruees: 2 }
+        armes: ['Double saut, et surtout deux ruées en l’air au lieu d’une, qui se rechargent plus vite',  'Tromblon (Art) : tir à bout portant. Tirer sur un ennemi qui prend son élan le brise : le coup suivant est Viscéral'],
+        stats: { sauts: 2, ruees: 2 }
       },
       saignee: {
         nom: 'La Saignée', titre: 'Chirurgienne défroquée',
         recit: 'Elle opérait les fiévreux à l’hospice de Sainte-Vaële. Le jour où elle a goûté leur sang, elle a compris qu’elle n’avait plus besoin de scalpel.',
-        verbe: 'Suspension',
-        armes: ['Double saut', 'Suspension : chaque ruée qui touche la fige un instant en l’air. Elle ne redescend pas tant qu’elle touche', 'Hémorragie (Art) : le sang de tous les ennemis proches explose, et soigne'],
-        stats: { sauts: 2, ruees: 1 }
+        verbe: 'Grande ruée',
+        armes: ['Double saut', 'Grande ruée : sa ruée va deux fois plus loin', 'Suspension : chaque ruée qui touche la fige un instant en l’air. Elle ne redescend pas tant qu’elle touche', 'Hémorragie (Art) : le sang de tous les ennemis proches explose, et soigne'],
+        stats: { sauts: 2, ruees: 1, longue: true }
       },
       penitent: {
         nom: 'Le Pénitent', titre: 'Chevalier de la Lanterne',
         recit: 'Il a juré de porter la masse de son ordre jusqu’au fond du dieu. Chaque pas lui arrache la peau des épaules. Il ne s’est jamais plaint. Il n’a plus de langue.',
-        verbe: 'Météore et ricochet',
-        armes: ['Météore : une ruée vers le bas, en l’air, l’abat jusqu’au sol avec une onde de choc', 'Ricochet : une ruée dans un mur repart dans l’autre sens (deux fois avant de toucher le sol). Ses ruées brisent les boucliers', 'Sentence (Art) : des chaînes de lumière jaillissent du sol devant lui'],
-        stats: { sauts: 1, ruees: 1 }
+        verbe: 'La ruée rend les sauts',
+        armes: ['Double saut, et chaque ruée en l’air lui rend tous ses sauts', 'Météore : une ruée vers le bas, en l’air, l’abat jusqu’au sol avec une onde de choc', 'Ricochet : une ruée dans un mur repart dans l’autre sens (deux fois avant de toucher le sol). Ses ruées brisent les boucliers', 'Sentence (Art) : des chaînes de lumière jaillissent du sol devant lui'],
+        stats: { sauts: 2, ruees: 1 }
       }
     },
     // Les sept cercles : chacun garde un péché de l'Ordre du Glas (voir LORE.md). Le texte s'affiche à l'entrée.

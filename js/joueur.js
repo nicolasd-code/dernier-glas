@@ -26,19 +26,22 @@
   };
 
   // v3 : mêmes chiffres pour tous (playtest : « on met toutes les classes à la même vitesse, au même dégât »).
-  // Ce qui change, ce sont les verbes :
-  //   sauts  : sauts en l'air en plus du premier (0 = saut simple, 1 = double saut, 2 = triple saut)
-  //   ruees  : ruées en l'air en plus de la première
+  // Base commune (playtest 2) : tout le monde a le DOUBLE SAUT et UNE ruée en l'air. Chaque classe change une règle
+  // du mouvement :
+  //   sauts  : sauts en l'air en plus du premier (1 = double saut, la base ; 2 = triple saut)
+  //   ruees  : ruées en l'air en plus de la première (1 = double ruée)
+  //   rueeLongue / rueeVit : la ruée dure plus longtemps et va plus vite (× durée × vitesse = × distance)
+  //   rueeRendSauts : lancer une ruée rend tous les sauts ; sautRendRuee : chaque saut en l'air rend la ruée
   //   rueeCd : recharge de la ruée (s) ; suspension : la ruée qui touche fige en l'air (s) ;
   //   meteore : la ruée vers le bas devient un plongeon jusqu'au sol ; ricochet : une ruée dans un mur repart ;
   //   briseGarde : traverse les boucliers ; pietine : retomber sur un ennemi l'étourdit et rend les sauts.
   // vie, degats, cadence et portee ne servent qu'à la frappe classique (option) et aux anciennes formules.
-  const COMMUN = { vie: 100, vitesse: 140, degats: 12, cadence: 0.22, portee: [34, 28], armure: 1, ferveur: 6, sauts: 0, ruees: 0, rueeCd: 0.26 };
+  const COMMUN = { vie: 100, vitesse: 140, degats: 12, cadence: 0.22, portee: [34, 28], armure: 1, ferveur: 6, sauts: 1, ruees: 0, rueeCd: 0.26 };
   const CLASSES = {
     chasseur: Object.assign({}, COMMUN, { art: 'tromblon', ruees: 1, rueeCd: 0.18, verbe: 'doubleRuee' }),
-    saignee: Object.assign({}, COMMUN, { art: 'hemorragie', sauts: 1, suspension: 0.42, rueeLongue: 1.2, verbe: 'suspension' }),
-    penitent: Object.assign({}, COMMUN, { art: 'sentence', meteore: true, ricochet: 2, briseGarde: true, verbe: 'meteore' }),
-    fossoyeuse: Object.assign({}, COMMUN, { art: 'exhumation', sauts: 2, pietine: true, verbe: 'pietinement' })
+    saignee: Object.assign({}, COMMUN, { art: 'hemorragie', rueeLongue: 1.5, rueeVit: 1.35, suspension: 0.42, verbe: 'grandeRuee' }), // ruée × 2 de distance
+    penitent: Object.assign({}, COMMUN, { art: 'sentence', rueeRendSauts: true, meteore: true, ricochet: 2, briseGarde: true, verbe: 'rueeRendSauts' }),
+    fossoyeuse: Object.assign({}, COMMUN, { art: 'exhumation', sauts: 2, sautRendRuee: true, pietine: true, verbe: 'sautRendRuee' })
   };
   // Sauts et ruées disponibles en l'air (base de la classe + reliques + talents). Un seul endroit pour les recharger.
   const sautsMax = J => J.D.sauts + J.mods.sauts;
@@ -151,6 +154,7 @@
       J.rueeDx = dx; J.rueeDy = dy; J.rueeT = K.RUEE_T * (J.D.rueeLongue || 1) * (fantome ? 1.25 : 1);
       J.rueeCd = J.D.rueeCd * (1 - Math.min(0.4, J.rpg.recharge)) * (fantome ? 0.5 : 1); J.invuln = Math.max(J.invuln, J.rueeT + 0.06);
       if (!J.sol) J.ruees--;
+      if (J.D.rueeRendSauts && !J.sol) J.sauts = Math.max(J.sauts, sautsMax(J)); // Pénitent : la ruée rend les sauts
       J.attaque = null; J.ecrase = false; J.traineT = 0; J.rueeTouches = new Set(); J.coupeT = 0; J.suspenduT = 0; J.rebond = false;
       J.rueeX0 = J.x + J.w / 2; J.rueeY0 = J.y + J.h / 2;
       G.Son.jouer('ruee'); E.vibre(12);
@@ -179,7 +183,7 @@
 
     if (J.rueeT > 0) {
       J.rueeT -= dt;
-      J.vx = J.rueeDx * K.RUEE_V; J.vy = J.rueeDy * K.RUEE_V;
+      J.vx = J.rueeDx * K.RUEE_V * (J.D.rueeVit || 1); J.vy = J.rueeDy * K.RUEE_V * (J.D.rueeVit || 1);
       J.traineT -= dt;
       if (J.coupeT > 0) J.coupeT -= dt;
       if (J.traineT <= 0) { J.traineT = 0.018; FX.traine(image(J), J.x + J.w / 2, J.y + J.h, J.face, 0.24, couleurRuee(J)); }
@@ -227,6 +231,7 @@
         } else if (J.sauts > 0) {
           E.consommer('saut');
           J.sauts--; sauter(J, K.SAUT2); G.Son.jouer('doubleSaut');
+          if (J.D.sautRendRuee) J.ruees = Math.max(J.ruees, rueesMax(J)); // Fossoyeuse : chaque saut en l'air rend la ruée
           FX.anneau(J.x + J.w / 2, J.y + J.h, 2, 12, 0.2, J.D.sauts >= 2 ? '#8dffc8' : '#b7abc3');
           FX.poussiere(J.x + J.w / 2, J.y + J.h, 6, 0, '#8a7f98');
         }
