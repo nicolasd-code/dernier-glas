@@ -140,7 +140,7 @@
         if (e.t <= 0) G.Combat.exploser(jeu, e);
         return;
       }
-      if (Math.abs(dx) < 170 && Math.abs(dy) < 60) e.aggro = true;
+      if (Math.abs(dx) < 170 && Math.abs(dy) < 60 && G.Monde.voit(jeu.niv, e.x + e.w / 2, e.y + 4, J.x + J.w / 2, J.y + 4)) e.aggro = true; // il faut le voir
       if (e.aggro) {
         e.face = dx > 0 ? 1 : -1;
         e.vx = M.solDevant(jeu.niv, e, e.face) ? e.face * e.D.course : 0;
@@ -153,7 +153,11 @@
     corbeau(e, dt, jeu) {
       const J = jeu.J, jx = J.x + J.w / 2, jy = J.y + J.h / 2, [ex, ey] = centre(e);
       const d = Math.hypot(jx - ex, jy - ey);
-      if (!e.aggro) { e.vx = Math.sin(e.anim) * 20; e.vy = Math.cos(e.anim * 1.3) * 10; if (d < 170) e.aggro = true; return; }
+      // il faut le voir (pas à travers la roche) pour s'éveiller ; perdu de vue 2,5 s, il retourne à sa ronde
+      const vu = d < 170 && G.Monde.voit(jeu.niv, ex, ey, jx, jy);
+      if (!e.aggro) { e.vx = Math.sin(e.anim) * 20; e.vy = Math.cos(e.anim * 1.3) * 10; if (vu) { e.aggro = true; e.perdu = 0; } return; }
+      e.perdu = vu ? 0 : (e.perdu || 0) + dt;
+      if (e.perdu > 2.5 && e.etat !== 'pique') { e.aggro = false; e.etat = 'patrouille'; return; }
       switch (e.etat) {
         case 'pique':
           e.t -= dt;
@@ -170,14 +174,14 @@
           e.vy = U.approche(e.vy, U.clamp((cy - ey) * 2.5, -110, 110), 500 * dt);
           e.face = jx > ex ? 1 : -1;
           e.cd -= dt;
-          if (e.cd <= 0 && d < 150) armer(e, 0.35);
+          if (e.cd <= 0 && d < 150 && vu) armer(e, 0.35);
         }
       }
     },
     pleureuse(e, dt, jeu) {
       const J = jeu.J, jx = J.x + J.w / 2, jy = J.y + J.h / 2, [ex, ey] = centre(e);
       const d = Math.hypot(jx - ex, jy - ey);
-      if (d < 200) e.aggro = true;
+      if (d < 200 && G.Monde.voit(jeu.niv, ex, ey, jx, jy)) e.aggro = true; // pas à travers la roche
       if (!e.aggro) { e.vx = Math.sin(e.anim * 0.7) * 12; e.vy = Math.sin(e.anim * 1.7) * 8; return; }
       e.face = jx > ex ? 1 : -1;
       const cx = jx - e.face * 95, cy = jy - 40 + Math.sin(e.anim * 1.5) * 10;

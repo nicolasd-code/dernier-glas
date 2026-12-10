@@ -104,10 +104,25 @@ const { servir } = require('./serveur');
   await page.keyboard.press('KeyJ'); await page.waitForTimeout(60);
   const art = await etat(page);
   verifier(art.artT > 0 && !art.attaque, 'mode ruée seule : le bouton Frappe lance l’Art, sans frappe');
+  // ---- planches : rester appuyé vers le bas fait descendre au travers (retour de playtest : « je suis bloqué »)
+  const planche = await page.evaluate(() => {
+    const niv = G.Jeu.niv, T = G.T;
+    for (let ty = 4; ty < niv.h - 6; ty++) for (let tx = 3; tx < niv.w - 3; tx++)
+      if (niv.brut(tx, ty) === 2 && niv.brut(tx - 1, ty) === 2 && niv.brut(tx + 1, ty) === 2 && [1, 2, 3].every(k => niv.brut(tx, ty - k) === 0 && niv.brut(tx, ty + k) === 0) && !G.Elements.dansCalme(G.Jeu, tx * T, ty * T)) return { x: tx * T + 8, y: ty * T, ty };
+    return null;
+  });
+  if (planche) {
+    await page.evaluate(p => { const J = G.Jeu.J; G.Joueur.placer(J, p.x, p.y); J.vx = J.vy = 0; G.Jeu.ennemis.length = 0; }, planche);
+    await page.waitForTimeout(80);
+    await page.keyboard.down('KeyS'); await page.waitForTimeout(450); await page.keyboard.up('KeyS');
+    const yb = await page.evaluate(() => G.Jeu.J.y + G.Jeu.J.h);
+    verifier(yb > planche.y + 10, 'maintenir bas sur une planche : on descend au travers (' + Math.round(yb - planche.y) + ' px plus bas)');
+  } else verifier(false, 'planche trouvée pour l’essai de descente');
   await page.close();
 
-  // ---- Saignée : double saut et suspension
   page = await ouvrir('saignee');
+
+  // ---- Saignée : double saut et suspension
   console.log('Saignée');
   await preparer(page, { h: 50, ennemis: [[34, -50 + 20]] });
   await page.waitForTimeout(30);

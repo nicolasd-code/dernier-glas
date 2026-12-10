@@ -183,6 +183,7 @@
 
     if (J.rueeT > 0) {
       J.rueeT -= dt;
+      if (J.rueeDy > 0.5) J.descendre = Math.max(J.descendre, 0.05); // une ruée vers le bas traverse les planches
       J.vx = J.rueeDx * K.RUEE_V * (J.D.rueeVit || 1); J.vy = J.rueeDy * K.RUEE_V * (J.D.rueeVit || 1);
       J.traineT -= dt;
       if (J.coupeT > 0) J.coupeT -= dt;
@@ -211,6 +212,14 @@
       J.vx = U.approche(J.vx, cible, acc * dt);
       if (dir && !J.attaque && J.verrou <= 0) J.face = dir;
 
+      // ---- descendre d'une plateforme (planche) : bas + saut, ou simplement rester appuyé vers le bas un instant
+      if (J.sol && J.solTuile === 2 && E.bas && !dir && J.rueeT <= 0) {
+        J.basT = (J.basT || 0) + dt;
+        if (J.basT > 0.2) { J.descendre = 0.22; J.y += 1; J.coyote = 0; J.basT = 0; G.stock.ecrire('aideDescendre', true); G.Bulles.cacher('aide-descendre'); }
+      } else J.basT = 0;
+      // aide : tant qu'on n'a jamais traversé une planche, une bulle l'explique quand on se tient dessus
+      if (J.sol && J.solTuile === 2 && !G.stock.lire('aideDescendre', false) && !jeu.construction) G.Bulles.dire('aide-descendre', 'Maintiens <b>bas</b> pour descendre à travers la planche', J.x + J.w / 2, J.y - 18, { style: 'inscription', duree: 0.4 });
+
       // ---- saut
       const murG = J.murG || contact(J, niv, -1), murD = J.murD || contact(J, niv, 1);
       const contreMur = !J.sol && (murG || murD);
@@ -219,7 +228,7 @@
       if (E.recent('saut', AIDE.tampon) && J.boireT <= 0) {
         if (J.sol || J.coyote > 0) {
           // bas + saut sur une plateforme : on la traverse (et pas de coyote, sinon le saut repartirait aussitôt)
-          if (E.bas && J.sol && J.solTuile === 2) { J.descendre = 0.22; J.y += 1; J.coyote = 0; E.consommer('saut'); }
+          if (E.bas && J.sol && J.solTuile === 2) { J.descendre = 0.22; J.y += 1; J.coyote = 0; E.consommer('saut'); G.stock.ecrire('aideDescendre', true); G.Bulles.cacher('aide-descendre'); }
           else { E.consommer('saut'); sauter(J, K.SAUT); G.Son.jouer('saut'); FX.poussiere(J.x + J.w / 2, J.y + J.h, 5, 0); }
         } else if (contreMur || J.murCoyote > 0) {
           E.consommer('saut');
