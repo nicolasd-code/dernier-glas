@@ -159,11 +159,102 @@
   const MANETTE = { 0: 'saut', 2: 'frappe', 5: 'ruee', 1: 'ruee', 3: 'art', 4: 'fiole', 7: 'art', 9: 'pause' };
   const etatManette = {};
   let manX = 0, manY = 0;
+  // ---- v3 : la manette dans les menus. Croix ou stick : déplacer le focus (navigation spatiale) ; A : valider ;
+  // B : retour ; Start : reprendre (pause). Le jeu ne reçoit aucune action tant qu'un menu est ouvert.
+  const RETOURS = { classes: 'b-classes-retour', pause: 'b-reprendre', autel: 'b-autel-fermer', chroniques: 'b-chroniques-fermer', parametres: 'b-param-fermer', prologue: 'b-passer' };
+  const FOCUSABLES = 'button:not([disabled]), [role="tab"], input:not([disabled]), select, a[href], [tabindex="0"]';
+  const menuNav = { dir: null, t: 0, avant: {} };
+  function menuOuvert() {
+    const m = document.querySelectorAll('.ecran-menu:not([hidden])');
+    return m.length ? m[m.length - 1] : null;
+  }
+  function visibles(menu) {
+    return [...menu.querySelectorAll(FOCUSABLES)].filter(el => { const r = el.getBoundingClientRect(); return r.width > 0 && r.height > 0 && getComputedStyle(el).visibility !== 'hidden'; });
+  }
+  function focaliser(el) { try { el.focus({ preventScroll: false, focusVisible: true }); } catch (e) { el.focus(); } el.scrollIntoView && el.scrollIntoView({ block: 'nearest' }); }
+  function deplacerFocus(menu, dx, dy) {
+    const liste = visibles(menu);
+    if (!liste.length) return;
+    const actuel = document.activeElement;
+    if (!actuel || !menu.contains(actuel) || !liste.includes(actuel)) { focaliser(liste[0]); return; }
+    // un curseur : gauche et droite le règlent
+    if (actuel.type === 'range' && dx) {
+      const pas = +actuel.step || 1;
+      actuel.value = Math.max(+actuel.min, Math.min(+actuel.max, +actuel.value + dx * pas));
+      actuel.dispatchEvent(new Event('input', { bubbles: true })); actuel.dispatchEvent(new Event('change', { bubbles: true }));
+      return;
+    }
+    const a = actuel.getBoundingClientRect(), ax = a.left + a.width / 2, ay = a.top + a.height / 2;
+    let meilleur = null, score = Infinity;
+    for (const el of liste) {
+      if (el === actuel) continue;
+      const r = el.getBoundingClientRect(), x = r.left + r.width / 2, y = r.top + r.height / 2;
+      const vx = x - ax, vy = y - ay, avance = vx * dx + vy * dy;
+      if (avance <= 4) continue; // pas dans la bonne direction
+      const ecart = Math.abs(vx * dy) + Math.abs(vy * dx); // distance perpendiculaire
+      const sc = avance + ecart * 2.5;
+      if (sc < score) { score = sc; meilleur = el; }
+    }
+    if (meilleur) focaliser(meilleur);
+    else { // bout de liste : on fait le tour, dans l'ordre du document
+      const i = liste.indexOf(actuel), n = liste.length;
+      if (dy > 0 || dx > 0) { if (i === n - 1) focaliser(liste[0]); }
+      else if (i === 0) focaliser(liste[n - 1]);
+    }
+  }
+  function retourMenu(menu) {
+    const id = RETOURS[menu.id], b = id && document.getElementById(id);
+    if (b && !b.hidden && !b.disabled) b.click();
+    else document.activeElement && document.activeElement.dispatchEvent(new KeyboardEvent('keydown', { code: 'Escape', key: 'Escape', bubbles: true }));
+  }
+  function naviguerMenu(menu, pad, dt) {
+    let ax = pad.axes[0] || 0, ay = pad.axes[1] || 0;
+    const bt = i => !!(pad.buttons[i] && pad.buttons[i].pressed);
+    if (bt(14)) ax = -1; if (bt(15)) ax = 1; if (bt(12)) ay = -1; if (bt(13)) ay = 1;
+    let dir = null;
+    if (Math.abs(ax) > 0.5 && Math.abs(ax) >= Math.abs(ay)) dir = ax < 0 ? 'g' : 'd';
+    else if (Math.abs(ay) > 0.5) dir = ay < 0 ? 'h' : 'b';
+    if (dir !== menuNav.dir) { menuNav.dir = dir; menuNav.t = 0.38; if (dir) bouger(); }
+    else if (dir) { menuNav.t -= dt; if (menuNav.t <= 0) { menuNav.t = 0.12; bouger(); } }
+    function bouger() { deplacerFocus(menu, dir === 'g' ? -1 : dir === 'd' ? 1 : 0, dir === 'h' ? -1 : dir === 'b' ? 1 : 0); }
+    const front = i => { const k = pad.index + ':' + i, on = bt(i), f = on && !menuNav.avant[k]; menuNav.avant[k] = on; return f; };
+    if (front(0)) {
+      const el = document.activeElement;
+      if (el && menu.contains(el) && el !== document.body) el.click();
+      else { const l = visibles(menu); if (l.length) focaliser(l[0]); }
+    }
+    if (front(1)) retourMenu(menu);
+    if (front(9) && menu.id === 'pause') document.getElementById('b-reprendre').click();
+  }
+  // annonce « Manette connectée » ; le corps prend la classe « manette » dès qu'on s'en sert (et la perd au toucher)
+  let infoT = null;
+  function info(texte) {
+    const el = document.getElementById('info-manette'); if (!el) return;
+    el.textContent = texte; el.hidden = false;
+    clearTimeout(infoT); infoT = setTimeout(() => { el.hidden = true; }, 2600);
+  }
+  addEventListener('gamepadconnected', e => { info('Manette connectée : ' + (e.gamepad.id.split('(')[0].trim() || 'manette') + '. A valider, B retour.'); document.body.classList.add('manette'); });
+  addEventListener('gamepaddisconnected', () => { info('Manette déconnectée.'); document.body.classList.remove('manette'); });
+  addEventListener('pointerdown', e => { if (e.pointerType === 'touch') document.body.classList.remove('manette'); }, true);
+  E.menuOuvert = menuOuvert; E.deplacerFocus = deplacerFocus; // pour les essais
+  let tManette = performance.now();
+
   function lireManette() {
     manX = manY = 0;
     const pads = navigator.getGamepads ? navigator.getGamepads() : [];
+    const now = performance.now(), dt = Math.min(0.1, (now - tManette) / 1000); tManette = now;
+    const menu = menuOuvert();
     for (const pad of pads) {
       if (!pad) continue;
+      if (pad.buttons.some(b => b && b.pressed) && !document.body.classList.contains('manette')) document.body.classList.add('manette');
+      if (menu) {
+        naviguerMenu(menu, pad, dt);
+        // les boutons déjà tenus en arrivant en jeu ne doivent pas déclencher d'action : on les mémorise comme enfoncés
+        for (const k in MANETTE) { const cle = pad.index + ':' + k; if (etatManette[cle]) lacher(MANETTE[k], 'm' + cle); etatManette[cle] = !!(pad.buttons[k] && pad.buttons[k].pressed); }
+        continue;
+      }
+      // hors menu : on garde l'état des boutons de menu, pour qu'un Start qui ouvre la pause ne la referme pas aussitôt
+      for (const i of [0, 1, 9]) menuNav.avant[pad.index + ':' + i] = !!(pad.buttons[i] && pad.buttons[i].pressed);
       let ax = pad.axes[0] || 0, ay = pad.axes[1] || 0;
       if (pad.buttons[14] && pad.buttons[14].pressed) ax = -1;
       if (pad.buttons[15] && pad.buttons[15].pressed) ax = 1;

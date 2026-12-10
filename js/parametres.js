@@ -65,7 +65,7 @@
     }
     h += '</tbody></table>';
     h += '<div class="actions"><button type="button" class="bouton petit" data-reinit-touches>Touches par défaut</button></div>';
-    h += '<p class="param-aide">Tactile : pouce gauche pour bouger, boutons à droite. Manette : A saut, X frappe, B ou RB ruée, Y ou RT Art, LB fiole, Start pause.</p>';
+    h += '<p class="param-aide">Tactile : pouce gauche pour bouger, boutons à droite. Manette : A saut, B ou RB ruée (c’est l’attaque), X, Y ou RT Art (X frappe si « Frappe classique »), LB fiole, Start pause. Dans les menus : croix ou stick pour choisir, A valider, B retour.</p>';
     return h;
   }
 

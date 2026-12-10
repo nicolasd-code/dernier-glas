@@ -186,6 +186,18 @@ body.portrait #annonce { top: calc(var(--zone-jeu) * 0.25); }
 .tb.pret { border-color: var(--or-clair); box-shadow: 0 0 16px rgba(243, 212, 142, 0.65); color: var(--or-clair); }
 body.frappe-classique .tb.pret .lib-frappe::after { content: ' · maintiens'; }
 body.portrait .grappe { width: 250px; height: 220px; bottom: calc(24px + var(--sab)); }
+/* v3 : taille des boutons tactiles (réglage « Boutons tactiles ») ; le doigt couvre ~9 mm, on vise large */
+.grappe { transform: scale(var(--echelle-boutons, 1.25)); transform-origin: right bottom; }
+body.boutons-normale { --echelle-boutons: 1; }
+body.boutons-grande { --echelle-boutons: 1.25; }
+body.boutons-enorme { --echelle-boutons: 1.5; }
+body.portrait.boutons-enorme { --echelle-boutons: 1.35; }
+body.boutons-grande .t-ruee span, body.boutons-enorme .t-ruee span { font-size: 0.55rem; }
+/* v3 : manette. Le focus se voit nettement ; les commandes tactiles s'effacent quand on joue à la manette */
+body.manette .ecran-menu :focus { outline: 3px solid var(--or-clair); outline-offset: 3px; box-shadow: 0 0 18px rgba(243, 212, 142, 0.45); }
+body.manette #controles .grappe, body.manette #controles .stick-aide { display: none; }
+#info-manette { position: fixed; z-index: 40; left: 50%; top: calc(10px + var(--sat)); transform: translateX(-50%); margin: 0; padding: 7px 14px; font: 700 0.85rem/1.2 var(--f-texte); color: var(--texte); background: rgba(23, 18, 29, 0.9); border: 1px solid var(--or); border-radius: 3px; pointer-events: none; transition: opacity 0.3s; }
+#info-manette[hidden] { display: block; opacity: 0; }
 body.portrait .stick-aide { bottom: calc(40px + var(--sab)); }
 
 @media (prefers-reduced-motion: reduce) {

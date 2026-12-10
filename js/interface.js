@@ -12,6 +12,10 @@
   function enJeu(oui) { $('controles').hidden = !oui; $('hud').hidden = !oui; }
 
   G.Sprites.charger();
+  // v3 : taille des boutons tactiles
+  function tailleBoutons() { const t = G.Reglages.lire('tailleBoutons'); ['normale', 'grande', 'enorme'].forEach(n => document.body.classList.toggle('boutons-' + n, n === t)); }
+  tailleBoutons();
+  G.Reglages.ecouter(cle => { if (cle === 'tailleBoutons') tailleBoutons(); });
   G.Entree.brancher($('controles'));
 
   function premierToucher() {
