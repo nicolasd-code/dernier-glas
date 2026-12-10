@@ -20,7 +20,7 @@ for (const f of ['base.js', 'niveaux.js']) {
   vm.runInContext(src, ctx);
 }
 const N = ctx.window.G.Niveaux;
-const LEGENDE = new Set('.#=^v~RKEFGPL|BSDaANVJXc$'.split(''));
+const LEGENDE = new Set('.#=^v~REFGPL|BSDaANVJX'.split(''));
 const problemes = [];
 const pb = (id, m) => problemes.push(`${id} : ${m}`);
 
@@ -33,25 +33,21 @@ function verifierMorceau(c, ordinaire) {
   for (let y = h - 3; y < h; y++) for (const x of [0, w - 1]) if (r[y][x] !== '#') pb(c.id, `sol absent au bord (x=${x}, y=${y})`);
   for (let y = h - 8; y < h - 3; y++) for (const x of [0, w - 1]) if (r[y][x] !== '.') pb(c.id, `bord obstrué (x=${x}, y=${y}) : « ${r[y][x]} »`);
 }
-for (const c of [].concat(N.GENERIQUES, N.PIEGES, N.ENIGMES, N.RECITS)) verifierMorceau(c, true);
+for (const c of [].concat(N.GENERIQUES, N.PIEGES, N.RECITS)) verifierMorceau(c, true);
 for (const c of N.HAUTS) verifierMorceau(c, true);
 for (const k in N.SPECIAUX) verifierMorceau(Object.assign({ id: k }, N.SPECIAUX[k]), ['depart', 'cloche', 'fin', 'sanctuaire'].includes(k));
 for (const c of N.MONTEES) verifierMorceau(c, false);
-// les énigmes ont trois clochettes, une herse et un reliquaire
-for (const c of N.ENIGMES) {
-  const t = c.rows.join('');
-  if ((t.match(/c/g) || []).length !== 3) pb(c.id, 'une énigme doit avoir 3 clochettes');
-  if (!t.includes('K') || !t.includes('$')) pb(c.id, 'herse (K) ou reliquaire ($) manquant');
-}
 // plans
 for (let z = 1; z <= N.NB_CERCLES; z++) for (const graine of [1, 42, 9001]) {
   const p = N.plan(z, graine);
-  if (p.rangees.length !== 3) pb('plan ' + z, 'trois rangées attendues');
+  if (p.rangees.length < 3 || p.rangees.length > 5) pb('plan ' + z, '3 à 5 rangées attendues');
+  const der = p.rangees[p.rangees.length - 1].morceaux;
+  if (z !== N.NB_CERCLES && der[der.length - 1].id !== 'fin') pb('plan ' + z, 'la dernière rangée doit finir par la porte');
   p.rangees.forEach((rg, k) => rg.morceaux.forEach(m => verifierMorceau(Object.assign({}, m, { id: `plan ${z}/${graine} rangée ${k} ${m.id}` }), false)));
 }
-const pu = N.puits(8, 40, 'g', () => 0.3);
+const pu = N.puits(8, 40, 'g', 'g', () => 0.3);
 verifierMorceau({ id: 'puits', rows: pu }, false);
 if (pu[7][0] !== '.' || pu[39][0] !== '.' || pu[8][0] !== '#' || pu[40][0] !== '#') pb('puits', 'ouvertures mal placées');
 
 if (problemes.length) { console.error(problemes.join('\n')); process.exit(1); }
-console.log('Niveaux : tout est en ordre (' + (N.GENERIQUES.length + N.HAUTS.length + N.MONTEES.length + N.PIEGES.length + N.ENIGMES.length + N.RECITS.length) + ' morceaux, ' + N.NB_CERCLES + ' cercles).');
+console.log('Niveaux : tout est en ordre (' + (N.GENERIQUES.length + N.HAUTS.length + N.MONTEES.length + N.PIEGES.length + N.RECITS.length) + ' morceaux, ' + N.NB_CERCLES + ' cercles).');

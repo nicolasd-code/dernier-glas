@@ -315,6 +315,60 @@
     return P.fin();
   }
 
+  // ---------------------------------------------------------------- sols (v3)
+  // Playtest : « on marche toujours sur la même tuile grise ». Le dessus des blocs, là où l'œil se pose, a désormais
+  // une matière par cercle, et une variante sur quatre environ (fissure, tache de sang, ornement).
+  //  bourg : pavés ronds et mousse ; cathédrale : damier de marbre bordé d'or ; ossuaire : crânes et os pris dans la
+  //  terre ; fleuve : planches mouillées de sang ; dis : plaques de fer rivetées, joints rougeoyants ;
+  //  bois : mousse, herbe et racines ; gorge : chair, veines et dents. gx : colonne absolue (motifs continus).
+  function surface(P, X, Y, gx, st, K, rng) {
+    P.rect(X, Y, T, 1, '#0b0810');
+    const v = rng();
+    if (st === 'bourg') {
+      P.rect(X, Y + 1, T, 5, K.joint);
+      for (let k = 0; k < 4; k++) { const cx = X + k * 4 + ((gx & 1) ? 2 : 0) % 4; P.rect(cx, Y + 1, 3, 2, k % 2 ? K.cap : K.clair); P.rect(cx, Y + 4, 3, 2, k % 2 ? K.clair : K.cap); P.px(cx, Y + 1, '#8a7e98'); }
+      if (v < 0.35) for (let x = 0; x < T; x++) if (rng() < 0.4) P.px(X + x, Y + (rng() < 0.5 ? 1 : 0), '#5a6a3a');
+      if (v > 0.85) { P.rect(X + 3, Y + 2, 6, 2, '#5a0d18'); P.px(X + 9, Y + 3, '#5a0d18'); }
+    } else if (st === 'cathedrale') {
+      const pair = (Math.floor(gx / 1) % 2) === 0;
+      P.rect(X, Y + 1, T, 1, '#c8a050');
+      P.rect(X, Y + 2, 8, 4, pair ? '#a49cb4' : '#2e2438'); P.rect(X + 8, Y + 2, 8, 4, pair ? '#2e2438' : '#a49cb4');
+      P.rect(X, Y + 6, T, 1, '#7a5a2a');
+      for (let x = 0; x < T; x++) if (rng() < 0.15) P.px(X + x, Y + 3 + Math.floor(rng() * 2), '#8a8298');
+      if (v > 0.8) for (let k = 0; k < 5; k++) P.px(X + 4 + k, Y + 2 + (k % 3), '#0b0810'); // marbre fêlé
+    } else if (st === 'ossuaire') {
+      P.rect(X, Y + 1, T, 5, '#4a4436');
+      for (let k = 0; k < 2; k++) {
+        const cx = X + 2 + k * 8 + Math.floor(rng() * 2);
+        if (rng() < 0.6) { P.rect(cx, Y + 1, 5, 3, '#c8bca0'); P.px(cx + 1, Y + 2, '#13120f'); P.px(cx + 3, Y + 2, '#13120f'); P.rect(cx + 1, Y + 4, 3, 1, '#a09478'); }
+        else { P.rect(cx, Y + 2, 6, 1, '#b5aa8c'); P.px(cx - 1, Y + 1, '#b5aa8c'); P.px(cx - 1, Y + 3, '#b5aa8c'); P.px(cx + 6, Y + 1, '#b5aa8c'); P.px(cx + 6, Y + 3, '#b5aa8c'); }
+      }
+      if (v > 0.8) P.rect(X + 6, Y + 1, 2, 1, '#2e4a30');
+    } else if (st === 'fleuve') {
+      P.rect(X, Y + 1, T, 4, '#5a4030'); P.rect(X, Y + 1, T, 1, '#8a3040');
+      for (let x = 0; x < T; x += 5) P.rect(X + x + (gx % 2), Y + 1, 1, 4, '#2e2018');
+      P.rect(X, Y + 5, T, 1, '#2e2018');
+      for (let x = 0; x < T; x++) if (rng() < 0.12) P.px(X + x, Y + 2, '#c04050');
+      if (v > 0.7) { const dx = X + 3 + Math.floor(rng() * 10); for (let k = 0; k < 4; k++) P.px(dx, Y + 6 + k, '#7a1a2a'); }
+    } else if (st === 'dis') {
+      P.rect(X, Y + 1, T, 5, '#5a5a62'); P.rect(X, Y + 1, T, 1, '#8a8a94'); P.rect(X, Y + 5, T, 1, '#34343c');
+      P.px(X + 2, Y + 3, '#b0b0ba'); P.px(X + 13, Y + 3, '#b0b0ba');
+      P.rect(X + T - 1, Y + 1, 1, 5, gx % 3 === 0 ? '#ff6a1a' : '#2a2a30');
+      if (v > 0.75) { P.rect(X + 5, Y + 2, 6, 2, '#2a2a30'); P.rect(X + 6, Y + 2, 4, 1, '#c2501a'); } // grille et braises
+    } else if (st === 'bois') {
+      P.rect(X, Y + 1, T, 3, '#3e4a28'); P.rect(X, Y + 4, T, 2, '#2c2a1a');
+      for (let x = 0; x < T; x++) { if (rng() < 0.45) P.px(X + x, Y, '#5a6a34'); if (rng() < 0.15) P.px(X + x, Y - 1, '#7a8a44'); }
+      if (v > 0.7) for (let k = 0; k < 6; k++) P.px(X + 4 + k, Y + 3 + Math.round(Math.sin(k) * 1), '#5a4430'); // racine
+    } else if (st === 'gorge') {
+      P.rect(X, Y + 1, T, 5, '#8a2a3a'); P.rect(X, Y + 1, T, 2, K.cap);
+      for (let x = 0; x < T; x++) if (Math.abs(Math.sin((gx * T + x) * 0.4)) < 0.2) P.px(X + x, Y + 3, '#5a0c16');
+      if (v > 0.6) for (let x = 2; x < T; x += 5) { P.px(X + x, Y, '#e8dcc0'); P.px(X + x, Y - 1, '#e8dcc0'); } // dents
+      if (v < 0.2) P.rect(X + 4, Y + 2, 5, 1, '#ff7a8a');
+    } else {
+      P.rect(X, Y + 1, T, 2, K.cap); P.rect(X, Y + 3, T, 1, K.clair);
+    }
+  }
+
   // ---------------------------------------------------------------- tuiles
   function peindreMorceau(niv, m) {
     const A = AMBIANCES[niv.zone], K = A.pierre, st = A.style;
@@ -362,14 +416,7 @@
         }
         // bords exposés
         const hautV = !plein(tx, ty - 1) && ty + y0 > 0, basV = !plein(tx, ty + 1) && ty + y0 < niv.h - 1, gV = !plein(tx - 1, ty), dV = !plein(tx + 1, ty);
-        if (hautV) {
-          P.rect(X, Y, T, 1, '#0b0810');
-          P.rect(X, Y + 1, T, 2, K.cap);
-          P.rect(X, Y + 3, T, 1, K.clair);
-          for (let x = 0; x < T; x++) if (rng() < 0.25) P.px(X + x, Y + 4, K.clair);
-          if (z === 1 && rng() < 0.2) for (let x = 0; x < T; x++) if (rng() < 0.5) P.px(X + x, Y + 1, '#6a7a5a');
-          if (z === 4) for (let x = 0; x < T; x += 4) if (rng() < 0.5) { P.px(X + x + 1, Y, K.accent); P.px(X + x + 1, Y - 1, K.accent); }
-        }
+        if (hautV) surface(P, X, Y, tx + m.x0, st, K, rng);
         if (basV) { P.rect(X, Y + T - 1, T, 1, '#0b0810'); for (let x = 0; x < T; x++) if (rng() < 0.15) { const l = 1 + Math.floor(rng() * 4); for (let k = 0; k < l; k++) P.px(X + x, Y + T + k, k === l - 1 ? K.accent : K.joint); } }
         if (gV) { P.rect(X, Y, 1, T, '#0b0810'); P.rect(X + 1, Y + (hautV ? 3 : 0), 1, T - (hautV ? 3 : 0), K.clair); }
         if (dV) P.rect(X + T - 1, Y, 1, T, '#0b0810');

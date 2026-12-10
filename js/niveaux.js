@@ -1,25 +1,27 @@
 /*
  * Le Dernier Glas : les morceaux de niveaux, dessinés à la main, et le plan de chaque cercle.
  *
- * STRUCTURE D'UN CERCLE (v2) : une descente en zigzag, image des cercles de l'Enfer de Dante.
+ * STRUCTURE D'UN CERCLE (v3) : une descente, image des cercles de l'Enfer de Dante.
  *   rangée 0  →→→→→→→→→→→→→→ ┐        Chaque rangée se parcourt dans un sens, puis un puits
  *                            │ puits  fait descendre le joueur à la rangée suivante, qui
- *   ┌ ←←←←←←←←←←←←←←←← rangée 1        repart dans l'autre sens. Les rangées 1 et 2 commencent
- *   │ puits                           par un sanctuaire (zone calme : cloche, autel, sauvegarde).
- *   └ →→→→→→→→→→→→→→ rangée 2 → épreuve ou gardien → porte
+ *   ┌ ←←←←←←←←←←←←←←←← rangée 1        repart dans l'autre sens (zigzag) ou dans le même (cascade :
+ *   │ puits                           le puits traverse). 3 à 5 rangées ; des sanctuaires (zone
+ *   └ →→→→→→→→→→ ┐                    calme : cloche, autel, sauvegarde) en tête de rangée.
+ *                │ puits
+ *                └ →→→→→ (gardien) → porte
  * plan() décrit les rangées ; monde.js les place dans la grille et creuse les puits (puits() ci-dessous).
  *
  * MORCEAUX : 20 rangées (complétées à 26 par le haut) ; le sol est aux 3 dernières rangées et les bords (colonnes 0
  * et dernière) sont libres sur les 5 rangées au-dessus du sol : tout morceau se raccorde à tout autre, même en miroir.
  * Légende :
  *   # pierre   = plateforme (on passe dessous)   ^ pics   v pics au plafond   ~ sol qui s'effondre   R pics rétractables
- *   K herse d'énigme (solide tant que l'énigme n'est pas résolue)
  *   E ennemi au sol   F ennemi volant   G gargouille (contre un mur)   P fiole possible   L lumière   | pendule
  *   B cloche (point de repos)   S départ   D porte de sortie   a apparition d'arène
  *   A autel de communion (montée en niveau)   N stèle (récit)   V témoin (personnage qui parle)
- *   J jet de flammes (dans le sol)   X broyeur (sous le plafond)   c clochette d'énigme   $ reliquaire (récompense)
- * Accessibilité : un saut monte de 3 tuiles, le double saut de 6 ; un trou de 6 tuiles se franchit au double saut,
- * 10 avec la ruée.
+ *   J jet de flammes (dans le sol)   X broyeur (sous le plafond)
+ *   (v3 : les ex-voto, objets à ramasser, sont posés par monde.js sur les hauteurs : pas de lettre)
+ * Accessibilité (v3, mesuré) : un saut monte de 4,8 tuiles ; saut puis ruée vers le haut, 9 tuiles ; saut puis ruée
+ * de côté, 9 tuiles de long. outils/verifier-niveaux.js vérifie qu'on peut aller du départ à la porte.
  */
 (function (G) {
   'use strict';
@@ -369,26 +371,6 @@
       SOL, SOL] }
   ];
 
-  // Énigme des clochettes : trois clochettes à des hauteurs différentes ; la stèle dit dans quel ordre les frapper.
-  // Réussir lève la herse (K) qui garde le reliquaire ($). Se tromper fait taire les clochettes : on recommence.
-  // Le passage principal reste libre : l'énigme est une récompense, jamais un mur.
-  const ENIGMES = [
-    { id: 'carillon', zones: TOUS, enigme: true, rows: [
-      ...vide(5),
-      '................................',
-      '......c.........................',
-      '................................',
-      '................................',
-      '...............c................',
-      '................................',
-      '..........................c.....',
-      '....====.........====...........',
-      '................................',
-      '.....................#######....',
-      '.....................#.....#....',
-      '..L....N.............K..$..#.L..',
-      SOL, SOL, SOL] }
-  ];
 
   // Récit : stèles et témoins, posés dans des passages calmes pour qu'on ait le temps de lire.
   const RECITS = [
@@ -404,28 +386,30 @@
       SOL, SOL, SOL] }
   ];
 
-  // Puits : relie la sortie d'une rangée (en haut) à l'entrée de la suivante (en bas), du même côté.
+  // Puits : relie la sortie d'une rangée (en haut) à l'entrée de la suivante (en bas).
   //   hautSol : rangée locale du sol du couloir d'arrivée ; basSol : rangée locale du sol de sortie ;
-  //   cote : 'g' si les ouvertures sont à gauche, 'd' à droite. Des corniches alternées tous les 4 rangs
-  //   permettent de remonter au double saut (on n'est jamais coincé en bas).
+  //   entree, sortie : côté ('g' ou 'd') où s'ouvrent le couloir d'arrivée et celui de sortie. Même côté : la rangée
+  //   suivante repart en sens inverse (zigzag) ; côtés opposés : elle continue dans le même sens (cascade, v3).
+  //   Des corniches alternées tous les 4 ou 5 rangs permettent de remonter (on n'est jamais coincé en bas).
   const PUITS_L = 12;
-  function puits(hautSol, basSol, cote, rng) {
+  function puits(hautSol, basSol, entree, sortie, rng) {
     const W = PUITS_L, H = basSol + 3, g = [];
     for (let y = 0; y < H; y++) g.push(new Array(W).fill('#'));
     const creuser = (y0, y1, x0, x1) => { for (let y = y0; y <= y1; y++) for (let x = x0; x <= x1; x++) if (g[y]) g[y][x] = '.'; };
-    creuser(hautSol - 5, hautSol - 1, 0, W - 2);        // couloir d'arrivée
-    creuser(hautSol - 5, basSol - 1, 2, W - 2);          // le puits
-    creuser(basSol - 5, basSol - 1, 0, W - 2);           // couloir de sortie
+    const couloir = (sol, cote) => creuser(sol - 5, sol - 1, cote === 'g' ? 0 : 2, cote === 'g' ? W - 3 : W - 1);
+    couloir(hautSol, entree);                            // couloir d'arrivée
+    creuser(hautSol - 5, basSol - 1, 2, W - 3);          // le puits
+    couloir(basSol, sortie);                             // couloir de sortie
     let gauche = rng() < 0.5;
-    for (let y = hautSol + 3; y < basSol - 3; y += 4) {  // corniches
-      const x0 = gauche ? 2 : W - 6;
-      for (let x = x0; x < x0 + 4; x++) g[y][x] = '=';
+    const pas = rng() < 0.5 ? 4 : 5;
+    for (let y = hautSol + 3; y < basSol - 3; y += pas) { // corniches
+      const x0 = gauche ? 2 : W - 7;
+      for (let x = x0; x < x0 + 5; x++) g[y][x] = '=';
       gauche = !gauche;
     }
-    g[hautSol - 1][W - 4] = 'L'; g[basSol - 1][W - 3] = 'L';
+    g[hautSol - 1][entree === 'g' ? W - 4 : 3] = 'L'; g[basSol - 1][sortie === 'g' ? W - 4 : 3] = 'L';
     if (basSol - hautSol > 14) g[Math.floor((hautSol + basSol) / 2)][Math.floor(W / 2)] = 'F';
-    const rows = g.map(r => r.join(''));
-    return cote === 'g' ? rows : miroir(rows);
+    return g.map(r => r.join(''));
   }
 
   const SPECIAUX = {
@@ -466,27 +450,6 @@
       '................................',
       '...L..................D....L....',
       SOL, SOL, SOL] },
-    arene: { arene: true, rows: [
-      '..................................',
-      '..................................',
-      '..................................',
-      '..................................',
-      '..................................',
-      '..................................',
-      '.........a..............a.........',
-      '..................................',
-      '..................................',
-      '.............========.............',
-      '..................................',
-      '..................................',
-      '......=====............=====......',
-      '..................................',
-      '..................................',
-      '..................................',
-      '...L.....a......a.......a.....L...',
-      '##################################',
-      '##################################',
-      '##################################'] },
     sonneur: { arene: true, boss: 'sonneur', rows: [
       '##################################',
       '##################################',
@@ -537,15 +500,21 @@
    * Plan d'un cercle : { rangees: [{ dir, morceaux: [{ id, rows, arene, boss, calme, ... }] }] }
    * dir = 1 : la rangée se parcourt vers la droite ; -1 : vers la gauche. Les morceaux sont donnés dans l'ordre de
    * parcours et déjà orientés (miroir si besoin) : le bord d'entrée est celui par lequel on arrive.
-   * Les montées et descentes penchent vers le bas (on descend aux enfers) en restant dans des bornes.
+   *
+   * v3 (playtest : « toujours la même construction ») : le plan varie d'un cercle et d'une graine à l'autre.
+   *  - 3 à 5 rangées (plus il y en a, plus elles sont courtes : la longueur totale reste comparable) ;
+   *  - chaque rangée repart dans l'autre sens (zigzag) ou dans le même (cascade) : le puits traverse alors ;
+   *  - le nombre de montées et de descentes varie d'une rangée à l'autre ;
+   *  - plus d'épreuve à vagues ni d'énigme : un récit dans la première rangée, des pièges ensuite ; seuls les
+   *    cercles 2 et 7 finissent par un gardien, les autres par la porte.
    */
   function plan(zone, graine) {
     const rng = G.util.alea(graine);
     const pad = rows => rows.length >= HAUT ? rows : Array(HAUT - rows.length).fill('.'.repeat(rows[0].length)).concat(rows);
     const dans = c => c.zones.indexOf(zone) >= 0;
     const plats = GENERIQUES.concat(HAUTS).filter(dans);
-    const pieges = PIEGES.filter(dans), enigmes = ENIGMES.filter(dans), recits = RECITS.filter(dans);
-    let sacP = [], sacV = [], dernier = '';
+    const pieges = PIEGES.filter(dans), recits = RECITS.filter(dans);
+    let sacP = [], sacV = [], sacT = [], dernier = '';
     const plat = () => {
       let c;
       do { if (!sacP.length) sacP = G.util.melanger(rng, plats.slice()); c = sacP.pop(); } while (c.id === dernier && plats.length > 1);
@@ -553,6 +522,7 @@
       return { id: c.id, rows: pad(rng() < 0.5 ? miroir(c.rows) : c.rows.slice()) };
     };
     const special = (c, extra) => Object.assign({ id: c.id, rows: pad(rng() < 0.5 ? miroir(c.rows) : c.rows.slice()) }, extra);
+    const piege = () => { if (!sacT.length) sacT = G.util.melanger(rng, pieges.slice()); return sacT.length ? special(sacT.pop(), { piege: true }) : null; };
     // montée ou descente, orientée selon le sens de la rangée ; hauteur : dénivelé cumulé depuis l'entrée de la rangée
     const vertical = (dir, etat) => {
       if (!sacV.length) sacV = G.util.melanger(rng, MONTEES.slice());
@@ -566,24 +536,30 @@
       const enMiroir = dir > 0 ? !monte : monte;
       return { id: c.id + (monte ? '' : '-desc'), rows: enMiroir ? miroir(c.rows) : c.rows.slice() };
     };
-    const n = 4 + Math.min(2, Math.floor(zone / 3));  // morceaux ordinaires par rangée
+    // nombre de rangées et longueur de chacune (morceaux ordinaires) : le total suit la profondeur du cercle
+    const nbR = zone === 1 ? 3 : 3 + Math.floor(rng() * 3);
+    const total = (4 + Math.min(2, Math.floor(zone / 3))) * 3;
+    const longueurs = Array(nbR).fill(2);
+    for (let r = total - 2 * nbR; r > 0; r--) longueurs[Math.floor(rng() * nbR)]++;
     const rangees = [];
-    for (let k = 0; k < 3; k++) {
-      const dir = k % 2 === 0 ? 1 : -1, etat = { hauteur: 0 }, liste = [];
+    let dir = rng() < 0.5 ? 1 : -1;
+    for (let k = 0; k < nbR; k++) {
+      // zigzag (deux fois sur trois) ou cascade
+      if (k > 0 && rng() < 0.66) dir = -dir;
+      const etat = { hauteur: 0 }, liste = [], n = longueurs[k];
       if (k === 0) liste.push({ id: 'depart', rows: pad(SPECIAUX.depart.rows), calme: true }); // le seuil du cercle est une zone calme
-      else liste.push({ id: 'sanctuaire', rows: pad(SPECIAUX.sanctuaire.rows), calme: true });
-      // une pièce à mécanique par rangée : récit en haut, énigme au milieu, piège en bas (pièges dès le 1er cercle)
-      const meca = k === 0 ? (recits.length ? special(G.util.melanger(rng, recits.slice())[0], { recit: true }) : null)
-        : k === 1 ? (enigmes.length ? special(enigmes[0], { enigme: true }) : null)
-        : (pieges.length ? special(G.util.melanger(rng, pieges.slice())[0], { piege: true }) : null);
-      const posMeca = 1 + Math.floor(rng() * (n - 1));
+      else if (k % 2 === 1 || k === nbR - 1) liste.push({ id: 'sanctuaire', rows: pad(SPECIAUX.sanctuaire.rows), calme: true });
+      // une pièce à mécanique par rangée : un récit dans la première, des pièges ensuite
+      const meca = k === 0 ? (recits.length ? special(G.util.melanger(rng, recits.slice())[0], { recit: true }) : null) : piege();
+      const posMeca = 1 + Math.floor(rng() * Math.max(1, n - 1));
+      const pVert = 0.2 + rng() * 0.45; // certaines rangées sont plates, d'autres accidentées
       for (let i = 0; i < n; i++) {
         if (i === posMeca && meca) liste.push(meca);
-        liste.push(i % 2 === 1 || rng() < 0.25 ? vertical(dir, etat) : plat());
+        liste.push(rng() < pVert ? vertical(dir, etat) : plat());
       }
-      if (k === 2) {
-        const fin = zone === 2 ? SPECIAUX.sonneur : zone === NB_CERCLES ? SPECIAUX.agonisant : SPECIAUX.arene;
-        liste.push({ id: fin.boss || 'arene', rows: pad(fin.rows), arene: true, boss: fin.boss });
+      if (k === nbR - 1) {
+        const fin = zone === 2 ? SPECIAUX.sonneur : zone === NB_CERCLES ? SPECIAUX.agonisant : null;
+        if (fin) liste.push({ id: fin.boss, rows: pad(fin.rows), arene: true, boss: fin.boss });
         if (zone !== NB_CERCLES) liste.push({ id: 'fin', rows: pad(dir > 0 ? SPECIAUX.fin.rows : miroir(SPECIAUX.fin.rows)) });
       }
       rangees.push({ dir, morceaux: liste });
@@ -597,5 +573,5 @@
     return y + 1;
   }
 
-  G.Niveaux = { GENERIQUES, HAUTS, MONTEES, PIEGES, ENIGMES, RECITS, SPECIAUX, NB_CERCLES, PUITS_L, plan, puits, premierSol, miroir, HAUT, PAD };
+  G.Niveaux = { GENERIQUES, HAUTS, MONTEES, PIEGES, RECITS, SPECIAUX, NB_CERCLES, PUITS_L, plan, puits, premierSol, miroir, HAUT, PAD };
 })(window.G);

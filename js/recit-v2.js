@@ -54,14 +54,6 @@
     autel: 'Offre les échos du glas que tu as arrachés aux damnés. Le dieu rend toujours ce qu’on lui donne. Il le rend avec intérêt.'
   };
 
-  // Énigme des clochettes : l'ordre est tiré au sort, la stèle de la salle le dit ainsi.
-  R.enigme = {
-    hauteurs: ['la plus haute', 'celle du milieu', 'la plus basse'],
-    indice: ordre => 'Trois voix réveillent le reliquaire. D’abord ' + ordre[0] + ', puis ' + ordre[1] + ', enfin ' + ordre[2] + '. Une voix fausse, et tout se tait.',
-    juste: 'La herse se lève.',
-    faux: 'Les clochettes se taisent.'
-  };
-
   // Cinématiques : courtes, passables, chorégraphiées dans cinematique.js. Les répliques sont ici.
   R.cinematiques = {
     sonneur: [
@@ -89,5 +81,4 @@
     stats: { sauts: 3, ruees: 1 }
   };
 
-  R.reliquaire = { titre: 'RELIQUAIRE', vide: 'Le reliquaire est vide.', echos: n => '+' + n + ' échos de sang' };
 })(window.G);

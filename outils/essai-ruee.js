@@ -159,9 +159,12 @@ const { servir } = require('./serveur');
   verifier((await etat(page)).vie === 4, 'un coup ordinaire coûte un cœur');
   await page.evaluate(() => { const J = G.Jeu.J; J.invuln = 0; G.Joueur.blesser(J, 30, J.x + 20, G.Jeu); });
   verifier((await etat(page)).vie === 2, 'un gros coup coûte deux cœurs');
-  await page.evaluate(() => { const J = G.Jeu.J, s = window.__sol; G.Joueur.placer(J, s.x, s.y); J.face = 1; J.rueeCd = 0; J.invuln = 0; const e = G.Ennemis.creer('fievreux', s.x + 30, s.y, G.Jeu.zone, Math.random, false); e.vie = e.vieMax = 9999; e.etourdi = 99; G.Jeu.ennemis.push(e); });
+  await page.evaluate(() => { const J = G.Jeu.J, s = window.__sol; G.Joueur.placer(J, s.x, s.y); J.face = 1; J.rueeCd = 0; J.blesseT = 0; J.vx = J.vy = 0; G.Joueur.recharger(J); const e = G.Ennemis.creer('fievreux', s.x + 30, s.y, G.Jeu.zone, Math.random, false); e.vie = e.vieMax = 9999; e.etourdi = 99; G.Jeu.ennemis.push(e); });
+  await page.waitForTimeout(250); // fin de l'arrêt sur image et du recul de la blessure
+  await page.evaluate(() => { const J = G.Jeu.J, s = window.__sol; G.Joueur.placer(J, s.x, s.y); J.face = 1; J.blesseT = 0; J.vx = J.vy = 0; });
   await ruee(page, 'KeyD', 160);
-  verifier((await etat(page)).vie === 2.5, 'riposte : toucher juste après avoir été blessé rend un demi-cœur (' + (await etat(page)).vie + ')');
+  const rip = await page.evaluate(() => { const J = G.Jeu.J; return { vie: J.vie, riposte: J.riposte, riposteT: +J.riposteT.toFixed(2), touches: J.rueeTouches ? J.rueeTouches.size : 0, ruees: J.ruees, sol: J.sol }; });
+  verifier(rip.vie === 2.5, 'riposte : toucher juste après avoir été blessé rend un demi-cœur ' + JSON.stringify(rip));
   await page.evaluate(() => { G.Jeu.ennemis.length = 0; G.Jeu.J.vie = 3; G.Jeu.J.fioles = 1; });
   await page.keyboard.press('KeyF'); await page.waitForTimeout(700);
   verifier((await etat(page)).vie === 5, 'une fiole rend deux cœurs');

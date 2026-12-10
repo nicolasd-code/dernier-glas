@@ -149,32 +149,54 @@ et les sauts (on reste en l'air tant qu'on frappe juste).
 | **7. La Ruée** | *Nervosité* : un seul verbe, profond | hitbox élargie, chaîne Coupure/Revers/Estoc, ruée vers le bas qui rebondit (pogo), mode « ruée seule » par défaut, classes à verbes, signatures visuelles, chiffres unifiés | perdre la frappe déçoit : elle reste en option ; niveaux trop durs avec 1 seul saut : saut un peu plus haut, essai de fumée sur chaque classe |
 | **8. Les Cœurs** | lisibilité | 5 cœurs, quarts de cœur, dégâts 1 ou 2, fioles (+2), riposte (½ cœur), bain de sang (¼), Vigueur (+1 cœur tous les 3 points), sauvegarde v3 | régression de tous les calculs de vie : tout passe par `blesser` et `soigner`, essai automatisé |
 | **9. Le Monde** | *La descente* et le rythme | fin des vagues et des énigmes, ex-voto, plans de descente variés, sols par cercle | niveaux impraticables : validateur, carte, fumée sur 7 cercles × 4 classes |
-| **10. Les Mains** | accessibilité | gros boutons tactiles (réglage 3 tailles), manette dans les menus, aide manette | — |
+| **10. Construction des mondes** | *La descente* doit toujours se finir | un **agent explorateur** parcourt chaque niveau **sans ennemis**, avec des déplacements simplifiés, et signale les problèmes **case par case** (voir ci-dessous) ; mode `#construction` dans le jeu ; outil `outils/explorer.js` | l'agent est plus permissif ou plus strict que le vrai héros : ses portées viennent des mesures du jeu, et un contrôle (`--controle`) vérifie qu'il détecte bien une porte murée |
+| **11. Les Mains** | accessibilité | gros boutons tactiles (réglage 3 tailles), manette dans les menus, aide manette | — |
+
+### Lot 10 en détail : l'agent explorateur
+
+Le joueur restait coincé : un passage trop haut, un coffre impossible à ouvrir. On ne veut plus le découvrir en jouant.
+
+- **Quadrillage.** Chaque niveau est découpé en cases de 16 × 12 tuiles, nommées `V<rangée>-H<colonne>` (V pour vertical,
+  H pour horizontal), et ces noms sont écrits sur la carte du mode construction.
+- **Un héros simplifié.** L'agent ne simule pas la physique image par image (trop lent, trop fragile). Il se déplace par
+  « sauts de puce » sur une grille, avec des portées **mesurées dans le jeu** (un saut monte de 4,8 tuiles ; saut + ruée
+  vers le haut : 9 tuiles ; saut + ruée de côté : 8,9 tuiles) : marcher, se coller à une paroi et la monter, se laisser
+  tomber à travers une plateforme, tomber en dérivant, et des arcs de saut (8 haut/2 côté, 6/4, 4/6, 2/8) qui vérifient
+  que la roche ne bouche pas le chemin. Un niveau entier est analysé en 0,2 s.
+- **Ce qu'il vérifie.** Depuis le départ, tout ce qu'il atteint ; depuis la porte (ou l'arène du gardien), tout ce d'où
+  on peut la rejoindre. Problèmes signalés : **saut impossible** vers une case, **passage bouché par la roche**,
+  **cul-de-sac** (on peut y tomber sans pouvoir revenir), **ex-voto inaccessible**.
+- **Le rapport** : `problème case V3-H7 (vertical 3, horizontal 7) : saut impossible vers la case V2-H7 (6 tuiles de haut)`.
+- **Où le lancer.** `node outils/explorer.js [cercles] [--graines=1,42,777]` (35 niveaux en quelques secondes), ou dans le
+  navigateur avec `index.html#construction-<cercle>-<graine>` : pas d'ennemis, cases atteintes en vert, problèmes en
+  rouge, la touche Art téléporte au problème suivant.
+- **Il sert aussi au jeu** : les ex-voto ne sont posés que sur des endroits que l'agent a atteints, et le bouton de pause
+  « Je suis coincé » ramène à la dernière cloche si malgré tout on se bloque.
 
 ---
 
 ## 5. Lots suivants (proposés)
 
-### Lot 11 : sprites externes (optionnel, sans casser le style procédural)
+### Lot 12 : sprites externes (optionnel, sans casser le style procédural)
 
 - **But** : remplacer un sprite procédural par une planche libre de droits (voir [docs/ASSETS.md](docs/ASSETS.md)).
 - **Comment** : chargeur d'atlas (`js/atlas.js`) qui produit les mêmes objets que `G.Pixel.construire`
   (`{d, g, w, h, ax}`), avec **repli** automatique sur le sprite procédural si l'image manque.
 - **Risque** : mélange de styles. Parade : recoloration à l'import, une famille entière à la fois.
 
-### Lot 12 : gardiens des cercles 1, 3 à 6
+### Lot 13 : gardiens des cercles 1, 3 à 6
 
 - Aujourd'hui, seuls les cercles 2 et 7 ont un gardien. Un gardien par péché (l'Avare des Ossuaires, le Batelier du
   Fleuve, l'Hérésiarque de Dis, la Pendue du Bois), deux phases, une cinématique chacun.
 - Méthode : prototype en boîte grise, réglage des télégraphes, puis habillage. Avec la ruée comme seule attaque, chaque
   gardien doit offrir des **fenêtres de traversée** lisibles.
 
-### Lot 13 : équilibrage, difficulté, finitions
+### Lot 14 : équilibrage, difficulté, finitions
 
 - Télémétrie locale (morts par cercle, temps par rangée, rang moyen) dans les Chroniques.
 - Modes « Chasse facile » et « Nuit sans fin » via `jeu.difficulte`. Écran de fin enrichi. Traduction anglaise.
 
-### Lot 14 : performance et diffusion
+### Lot 15 : performance et diffusion
 
 - Mesure sur téléphone d'entrée de gamme ; application web installable (manifeste, service worker).
 
@@ -187,5 +209,6 @@ et les sauts (on reste en l'air tant qu'on frappe juste).
 | Le projet grossit sans test | moyenne | fort | définition de « fini », trois outils de test, captures |
 | Sauvegarde incompatible | faible | fort | `VERSION_SAUVE` + `migrer()` + essai automatisé |
 | Trop d'effets (lisibilité, nausée, épilepsie) | moyenne | fort | tout est réglable, valeurs par défaut sobres sur les flashs |
-| Style graphique hétérogène avec des sprites externes | forte | moyen | lot 7 avec repli procédural et recoloration |
+| Style graphique hétérogène avec des sprites externes | forte | moyen | lot 12 avec repli procédural et recoloration |
 | Équilibrage des 4 classes | forte | moyen | chiffres en tables, playtests par classe |
+| Niveau impraticable (on reste coincé) | moyenne | fort | agent explorateur (lot 10) sur 35 niveaux à chaque modification, bouton « Je suis coincé » |

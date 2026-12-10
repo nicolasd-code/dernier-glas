@@ -3,7 +3,8 @@
  * les puits entre les rangées, répond aux questions de collision et déplace les corps (axe par axe, à pas courts).
  *
  * Tuiles : 0 vide, 1 pierre, 2 plateforme, 3 pics, 4 pics au plafond, 5 sol qui s'effondre,
- *          6 pics rétractables (dangereux seulement quand ils sont sortis), 7 herse d'énigme (pierre tant que fermée).
+ *          6 pics rétractables (dangereux seulement quand ils sont sortis).
+ * Ex-voto (v3) : trois objets à ramasser par cercle, posés ici sur les hauteurs des morceaux (voir poserExvoto).
  * Placement (v2, zigzag) : la grille est pleine de roche par défaut ; chaque morceau y creuse sa forme. Au-dessus de
  * la première rangée, le ciel est ouvert. Chaque rangée est entièrement sous la précédente : deux rangées ne se
  * touchent jamais, seuls les puits les relient.
@@ -47,14 +48,16 @@
         // le sol d'entrée de cette rangée : assez bas pour que la rangée passe entièrement sous la précédente
         const solMin = Math.max(basPrecedent + ECART - d.haut, solEntree + CHUTE_MIN);
         const nouveauSol = solMin + Math.floor(rng() * 6);
-        // puits : côté opposé au sens de la nouvelle rangée, collé au bout de la précédente
-        const cote = rg.dir < 0 ? 'g' : 'd';
+        // puits : collé au bout de la rangée précédente, du côté où elle allait ; il s'ouvre en haut vers elle et en
+        // bas vers le sens de la nouvelle rangée (même côté : zigzag ; côtés opposés : cascade)
+        const avant = plan.rangees[k - 1].dir;
+        const entree = avant > 0 ? 'g' : 'd', sortie = rg.dir > 0 ? 'd' : 'g';
         const hautSol = 8, py = solEntree - hautSol;
-        const rows = N.puits(hautSol, nouveauSol - py, cote, rng);
-        const px = rg.dir < 0 ? xEntree : xEntree - N.PUITS_L;
+        const rows = N.puits(hautSol, nouveauSol - py, entree, sortie, rng);
+        const px = avant > 0 ? xEntree : xEntree - N.PUITS_L;
         blocs.push({ rows, x0: px, oy: py, rangee: k - 0.5, id: 'puits', puits: true, ciel: k === 1 });
         solEntree = nouveauSol;
-        xEntree = rg.dir < 0 ? px : px + N.PUITS_L;
+        xEntree = rg.dir > 0 ? px + N.PUITS_L : px;
       }
       for (const q of d.poses) blocs.push(Object.assign({}, q.p, { rows: q.p.rows, x0: xEntree + q.x0, oy: solEntree + q.oy, rangee: k, ciel: k === 0 }));
       basPrecedent = solEntree + d.bas;
@@ -65,16 +68,16 @@
     for (const b of blocs) { minX = Math.min(minX, b.x0); maxX = Math.max(maxX, b.x0 + b.rows[0].length); minY = Math.min(minY, b.oy); maxY = Math.max(maxY, b.oy + b.rows.length); }
     const w = maxX - minX, h = maxY - minY + MARGE + 2;
     const tuiles = new Uint8Array(w * h).fill(1);
-    const friables = new Map(), retractables = [], herses = [];
+    const friables = new Map(), retractables = [];
     const objets = [];
     const morceaux = blocs.map((b, i) => ({
       x0: b.x0 - minX, oy: b.oy - minY + MARGE, w: b.rows[0].length, h: b.rows.length, rows: b.rows,
       sg: N.premierSol(b.rows, 0), sd: N.premierSol(b.rows, b.rows[0].length - 1),
-      arene: !!b.arene, boss: b.boss || null, id: b.id, calme: !!b.calme, enigme: !!b.enigme, piege: !!b.piege, recit: !!b.recit,
+      arene: !!b.arene, boss: b.boss || null, id: b.id, calme: !!b.calme, piege: !!b.piege, recit: !!b.recit,
       puits: !!b.puits, ciel: !!b.ciel, rangee: b.rangee, graine: graine + i * 977, image: null
     }));
     const niv = {
-      zone, w, h, tuiles, morceaux, friables, retractables, herses, objets, graine, t: 0,
+      zone, w, h, tuiles, morceaux, friables, retractables, objets, graine, t: 0,
       pxW: w * T, pxH: h * T,
       tuile(tx, ty) {
         if (tx < 0 || tx >= w) return 1;
@@ -82,7 +85,6 @@
         const t = tuiles[ty * w + tx];
         if (t === 5) { const f = friables.get(ty * w + tx); return f && f.etat === 2 ? 0 : 1; }
         if (t === 6) return 0;                 // pics rétractables : on passe au travers (le danger est à part)
-        if (t === 7) return niv.herseOuverte ? 0 : 1;
         return t;
       },
       brut(tx, ty) { return tx < 0 || tx >= w ? 1 : ty < 0 ? 0 : ty >= h ? 1 : tuiles[ty * w + tx]; },
@@ -114,7 +116,6 @@
           case 'v': tuiles[i] = 4; break;
           case '~': tuiles[i] = 5; friables.set(i, { etat: 0, t: 0, x: gx, y }); break;
           case 'R': tuiles[i] = 6; retractables.push({ x: gx, y, i }); break;
-          case 'K': tuiles[i] = 7; herses.push({ x: gx, y, m }); break;
           case '|': objets.push({ type: '|', x: cx, y: y * T, m }); break;
           case 'G': objets.push({ type: 'G', x: cx, y: cy - T / 2, m, gx, gy: y }); break;
           case 'X': objets.push({ type: 'X', x: cx, y: y * T, m }); break;
@@ -125,8 +126,34 @@
     }
     // une gargouille regarde du côté ouvert
     for (const o of objets) if (o.type === 'G') o.face = niv.brut(o.gx - 1, o.gy) === 1 ? 1 : -1;
+    poserExvoto(niv, U.alea(graine ^ 0x2545f491));
     for (const m of morceaux) m.image = G.Decor.peindreMorceau(niv, m);
     return niv;
+  }
+
+  // Ex-voto : trois par cercle, dans trois morceaux ordinaires différents, à l'endroit atteignable le plus haut de
+  // chacun (au moins 4 tuiles au-dessus de son sol) : il faut grimper, viser une ruée ou un double saut pour l'avoir.
+  // Un endroit praticable : une case vide, une autre au-dessus, et un appui dessous (pierre ou plateforme).
+  function poserExvoto(niv, rng) {
+    const appui = t => t === 1 || t === 2 || t === 5;
+    // l'explorateur (explorateur.js) dit où le héros peut aller : on ne pose rien dans une poche murée
+    const atteints = G.Explorateur ? G.Explorateur.analyser(niv).atteints : null;
+    const candidats = [];
+    for (const m of niv.morceaux) {
+      if (m.calme || m.arene || m.puits || m.id === 'fin') continue;
+      const sol = m.oy + Math.min(m.sg, m.sd);
+      let best = null;
+      for (let y = m.oy + 2; y < sol - 3; y++) for (let x = m.x0 + 1; x < m.x0 + m.w - 1; x++) {
+        if (niv.brut(x, y) !== 0 || niv.brut(x, y - 1) !== 0 || !appui(niv.brut(x, y + 1))) continue;
+        if (atteints && !atteints.has(y * niv.w + x)) continue;
+        if (niv.objets.some(o => Math.abs(o.x - (x * T + 8)) < 24 && Math.abs(o.y - (y + 1) * T) < 24)) continue;
+        if (!best || y < best.y || (y === best.y && rng() < 0.3)) best = { x, y, m };
+      }
+      if (best) candidats.push(best);
+    }
+    U.melanger(rng, candidats);
+    candidats.sort((a, b) => (a.y - a.m.oy) - (b.y - b.m.oy)); // les plus perchés d'abord
+    candidats.slice(0, 3).forEach((c, i) => niv.objets.push({ type: 'O', x: c.x * T + 8, y: (c.y + 1) * T, m: c.m, gx: c.x, gy: c.y, i }));
   }
 
   // Pics rétractables : sortis ou rentrés selon le temps, en vague (chaque colonne décalée) ; prévenus 0,35 s avant.

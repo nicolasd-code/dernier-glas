@@ -19,11 +19,11 @@
     cloches: [], lampes: [], pendules: [], portes: [], arenes: [], boss: null, cam: { x: 0, y: 0, av: 0 },
     echos: 0, tues: 0, morts: 0, temps: 0, combo: 0, comboT: 0, comboMax: 0, vus: new Set(G.stock.lire('bestiaire', [])),
     point: null, enversUtilise: 0, ombreT: 0, t: 0, difficulte: 1, graine: 1, enCours: false, arene: null, horsJeu: 0,
-    echosTotal: 0, enigmesResolues: new Set(), calme: false, el: null
+    echosTotal: 0, exvoto: {}, calme: false, el: null
   });
 
   // Version du format de sauvegarde. À incrémenter à chaque changement de forme, avec une migration dans migrer().
-  const VERSION_SAUVE = 2;
+  const VERSION_SAUVE = 3;
 
   // ---------------------------------------------------------------- taille de l'écran
   function dimensionner() {
@@ -67,19 +67,21 @@
 
   // ---------------------------------------------------------------- partie
   jeu.nouvellePartie = function (classe) {
+    jeu.construction = null;
     jeu.classe = classe;
     jeu.J = G.Joueur.creer(classe);
     jeu.echos = 0; jeu.echosTotal = 0; jeu.tues = 0; jeu.morts = 0; jeu.temps = 0; jeu.comboMax = 0;
-    jeu.enigmesResolues = new Set();
+    jeu.exvoto = {};
     jeu.graine = (Math.random() * 1e9) | 0;
     chargerZone(1);
   };
 
   // ---------------------------------------------------------------- sauvegarde
   // La partie est enregistrée à chaque cloche sonnée, à chaque entrée dans une zone calme et à chaque cercle.
-  // Format v2 : { version, classe, zone, point:{x,y}|null, echos, echosTotal, tues, morts, temps, comboMax,
-  //               reliques:[id], graine, profil:{rang, points}, enigmes:[zone] }
+  // Format v3 : { version, classe, zone, point:{x,y}|null, echos, echosTotal, tues, morts, temps, comboMax,
+  //               reliques:[id], graine, profil:{rang, points}, exvoto:{ cercle: [index des ex-voto ramassés] } }
   // Une sauvegarde v1 (4 zones, sans profil) est migrée : son ancienne zone 4 (la Gorge) devient le cercle 7.
+  // v2 → v3 : les énigmes n'existent plus (champ « enigmes » oublié), les ex-voto commencent vides.
   function migrer(sauve) {
     if (!sauve || !sauve.classe) return null;
     const v = sauve.version || 1;
@@ -87,6 +89,7 @@
       sauve = Object.assign({}, sauve, { version: 2, point: null, echosTotal: sauve.echos || 0, profil: null, enigmes: [] });
       if (sauve.zone === 4) sauve.zone = G.Niveaux.NB_CERCLES;
     }
+    if ((sauve.version || 1) < 3) { sauve = Object.assign({}, sauve, { version: 3, exvoto: {} }); delete sauve.enigmes; }
     if (!G.Sprites.heros[sauve.classe]) return null; // classe retirée : sauvegarde inutilisable
     sauve.zone = U.clamp(sauve.zone | 0 || 1, 1, G.Niveaux.NB_CERCLES);
     return sauve;
@@ -94,6 +97,7 @@
   jeu.lireSauvegarde = () => migrer(G.stock.lire('partie', null));
 
   jeu.continuer = function (brute) {
+    jeu.construction = null;
     const sauve = migrer(brute);
     if (!sauve) return jeu.nouvellePartie('chasseur');
     jeu.classe = sauve.classe;
@@ -101,22 +105,53 @@
     jeu.echos = sauve.echos || 0; jeu.echosTotal = sauve.echosTotal || jeu.echos; jeu.tues = sauve.tues || 0; jeu.morts = sauve.morts || 0;
     jeu.temps = sauve.temps || 0; jeu.comboMax = sauve.comboMax || 0;
     jeu.graine = sauve.graine || 1;
-    jeu.enigmesResolues = new Set(sauve.enigmes || []);
+    jeu.exvoto = sauve.exvoto || {};
     for (const id of sauve.reliques || []) { const r = G.Recit.reliques.find(q => q.id === id); if (r) { r.mod(J); J.reliques.push(id); } }
     G.RPG.appliquerTout(J, sauve.profil);
     G.RPG.majApparence(J);
+    appliquerExvoto(J);
     J.vie = J.vieMax; J.fioles = J.fiolesMax;
     chargerZone(sauve.zone, sauve.point);
   };
   function sauver() {
     const J = jeu.J;
+    if (jeu.construction) return; // le mode construction ne touche pas à la vraie partie
     G.stock.ecrire('partie', {
       version: VERSION_SAUVE, classe: jeu.classe, zone: jeu.zone, point: jeu.point,
       echos: Math.floor(jeu.echos), echosTotal: Math.floor(jeu.echosTotal), tues: jeu.tues, morts: jeu.morts, temps: jeu.temps, comboMax: jeu.comboMax,
-      reliques: J.reliques, graine: jeu.graine, profil: J.profil, enigmes: Array.from(jeu.enigmesResolues)
+      reliques: J.reliques, graine: jeu.graine, profil: J.profil, exvoto: jeu.exvoto
     });
   }
   jeu.sauver = sauver;
+
+  // ---------------------------------------------------------------- ex-voto (v3) : 3 par cercle, 4 = un cœur de plus
+  const EXVOTO_PAR_COEUR = 4;
+  jeu.nbExvoto = () => Object.values(jeu.exvoto).reduce((n, l) => n + l.length, 0);
+  // Cœurs gagnés par les ex-voto, rejoués sur un héros neuf (J.coeursExvoto retient ce qui est déjà compté)
+  function appliquerExvoto(J) {
+    const dus = Math.floor(jeu.nbExvoto() / EXVOTO_PAR_COEUR), deja = J.coeursExvoto || 0;
+    if (dus > deja) { J.vieMax += dus - deja; J.vie += dus - deja; J.coeursExvoto = dus; return true; }
+    return false;
+  }
+  jeu.ramasserExvoto = function (i) {
+    const l = jeu.exvoto[jeu.zone] || (jeu.exvoto[jeu.zone] = []);
+    if (l.includes(i)) return;
+    l.push(i);
+    const coeur = appliquerExvoto(jeu.J);
+    const n = jeu.nbExvoto();
+    G.UI.annonce(coeur ? 'UN CŒUR DE PLUS' : 'EX-VOTO', coeur ? 'Quatre ex-voto : ton cœur bat plus fort.' : (n % EXVOTO_PAR_COEUR) + ' / ' + EXVOTO_PAR_COEUR + ' pour un cœur de plus', 'cloche', 2.6);
+    if (coeur) jeu.J.vie = jeu.J.vieMax;
+    sauver();
+  };
+
+  // « Je suis coincé » (menu pause) : retour au dernier point de reprise, sans pénalité
+  jeu.decoincer = function () {
+    const J = jeu.J;
+    G.Joueur.placer(J, jeu.point.x, jeu.point.y);
+    J.invuln = 1.2; J.ecrase = false; J.attaque = null;
+    jeu.cam.x = U.clamp(J.x - VW / 2, 0, jeu.niv.pxW - VW); jeu.cam.y = U.clamp(J.y - VH * 0.56, 0, jeu.niv.pxH - VH);
+    FX.ames(J.x + J.w / 2, J.y + J.h, 16, '#f3d48e');
+  };
 
   // reprise : point de retour sauvegardé ({x, y}) pour reprendre une partie là où on l'a laissée
   function chargerZone(zone, reprise) {
@@ -134,7 +169,7 @@
       else if (o.type === '|') jeu.pendules.push({ x: o.x, y: o.y, l: longueurPendule(niv, o) , ph: Math.random() * 6, v: 1.6 + Math.random() * 0.6 });
       else if (o.type === 'D') jeu.portes.push({ x: o.x, y: o.y });
     }
-    for (const m of niv.morceaux) if (m.arene) jeu.arenes.push({ m, x0: m.x0 * T, x1: (m.x0 + m.w) * T, sol: (m.oy + m.sg) * T, solRang: m.oy + m.sg, haut: (m.oy + (m.boss === 'sonneur' ? G.Niveaux.PAD + 3 : 0)) * T, etat: 'attente', vague: 0, boss: m.boss, points: niv.objets.filter(o => o.type === 'a' && o.m === m) });
+    for (const m of niv.morceaux) if (m.arene && m.boss) jeu.arenes.push({ m, x0: m.x0 * T, x1: (m.x0 + m.w) * T, sol: (m.oy + m.sg) * T, solRang: m.oy + m.sg, haut: (m.oy + (m.boss === 'sonneur' ? G.Niveaux.PAD + 3 : 0)) * T, etat: 'attente', vague: 0, boss: m.boss, points: niv.objets.filter(o => o.type === 'a' && o.m === m) });
     jeu.point = reprise && reprise.x < niv.pxW && reprise.y < niv.pxH ? { x: reprise.x, y: reprise.y } : { x: depart.x, y: depart.y };
     // une cloche déjà sonnée avant la reprise reste allumée
     for (const c of jeu.cloches) if (c.x === jeu.point.x && c.y === jeu.point.y) c.allumee = true;
@@ -162,6 +197,7 @@
   function peupler() {
     const niv = jeu.niv, rng = U.alea(jeu.graine + jeu.zone * 31 + jeu.morts * 13);
     jeu.ennemis = [];
+    if (jeu.construction) return; // mode construction : le monde seul, sans ennemis
     for (const o of niv.objets) {
       if (o.m.arene || o.m.calme) continue; // ni arène (vagues à part) ni sanctuaire (zone calme)
       if (o.type === 'E' || o.type === 'F') {
@@ -238,7 +274,7 @@
     FX.vider(); G.Bulles.viderTout();
     jeu.projectiles = []; jeu.retards = []; jeu.butins = [];
     // arènes et boss reprennent du début
-    for (const a of jeu.arenes) if (a.etat !== 'fini') { a.etat = 'attente'; a.vague = 0; fermer(a, false); }
+    for (const a of jeu.arenes) if (a.etat !== 'fini') { a.etat = 'attente'; fermer(a, false); }
     jeu.boss = null; jeu.arene = null;
     peupler();
     G.Joueur.placer(J, jeu.point.x, jeu.point.y);
@@ -267,20 +303,14 @@
     }
     for (const p of jeu.portes) {
       if (Math.abs(jx - p.x) < 14 && Math.abs(jy - p.y) < 30 && jeu.etat === 'jeu') {
-        const a = jeu.arenes[jeu.arenes.length - 1];
-        if (!a || a.etat === 'fini') finirZone();
+        // v3 : plus d'épreuve à vagues ; seul un gardien encore debout ferme la porte
+        if (!jeu.arenes.some(a => a.boss && a.etat !== 'fini')) finirZone();
       }
     }
     // arènes
     for (const a of jeu.arenes) {
       // l'arène se ferme quand on y est bien entré, quel que soit le côté d'arrivée (rangées en zigzag)
       if (a.etat === 'attente' && jx > a.x0 + T * 4 && jx < a.x1 - T * 4 && Math.abs(jy - a.sol) < T * 6) commencerArene(a);
-      if (a.etat === 'vagues') {
-        if (!(a.troupe || []).some(e => !e.mort)) {
-          a.pause = (a.pause || 0) + dt;
-          if (a.pause > 0.9) { a.pause = 0; if (a.vague >= 3) finirArene(a); else vague(a); }
-        }
-      }
     }
     // pendules
     for (const p of jeu.pendules) {
@@ -299,7 +329,7 @@
     a.fermee = oui;
   }
   function commencerArene(a) {
-    a.etat = a.boss ? 'boss' : 'vagues';
+    a.etat = 'boss'; // v3 : les arènes n'existent plus que pour les gardiens
     jeu.arene = a;
     fermer(a, true);
     G.Son.jouer('porte'); FX.secouer(6);
@@ -310,37 +340,7 @@
       jeu.vus.add(a.boss);
       const go = () => { G.Son.musique('boss'); G.UI.boss(jeu.boss); };
       if (!cine || !G.Cinematique.jouer(jeu, a.boss, { boss: jeu.boss }, go)) go();
-    } else {
-      const go = () => { G.UI.annonce('ÉPREUVE', 'Survis à trois vagues', 'arene'); a.vague = 0; vague(a); };
-      if (!cine || !G.Cinematique.jouer(jeu, 'gardien', { point: { x: (a.x0 + a.x1) / 2, y: a.sol - 70 } }, go)) go();
     }
-  }
-  function vague(a) {
-    a.vague++;
-    a.troupe = [];
-    const rng = U.alea((Math.random() * 1e9) | 0);
-    const n = 2 + a.vague + (jeu.zone > 2 ? 1 : 0);
-    for (let i = 0; i < n; i++) {
-      const pt = a.points[i % a.points.length];
-      const vol = pt.y < 12 * T;
-      const type = U.choixPondere(rng, G.Ennemis.POOLS[vol ? 'F' : 'E'][jeu.zone]);
-      const e = G.Ennemis.creer(type, pt.x + (rng() - 0.5) * 24, pt.y, jeu.zone, rng, a.vague === 3 && i === 0);
-      e.aggro = true; e.etat = vol ? 'patrouille' : 'chasse';
-      jeu.ennemis.push(e); a.troupe.push(e);
-      FX.ames(pt.x, pt.y - 10, 14, '#ff4d58'); FX.lumiere(pt.x, pt.y - 10, 40, 0.8, 0.4, '#ff4d58');
-    }
-    G.Son.cloche(130 + a.vague * 20, 0.15, 2);
-    FX.texte('VAGUE ' + a.vague, (a.x0 + a.x1) / 2, a.sol - 120, '#ff4d58', 1.2);
-  }
-  function finirArene(a) {
-    a.etat = 'fini'; jeu.arene = null; fermer(a, false);
-    G.Son.jouer('porte'); G.Son.cloche(196, 0.2, 3);
-    // bilan de style de l'épreuve : le meilleur rang atteint, et une prime d'échos qui en dépend
-    const r = G.Style.bilan(), i = G.Style.RANGS.indexOf(r), prime = i * 25 * jeu.zone;
-    if (prime) G.Combat.semerEchos(jeu, (a.x0 + a.x1) / 2, a.sol - 30, prime);
-    G.UI.annonce('ÉPREUVE SURMONTÉE', 'Style : ' + r.nom + (prime ? '  (+' + prime + ' échos)' : ''), 'cloche');
-    G.Combat.poserFiole(jeu, (a.x0 + a.x1) / 2, a.sol - 40);
-    G.Son.musique(jeu.zone);
   }
   jeu.bossVaincu = function (b) {
     const a = jeu.arene;
@@ -378,6 +378,7 @@
     if (jeu.etat === 'jeu') jeu.temps += dt;
     for (const r of jeu.retards) { r.t -= dt; if (r.t <= 0 && !r.fait) { r.fait = true; r.f(); } }
     jeu.retards = jeu.retards.filter(r => !r.fait);
+    if (jeu.construction) majConstruction();
     G.Joueur.maj(J, dt, jeu);
     G.Combat.majAttaque(J, dt, jeu);
     // seuls les ennemis proches de l'écran vivent (les rangées se superposent : on borne aussi en hauteur)
@@ -565,6 +566,7 @@
     FX.dessinerTaches(g, VW + 2, VH + 2);
     if (FX.impactT > 0) impactFrame(g, cx, cy);
     const z = G.Cinematique.zoom();
+    if (jeu.construction) dessinerConstruction(g, cx, cy);
     if (jeu.etat !== 'cine') hud(g);
     // agrandissement : la fraction de caméra glisse l'image d'une fraction de pixel. En cinématique, on zoome en
     // n'agrandissant qu'une partie de l'image (aucun coût de rendu en plus, les pixels grossissent, c'est voulu).
@@ -633,6 +635,54 @@
     else y = J.y + J.h + 1;
     if (J.ecrase) { y = J.y + J.h + 4; }
     g.drawImage(J.face < 0 ? arc.g : arc.d, Math.round(x - cx - arc.R), Math.round(y - cy - arc.R));
+  }
+
+  // ---------------------------------------------------------------- mode construction (lot « Construction des mondes »)
+  // #construction-<cercle>-<graine> : pas d'ennemis, héros invulnérable, le quadrillage de l'explorateur par-dessus
+  // (cases V<ligne>-H<colonne>), les cases à problème en rouge, les endroits atteignables pointés en vert.
+  // Touche Art : se téléporter au problème suivant. Même graine que outils/explorer.js.
+  jeu.modeConstruction = function (zone, graine) {
+    jeu.construction = { i: -1 };
+    jeu.classe = 'chasseur'; jeu.J = G.Joueur.creer('chasseur');
+    jeu.echos = 0; jeu.echosTotal = 0; jeu.tues = 0; jeu.morts = 0; jeu.temps = 0; jeu.comboMax = 0; jeu.exvoto = {};
+    jeu.graine = graine;
+    chargerZone(zone);
+    jeu.construction.r = G.Explorateur.analyser(jeu.niv);
+    console.log('Construction, cercle ' + zone + ', graine ' + graine + ' : ' + (jeu.construction.r.problemes.map(p => 'problème case ' + p.case + ' : ' + p.texte).join(' ; ') || 'aucun problème'));
+  };
+  function majConstruction() {
+    const C = jeu.construction, J = jeu.J;
+    J.invuln = Math.max(J.invuln, 0.5); J.ferveur = 0;
+    if (G.Entree.prendre('art', 0.2) && C.r.problemes.length) {
+      C.i = (C.i + 1) % C.r.problemes.length;
+      const p = C.r.problemes[C.i];
+      G.Joueur.placer(J, p.x * T + 8, (p.y + 1) * T);
+      G.UI.annonce('CASE ' + p.case, p.texte, 'cloche', 4);
+    }
+  }
+  function dessinerConstruction(g, cx, cy) {
+    const C = jeu.construction, r = C.r, E = G.Explorateur, cw = E.CASE_W * T, ch = E.CASE_H * T, niv = jeu.niv;
+    if (!r) return;
+    // endroits atteignables (vert) et culs-de-sac (orange), dans le champ seulement
+    const x0 = Math.max(0, Math.floor(cx / T)), x1 = Math.min(niv.w - 1, Math.ceil((cx + VW) / T)), y0 = Math.max(0, Math.floor(cy / T)), y1 = Math.min(niv.h - 1, Math.ceil((cy + VH) / T));
+    for (let ty = y0; ty <= y1; ty++) for (let tx = x0; tx <= x1; tx++) {
+      const k = ty * niv.w + tx;
+      if (!r.atteints.has(k)) continue;
+      g.fillStyle = r.sortants.has(k) ? 'rgba(90,255,140,0.55)' : 'rgba(255,160,40,0.8)';
+      g.fillRect(Math.round(tx * T + 7 - cx), Math.round(ty * T + 12 - cy), 2, 2);
+    }
+    for (const p of r.problemes) {
+      const bx = Math.floor(p.x / E.CASE_W) * cw - cx, by = Math.floor(p.y / E.CASE_H) * ch - cy;
+      g.fillStyle = 'rgba(255,40,60,0.18)'; g.fillRect(Math.round(bx), Math.round(by), cw, ch);
+      g.fillStyle = '#ff4d58'; g.fillRect(Math.round(p.x * T + 4 - cx), Math.round(p.y * T + 2 - cy), 8, 8);
+    }
+    g.fillStyle = 'rgba(255,255,255,0.25)';
+    for (let x = Math.floor(cx / cw) * cw; x < cx + VW; x += cw) g.fillRect(Math.round(x - cx), 0, 1, VH + 2);
+    for (let y = Math.floor(cy / ch) * ch; y < cy + VH; y += ch) g.fillRect(0, Math.round(y - cy), VW + 2, 1);
+    for (let x = Math.floor(cx / cw) * cw; x < cx + VW; x += cw) for (let y = Math.floor(cy / ch) * ch; y < cy + VH; y += ch)
+      G.Pixel.texte(g, E.nomCase(x / T, y / T), Math.round(x - cx + 2), Math.round(y - cy + 2), 'rgba(255,255,255,0.6)', 'g');
+    const J = jeu.J, ici = E.nomCase(Math.floor((J.x + J.w / 2) / T), Math.floor((J.y + J.h - 1) / T));
+    G.Pixel.texte(g, 'CONSTRUCTION  ' + ici + '  PROBLÈMES : ' + r.problemes.length + '  ART : SUIVANT', 6 + marges.g, VH - 12, r.problemes.length ? '#ff8a5a' : '#8dffc8', 'g');
   }
 
   // ---------------------------------------------------------------- interface en jeu (pixel art)

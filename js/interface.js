@@ -181,7 +181,7 @@
         if (jeu.etat !== 'jeu') return;
         jeu.etat = 'pause'; G.Entree.relacherTout(); G.Son.suspendre(true);
         const Z = R.zones[jeu.zone];
-        $('pause-info').textContent = Z.num + ' : ' + Z.nom + '. ' + G.RPG.titre(jeu.J) + '. ' + G.util.format(jeu.echos) + ' échos, ' + jeu.tues + ' mises à mort, ' + jeu.morts + ' morts.';
+        $('pause-info').textContent = Z.num + ' : ' + Z.nom + '. ' + G.RPG.titre(jeu.J) + '. ' + G.util.format(jeu.echos) + ' échos, ' + jeu.tues + ' mises à mort, ' + jeu.morts + ' morts. Ex-voto : ' + jeu.nbExvoto() + ' (' + ((jeu.exvoto[jeu.zone] || []).length) + '/3 dans ce cercle).';
         $('pause-reliques').innerHTML = jeu.J.reliques.map(id => '<span>' + R.reliques.find(r => r.id === id).nom + '</span>').join('');
         majReglages();
         montrer('pause');
@@ -278,6 +278,7 @@
   $('controles').addEventListener('pointerdown', () => { if (jeu.etat === 'cine') G.Cinematique.passer(); });
   $('ecran').addEventListener('pointerdown', () => { if (jeu.etat === 'cine') G.Cinematique.passer(); });
   $('b-reprendre').onclick = () => G.UI.pause(false);
+  $('b-coince').onclick = () => { G.UI.pause(false); jeu.decoincer(); };
   $('b-pause-chroniques').onclick = () => ouvrirChroniques('pause');
   $('b-quitter').onclick = () => { G.Son.suspendre(false); ouvrirTitre(); };
   $('b-renaitre').onclick = () => { cacherTout(); jeu.renaitre(); };
@@ -312,5 +313,8 @@
   ouvrirTitre();
   // accès direct pour les essais : #essai-chasseur, #essai-saignee-3 ...
   const m = /^#essai-(chasseur|saignee|penitent|fossoyeuse)(?:-(\d))?$/.exec(location.hash);
+  // mode construction : #construction-3-12345 (cercle, graine), le monde sans ennemis avec le quadrillage de l'explorateur
+  const mc = /^#construction-(\d)(?:-(\d+))?$/.exec(location.hash);
+  if (mc) { G.stock.ecrire('prologueVu', true); lancer(() => jeu.modeConstruction(+mc[1], +(mc[2] || 1))); }
   if (m) { G.stock.ecrire('prologueVu', true); lancer(() => { jeu.nouvellePartie(m[1]); if (m[2] && +m[2] > 1) jeu.continuer({ version: 2, classe: m[1], zone: +m[2], graine: jeu.graine, reliques: [], echos: 2000 }); }); }
 })(window.G);
