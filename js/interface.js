@@ -165,7 +165,8 @@
       const fr = $('controles').querySelector('.t-frappe');
       // v3 : sans frappe classique, ce bouton est celui de l'Art
       const classique = G.Joueur.frappeClassique();
-      if (document.body.classList.contains('frappe-classique') !== classique) {
+      if (fr.dataset.mode !== String(classique)) {
+        fr.dataset.mode = String(classique);
         document.body.classList.toggle('frappe-classique', classique);
         fr.querySelector('.lib-frappe').textContent = classique ? 'Frappe' : 'Art';
         fr.setAttribute('aria-label', classique ? 'Frapper (maintenir quand la jauge est pleine : Art)' : 'Art (quand la jauge est pleine)');

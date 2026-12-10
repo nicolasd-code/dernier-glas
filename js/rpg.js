@@ -4,7 +4,7 @@
  * BOUCLE : tuer → échos de sang → à l'autel d'un sanctuaire, « communier » : un rang de plus, un point dans l'un des
  * quatre attributs. C'est un choix, pas une montée automatique : dégâts, vie, vitesse ou soin.
  *   Force     : +8 % de dégâts par point.                      Paliers : Exécution, Brise-garde, Fureur
- *   Vigueur   : +10 points de vie maximum par point.           Paliers : Seconde peau, Fiole de plus, Double Envers
+ *   Vigueur   : un cœur de plus tous les trois points (v3).     Paliers : Seconde peau, Fiole de plus, Double Envers
  *   Célérité  : +3 % de vitesse, ruée qui recharge 4 % plus vite. Paliers : Ruée aérienne, Saut de plus, Ruée fantôme
  *   Foi       : fioles +10 %, Ferveur +8 % par point.          Paliers : Fiole ardente, Art allégé, Art béni
  * Paliers à 3, 6 et 9 points : un talent qui change la manière de jouer, pas seulement un chiffre.
@@ -32,14 +32,14 @@
       point(J) { J.rpg.degats += 0.08; }
     },
     vigueur: {
-      nom: 'Vigueur', couleur: '#e2b85c', effet: '+10 points de vie',
+      nom: 'Vigueur', couleur: '#e2b85c', effet: '+1 cœur tous les 3 points',
       rampes: { C: ['#6a5040', '#46342a', '#281c16'], R: ['#c29a5e', '#86643a', '#4f3a1f'] },
       talents: [
-        { id: 'secondePeau', nom: 'Seconde peau', texte: 'Tu subis 12 % de dégâts en moins.' },
+        { id: 'secondePeau', nom: 'Seconde peau', texte: 'Un coup sur quatre ne t’entame pas.' },
         { id: 'fioleVigueur', nom: 'Fiole de plus', texte: 'Une fiole de sang de plus dans ta réserve.', appliquer: J => { J.fiolesMax++; J.fioles++; } },
         { id: 'doubleEnvers', nom: 'Double Envers', texte: 'Tu peux revenir deux fois de l’Envers entre deux cloches.' }
       ],
-      point(J) { J.vieMax += 10; J.vie += 10; }
+      point(J) { if (J.profil.points.vigueur % 3 === 0) { J.vieMax += 1; J.vie += 1; } }
     },
     celerite: {
       nom: 'Célérité', couleur: '#9fd8ff', effet: '+3 % de vitesse, ruée plus fréquente',
@@ -108,7 +108,8 @@
   // ---------------------------------------------------------------- multiplicateurs lus par le combat
   function multDegats(J) { return J.rpg.degats * (a(J, 'fureur') && J.vie < J.vieMax * 0.5 ? 1.25 : 1); }
   function multArt(J) { return a(J, 'artBeni') ? 1.5 : 1; }
-  function multRecus(J) { return a(J, 'secondePeau') ? 0.88 : 1; }
+  function multRecus(J) { return 1; } // v3 : les dégâts reçus sont des cœurs entiers ; voir esquive()
+  function esquive(J) { return a(J, 'secondePeau') ? 0.25 : 0; }
 
   // ---------------------------------------------------------------- évolution visible
   function dominant(J) {
@@ -136,5 +137,5 @@
   function images(J) { return J.apparence ? cache[J.classe + ':' + J.apparence] : G.Sprites.heros[J.classe]; }
   function couleur(J) { return J.apparence ? ATTRIBUTS[J.apparence].couleur : null; }
 
-  G.RPG = { ATTRIBUTS, ORDRE, PALIERS, MAX_POINTS, cout, profilVide, initialiser, appliquerTout, acheter, a, multDegats, multArt, multRecus, dominant, titre, majApparence, images, couleur };
+  G.RPG = { ATTRIBUTS, ORDRE, PALIERS, MAX_POINTS, cout, profilVide, initialiser, appliquerTout, acheter, a, multDegats, multArt, multRecus, esquive, dominant, titre, majApparence, images, couleur };
 })(window.G);

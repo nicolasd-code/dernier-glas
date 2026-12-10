@@ -8,7 +8,9 @@
  *    la frappe d'origine n'existe plus qu'en option (Paramètres, « Frappe classique ») ;
  *  - les classes ont les mêmes chiffres (vitesse, dégâts, vie) et se distinguent par leurs VERBES : sauts et ruées
  *    en l'air, suspension, météore et ricochet, piétinement (voir CLASSES) ;
- *  - riposte : la vie perdue reste un instant récupérable en frappant (comme dans Bloodborne) ;
+ *  - v3 : la vie se compte en CŒURS (5 au départ, par quarts pour les petits soins) ; un coup coûte 1 cœur, un gros
+ *    coup 2 (voir coeursPerdus) ;
+ *  - riposte : toucher un ennemi peu après avoir été blessé rend un demi-cœur (comme dans Bloodborne) ;
  *  - Ferveur : se remplit en frappant, se dépense en Art ; fioles de sang pour se soigner.
  */
 (function (G) {
@@ -44,6 +46,15 @@
   function recharger(J) { J.sauts = Math.max(J.sauts, sautsMax(J)); J.ruees = Math.max(J.ruees, rueesMax(J)); J.ricochets = J.D.ricochet || 0; }
   // Mode « ruée seule » (par défaut) : pas de frappe, le bouton Frappe lance l'Art.
   const frappeClassique = () => G.Reglages.lire('frappe');
+  // ---- cœurs (v3) : toutes les quantités de vie du héros sont en cœurs ; on arrondit au quart de cœur.
+  const COEURS = 5, FIOLE = 2, RIPOSTE = 0.5, GROS_COUP = 22;
+  const quart = v => Math.round(v * 4) / 4;
+  // Cœurs perdus pour des dégâts « bruts » (les valeurs historiques des ennemis, 12 à 44) : 1, ou 2 pour un gros coup.
+  // Les cercles profonds frappent plus fort (dégâts des ennemis × 1,08 par cercle) : leurs coups passent à 2 cœurs.
+  function coeursPerdus(J, deg, jeu, danger) {
+    const base = danger ? 1 : deg >= GROS_COUP ? 2 : 1;
+    return Math.max(0.25, quart(base * (J.envers ? 1.25 : 1) * (jeu.difficulte || 1)));
+  }
   const COUT_ART = 34;
   // L'Art coûte un quart de moins avec le talent « Art allégé » (Foi 6).
   const coutArt = J => (G.RPG.a(J, 'artAllege') ? Math.round(COUT_ART * 0.75) : COUT_ART);
@@ -55,7 +66,7 @@
     const D = CLASSES[classe];
     const J = {
       classe, D, x: 0, y: 0, w: 10, h: 20, vx: 0, vy: 0, face: 1, sol: false, murG: false, murD: false,
-      vie: D.vie, vieMax: D.vie, riposte: 0, riposteT: 0, ferveur: 0, fioles: 3, fiolesMax: 3,
+      vie: COEURS, vieMax: COEURS, riposte: 0, riposteT: 0, ferveur: 0, fioles: 3, fiolesMax: 3,
       coyote: 0, sauts: D.sauts, ruees: 1 + D.ruees, ricochets: D.ricochet || 0, suspenduT: 0, etape: 0, chaineT: 0, chaineTouche: false, rueeT: 0, rueeCd: 0, rueeDx: 0, rueeDy: 0, verrou: 0, descendre: 0,
       attaque: null, attaqueCd: 0, combo: 0, comboT: 0, artT: 0, boireT: 0, ecrase: false,
       invuln: 0, blesseT: 0, mort: false, animT: 0, atterrit: 0, traineT: 0, pasT: 0,
@@ -76,8 +87,8 @@
     J.animT += dt;
     for (const k of ['invuln', 'blesseT', 'attaqueCd', 'rueeCd', 'verrou', 'descendre', 'atterrit', 'artT', 'comboT', 'chaineT', 'suspenduT']) if (J[k] > 0) J[k] -= dt;
     if (J.comboT <= 0) J.combo = 0;
-    // riposte : retenue un instant, puis s'efface
-    if (J.riposteT > 0) J.riposteT -= dt; else if (J.riposte > 0) J.riposte = Math.max(0, J.riposte - dt * 22);
+    // riposte : le demi-cœur reste récupérable 1,5 s, puis s'efface
+    if (J.riposteT > 0) J.riposteT -= dt; else J.riposte = 0;
     if (J.coyote > 0) J.coyote -= dt;
     if (J.murCoyote > 0) J.murCoyote -= dt;
     J.sautT = (J.sautT || 0) + dt;
@@ -95,8 +106,7 @@
     if (J.boireT > 0) {
       J.boireT -= dt;
       if (J.boireT <= 0) {
-        const soin = J.vieMax * 0.4 * J.mods.soin * J.rpg.soin;
-        J.vie = Math.min(J.vieMax, J.vie + soin); J.riposte = 0;
+        soigner(J, FIOLE * J.mods.soin * J.rpg.soin); J.riposte = 0;
         if (G.RPG.a(J, 'fioleArdente')) J.ferveur = Math.min(100, J.ferveur + 33);
         FX.ames(J.x + J.w / 2, J.y + 4, 14, '#ff4d58');
         FX.lumiere(J.x + J.w / 2, J.y + 8, 60, 0.8, 0.4);
@@ -107,8 +117,8 @@
       J.fioles--; J.boireT = 0.42 / Math.max(1, J.mods.soin * 0.8); G.Son.jouer('boire');
     } else if (E.recent('fiole', 0.15) && (J.fioles <= 0 || J.vie >= J.vieMax)) { E.consommer('fiole'); }
 
-    // ---- fiole automatique : quand la vie tombe sous 30 %, le héros boit seul
-    if (J.boireT <= 0 && J.fioles > 0 && J.vie < J.vieMax * 0.3 && J.vie > 0 && J.rueeT <= 0) {
+    // ---- fiole automatique : au dernier cœur, le héros boit seul
+    if (J.boireT <= 0 && J.fioles > 0 && J.vie <= 1 && J.vie > 0 && J.rueeT <= 0) {
       J.fioles--; J.boireT = 0.22; G.Son.jouer('boire');
       FX.texte('FIOLE', J.x + J.w / 2, J.y - 8, '#ff4d58', 0.7);
     }
@@ -392,10 +402,14 @@
     if (danger && J.invuln > 0.5 && cause === 'pics') { // déjà en train de revenir
       J.x = J.sur.x; J.y = J.sur.y; J.vx = J.vy = 0; return;
     }
-    let d = deg * J.D.armure * G.RPG.multRecus(J) * (J.envers ? 1.25 : 1) * (jeu.difficulte || 1);
-    J.vie -= d;
-    J.riposte = Math.min(J.riposte + d, J.vieMax);
-    J.riposteT = 0.9;
+    // talent Seconde peau : un coup sur quatre ne t'entame pas (les pics et le vide si)
+    if (!danger && Math.random() < G.RPG.esquive(J)) {
+      J.invuln = 0.6; FX.texte('SECONDE PEAU', J.x + J.w / 2, J.y - 8, '#e2b85c', 0.7); FX.etincelles(J.x + J.w / 2, J.y + 8, 8, '#e2b85c'); G.Son.jouer('bouclier'); return;
+    }
+    const d = coeursPerdus(J, deg, jeu, danger);
+    J.vie = quart(J.vie - d);
+    J.riposte = Math.min(RIPOSTE * J.mods.riposte, d);
+    J.riposteT = 1.5;
     J.blesseT = 0.28; J.invuln = 1.0; J.boireT = 0; J.combo = 0;
     G.Style.blesse();
     if (!(J.D.superArmure && J.attaque) || danger) { J.attaque = null; J.ecrase = false; }
@@ -412,7 +426,7 @@
     if (J.vie <= 0) { J.vie = 0; jeu.chute(); }
   }
 
-  function soigner(J, v) { J.vie = Math.min(J.vieMax, J.vie + v); }
+  function soigner(J, v) { J.vie = Math.min(J.vieMax, quart(J.vie + v)); }
 
   // Frapper un ennemi rend une partie de la vie perdue (riposte) et nourrit la Ferveur
   function aTouche(J, deg) {
@@ -422,10 +436,9 @@
       G.Son.jouer('echo', 14);
     }
     recharger(J); J.rueeCd = Math.min(J.rueeCd, 0.05);
-    if (J.riposte > 0) {
-      const gain = Math.min(J.riposte, deg * 0.75 * J.mods.riposte);
-      J.vie = Math.min(J.vieMax, J.vie + gain); J.riposte -= gain;
-      if (gain > 0.5) G.Effets.ames(J.x + J.w / 2, J.y + 6, 2, '#ff8a5a');
+    if (J.riposte > 0 && J.riposteT > 0) {
+      soigner(J, J.riposte); J.riposte = 0;
+      G.Effets.ames(J.x + J.w / 2, J.y + 6, 6, '#ff8a5a'); G.Effets.texte('RIPOSTE', J.x + J.w / 2, J.y - 8, '#ff8a5a', 0.6);
     }
     J.ferveur = Math.min(100, J.ferveur + J.D.ferveur * J.mods.ferveur * J.rpg.ferveur);
     J.frappes++;
@@ -473,5 +486,5 @@
     }
   }
 
-  G.Joueur = { couleurRuee, K, CLASSES, COUT_ART, coutArt, puissance, creer, placer, maj, blesser, soigner, aTouche, rebondir, recharger, sautsMax, rueesMax, frappeClassique, image, dessiner, nouvelId: () => idAttaque++ };
+  G.Joueur = { COEURS, FIOLE, quart, coeursPerdus, couleurRuee, K, CLASSES, COUT_ART, coutArt, puissance, creer, placer, maj, blesser, soigner, aTouche, rebondir, recharger, sautsMax, rueesMax, frappeClassique, image, dessiner, nouvelId: () => idAttaque++ };
 })(window.G);

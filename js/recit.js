@@ -89,11 +89,11 @@
       { id: 'coeur', nom: 'Cœur du Pendu', texte: '+1 cœur, soigné.', mod: j => { j.vieMax += 1; j.vie += 1; } },
       { id: 'plume', nom: 'Plume charognarde', texte: 'Un saut de plus dans les airs.', mod: j => { j.mods.sauts += 1; } },
       { id: 'fiole', nom: 'Fiole fêlée', texte: '+1 fiole de sang, et la réserve est pleine.', mod: j => { j.fiolesMax += 1; j.fioles = j.fiolesMax; } },
-      { id: 'sangvif', nom: 'Sang vif', texte: 'Riposter rend deux fois plus de vie perdue.', mod: j => { j.mods.riposte *= 2; } },
+      { id: 'sangvif', nom: 'Sang vif', texte: 'La riposte rend un cœur entier au lieu d’un demi.', mod: j => { j.mods.riposte *= 2; } },
       { id: 'eperon', nom: 'Éperon d’os', texte: 'Les traversées en ruée font deux fois plus mal.', mod: j => { j.mods.rueeBlesse += 18; } },
       { id: 'lanterne', nom: 'Lanterne de Sainte-Vaële', texte: 'Lumière plus vaste. La Ferveur monte 40 % plus vite.', mod: j => { j.mods.lumiere += 30; j.mods.ferveur *= 1.4; } },
       { id: 'chapelet', nom: 'Chapelet brisé', texte: 'Les fioles soignent 50 % de plus, et plus vite.', mod: j => { j.mods.soin *= 1.5; } },
-      { id: 'dent', nom: 'Dent du dieu', texte: 'Chaque mise à mort rend 4 points de vie.', mod: j => { j.mods.vol += 4; } },
+      { id: 'dent', nom: 'Dent du dieu', texte: 'Chaque mise à mort rend un quart de cœur.', mod: j => { j.mods.vol += 0.25; } },
       { id: 'glas', nom: 'Cloche de poche', texte: 'Dans l’Envers, il ne faut plus que 5 âmes pour remonter.', mod: j => { j.mods.ames = 5; } },
       { id: 'furie', nom: 'Furie du bourreau', texte: 'Les combos rapportent le double d’échos, et la Ferveur ne retombe pas.', mod: j => { j.mods.combo *= 2; } },
       { id: 'aile', nom: 'Aile du corbeau', texte: 'Deux ruées en l’air au lieu d’une.', mod: j => { j.mods.ruees += 1; } }

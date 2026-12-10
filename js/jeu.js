@@ -139,7 +139,7 @@
     // une cloche déjà sonnée avant la reprise reste allumée
     for (const c of jeu.cloches) if (c.x === jeu.point.x && c.y === jeu.point.y) c.allumee = true;
     jeu.J.envers = false; jeu.enversUtilise = 0;
-    jeu.J.vie = Math.max(jeu.J.vie, jeu.J.vieMax * 0.5);
+    jeu.J.vie = Math.max(jeu.J.vie, Math.ceil(jeu.J.vieMax / 2));
     G.Bulles.viderTout();
     G.Style.reinitialiser();
     G.Elements.preparer(jeu);
@@ -201,7 +201,7 @@
     // une remontée de l'Envers entre deux cloches (deux avec le talent « Double Envers »)
     if (!J.envers && jeu.enversUtilise < (G.RPG.a(J, 'doubleEnvers') ? 2 : 1)) {
       J.envers = true; jeu.enversUtilise++; J.ames = 0;
-      J.vie = J.vieMax * 0.5; J.riposte = 0; J.invuln = 1.6;
+      J.vie = Math.ceil(J.vieMax / 2); J.riposte = 0; J.invuln = 1.6;
       FX.ralentir(0.25, 0.9); FX.flash('#9ff6ff', 0.6); FX.secouer(10);
       FX.ames(J.x + J.w / 2, J.y + J.h / 2, 40, '#9ff6ff');
       G.Son.jouer('envers'); G.Entree.vibre(120);
@@ -216,7 +216,7 @@
     const J = jeu.J;
     if (!J.envers) return;
     J.envers = false; J.ames = 0;
-    G.Joueur.soigner(J, J.vieMax * 0.3);
+    G.Joueur.soigner(J, 1);
     FX.flash('#ffffff', 0.4); G.Son.jouer('remonte');
     G.UI.annonce('TU REMONTES', '', 'remonte');
     for (const e of jeu.ennemis) if (e.type === 'ombre' && !e.mort) { e.mort = true; FX.ames(e.x + e.w / 2, e.y + e.h / 2, 8, '#9ff6ff'); }
@@ -410,7 +410,7 @@
     let n = 0;
     for (const e of jeu.ennemis) if (e.aggro && Math.abs(e.x - J.x) < 260 && Math.abs(e.y - J.y) < 160) n++;
     G.Son.intensite(jeu.boss && !jeu.boss.mort ? 1 : Math.min(0.9, (n ? 0.3 : 0.05) + n * 0.15 + (J.envers ? 0.3 : 0)));
-    if (J.vie < J.vieMax * 0.25 && !J.mort) { jeu.coeurT = (jeu.coeurT || 0) - dt; if (jeu.coeurT <= 0) { jeu.coeurT = 0.9; G.Son.jouer('battement'); } }
+    if (J.vie <= 1 && !J.mort) { jeu.coeurT = (jeu.coeurT || 0) - dt; if (jeu.coeurT <= 0) { jeu.coeurT = 0.9; G.Son.jouer('battement'); } }
   }
 
   function majCamera(dt) {
@@ -560,7 +560,7 @@
       g.globalCompositeOperation = 'multiply'; g.fillStyle = '#8ad0d6'; g.fillRect(0, 0, VW + 2, VH + 2);
       g.globalCompositeOperation = 'source-over';
     }
-    if (J.vie < J.vieMax * 0.25 && !J.mort) { g.globalAlpha = 0.18 + 0.12 * Math.sin(jeu.t * 7); g.fillStyle = '#5e0a1a'; g.fillRect(0, 0, VW + 2, VH + 2); g.globalAlpha = 1; }
+    if (J.vie <= 1 && !J.mort) { g.globalAlpha = 0.18 + 0.12 * Math.sin(jeu.t * 7); g.fillStyle = '#5e0a1a'; g.fillRect(0, 0, VW + 2, VH + 2); g.globalAlpha = 1; }
     if (FX.flashT > 0) { g.globalAlpha = Math.min(0.32, FX.flashT / FX.flashT0 * 0.32); g.fillStyle = FX.flashCoul; g.fillRect(0, 0, VW + 2, VH + 2); g.globalAlpha = 1; }
     FX.dessinerTaches(g, VW + 2, VH + 2);
     if (FX.impactT > 0) impactFrame(g, cx, cy);
@@ -636,18 +636,36 @@
   }
 
   // ---------------------------------------------------------------- interface en jeu (pixel art)
+  // Un cœur de 7 × 6 pixels, rempli par quarts dans l'ordre : bas gauche, haut gauche, haut droit, bas droit.
+  const COEUR = ['.##.##.', '#######', '#######', '.#####.', '..###..', '...#...'];
+  function dessinerCoeurs(g, J, x0, y0) {
+    const n = Math.ceil(J.vieMax), parLigne = 10;
+    const plein = J.envers ? ['#5fb8c0', '#c6efe9'] : ['#b5182d', '#ff5a5a'];
+    const dernier = J.vie <= 1 && Math.sin(jeu.t * 10) > 0;
+    for (let i = 0; i < n; i++) {
+      const cx = x0 + (i % parLigne) * 9, cy = y0 + Math.floor(i / parLigne) * 8;
+      const quarts = Math.round(U.clamp(J.vie - i, 0, 1) * 4);
+      const riposte = J.riposte > 0 && J.riposteT > 0 && i === Math.floor(J.vie + 0.001) && quarts < 4;
+      // contour
+      g.fillStyle = riposte && Math.sin(jeu.t * 16) > 0 ? '#ffb070' : '#0b0810';
+      for (let y = -1; y <= 6; y++) for (let x = -1; x <= 7; x++) {
+        const dedans = (xx, yy) => yy >= 0 && yy < 6 && xx >= 0 && xx < 7 && COEUR[yy][xx] === '#';
+        if (!dedans(x, y) && (dedans(x - 1, y) || dedans(x + 1, y) || dedans(x, y - 1) || dedans(x, y + 1))) g.fillRect(cx + x, cy + y, 1, 1);
+      }
+      for (let y = 0; y < 6; y++) for (let x = 0; x < 7; x++) {
+        if (COEUR[y][x] !== '#') continue;
+        const q = x <= 3 ? (y >= 3 ? 0 : 1) : (y < 3 ? 2 : 3);
+        g.fillStyle = q < quarts ? (y === 1 && x > 0 && x < 3 ? (dernier ? '#ffffff' : plein[1]) : plein[0]) : '#2a1018';
+        g.fillRect(cx + x, cy + y, 1, 1);
+      }
+    }
+    return Math.ceil(n / parLigne) * 8 - 2;
+  }
   function hud(g) {
     const J = jeu.J;
     const x0 = 6 + marges.g, y0 = 5 + marges.h;
-    // vie
-    const lw = Math.round(Math.min(J.vieMax, 200) * 0.62), h = 6;
-    g.fillStyle = '#0b0810'; g.fillRect(x0 - 1, y0 - 1, lw + 2, h + 2);
-    g.fillStyle = '#2a1018'; g.fillRect(x0, y0, lw, h);
-    const vw = Math.round(J.vie / J.vieMax * lw), rw = Math.round(Math.min(J.riposte, J.vieMax - J.vie) / J.vieMax * lw);
-    if (rw > 0) { g.fillStyle = J.riposteT > 0 ? '#ffb070' : '#d8743a'; g.fillRect(x0 + vw, y0, rw, h); }
-    g.fillStyle = J.envers ? '#5fb8c0' : '#b5182d'; g.fillRect(x0, y0, vw, h);
-    g.fillStyle = J.envers ? '#c6efe9' : '#ff5a5a'; g.fillRect(x0, y0, vw, 2);
-    g.fillStyle = '#e2b85c'; g.fillRect(x0 - 1, y0 - 1, 1, h + 2); g.fillRect(x0 + lw, y0 - 1, 1, h + 2);
+    // vie : des cœurs (v3), dix par ligne ; la riposte possible brille sur le cœur suivant
+    const h = dessinerCoeurs(g, J, x0, y0);
     // ferveur : trois perles
     for (let i = 0; i < 3; i++) {
       const px = x0 + i * 13, py = y0 + h + 4, rempli = U.clamp((J.ferveur - i * 33.4) / 33.4, 0, 1);

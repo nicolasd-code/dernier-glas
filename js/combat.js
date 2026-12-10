@@ -245,14 +245,14 @@
   }
 
   // Bain de sang (Ultrakill) : tuer au contact soigne. Le jeu pousse à rester dans la mêlée, pas à reculer.
-  // Portée 56 px ; soin 5 + 8 % de la vie de la victime, ×1,5 pour la Saignée. Pas dans l'Envers (on y vit d'âmes).
+  // Portée 56 px ; soin : un quart de cœur (un demi pour un ennemi d'élite). Pas dans l'Envers (on y vit d'âmes).
   const PORTEE_BAIN = 56;
   function bainDeSang(jeu, e, ex, ey) {
     const J = jeu.J;
     if (J.mort || J.envers) return;
     const d2 = U.dist2(ex, ey, J.x + J.w / 2, J.y + J.h / 2);
     if (d2 > PORTEE_BAIN * PORTEE_BAIN) return;
-    const soin = (5 + e.vieMax * 0.08);
+    const soin = e.elite ? 0.5 : 0.25;
     if (J.vie < J.vieMax) {
       G.Joueur.soigner(J, soin);
       // le sang « remonte » vers le héros
@@ -311,9 +311,9 @@
       FX.lumiere(cx, cy, 96, 1, 0.3, '#ff4d58');
       FX.sang(cx, cy, 0, 30, 1.6);
       let soin = 0;
-      for (const e of jeu.ennemis) if (!e.mort && U.dist2(cx, cy, e.x + e.w / 2, e.y + e.h / 2) < 74 * 74) { toucher(jeu, e, 34 * deg, Math.sign(e.x - J.x) || 1, { art: true, fort: true }); soin += 5; if (!e.mort) e.etourdi = 0.5; }
-      if (jeu.boss && !jeu.boss.mort) for (const r of G.Boss.boites(jeu.boss)) if (U.chevauche(cx - 74, cy - 74, 148, 148, r[0], r[1], r[2], r[3])) { G.Boss.toucher(jeu, jeu.boss, 34 * deg, 1); soin += 8; break; }
-      if (soin) { G.Joueur.soigner(J, Math.min(30, soin)); FX.ames(cx, cy, 16, '#ff4d58'); }
+      for (const e of jeu.ennemis) if (!e.mort && U.dist2(cx, cy, e.x + e.w / 2, e.y + e.h / 2) < 74 * 74) { toucher(jeu, e, 34 * deg, Math.sign(e.x - J.x) || 1, { art: true, fort: true }); soin += 0.25; if (!e.mort) e.etourdi = 0.5; }
+      if (jeu.boss && !jeu.boss.mort) for (const r of G.Boss.boites(jeu.boss)) if (U.chevauche(cx - 74, cy - 74, 148, 148, r[0], r[1], r[2], r[3])) { G.Boss.toucher(jeu, jeu.boss, 34 * deg, 1); soin += 0.5; break; }
+      if (soin) { G.Joueur.soigner(J, Math.min(1.5, soin)); FX.ames(cx, cy, 16, '#ff4d58'); }
     } else if (J.D.art === 'exhumation') {
       // Exhumation : la pelle frappe la terre, des ossements jaillissent des deux côtés en trois anneaux et clouent
       // au sol ce qu'ils touchent (étourdis 1,4 s). Le Pénitent frappe loin devant ; la Fossoyeuse tient la place.
@@ -477,7 +477,7 @@
         if (b.y > jeu.niv.pxH) b.mort = true;
         if (Math.abs(jx - b.x) < 12 && Math.abs(jy - b.y) < 18 && b.t > 0.3) {
           if (J.fioles < J.fiolesMax) { J.fioles++; b.mort = true; G.Son.jouer('fiole'); FX.texte('+1 FIOLE', b.x, b.y - 12, '#ff4d58', 1); }
-          else if (J.vie < J.vieMax) { b.mort = true; G.Joueur.soigner(J, 20); G.Son.jouer('fiole'); FX.texte('+20', b.x, b.y - 12, '#ff4d58', 1); }
+          else if (J.vie < J.vieMax) { b.mort = true; G.Joueur.soigner(J, 1); G.Son.jouer('fiole'); FX.texte('+1 CŒUR', b.x, b.y - 12, '#ff4d58', 1); }
         }
       }
     }

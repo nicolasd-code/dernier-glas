@@ -31,7 +31,7 @@ const { servir } = require('./serveur');
           if (niv.brut(tx + i, ty) !== 1) ok = false;
           for (let j = 1; j <= 7 && ok; j++) if (niv.brut(tx + i, ty - j) !== 0) ok = false;
         }
-        if (ok && !G.Elements.dansCalme(jeu, (tx + 6) * T, ty * T - 10)) { window.__sol = { x: (tx + 2) * T, y: ty * T }; return; }
+        if (ok && ![-2, 0, 6, 12, 14].some(i => G.Elements.dansCalme(jeu, (tx + i) * T, ty * T - 10))) { window.__sol = { x: (tx + 2) * T, y: ty * T }; return; }
       }
     });
     await page.evaluate(() => { G.Jeu.J.invuln = 0; G.Jeu.ennemis.length = 0; });
@@ -146,6 +146,26 @@ const { servir } = require('./serveur');
   await page.waitForTimeout(150);
   const f1 = await etat(page);
   verifier(f1.vy < -100 && f1.sauts === 2, JSON.stringify(f1) + ' retomber sur un ennemi : piétinement, rebond et sauts rendus');
+  await page.close();
+
+  // ---- Cœurs (lot 8) : 5 cœurs, un coup = 1 cœur, un gros coup = 2, riposte = ½ cœur, fiole = 2 cœurs
+  page = await ouvrir('chasseur');
+  console.log('Cœurs');
+  await preparer(page, {});
+  await page.waitForTimeout(50);
+  const c0 = await etat(page);
+  verifier(c0.vie === 5 && c0.vieMax === 5, 'le héros commence avec 5 cœurs (' + c0.vie + '/' + c0.vieMax + ')');
+  await page.evaluate(() => { const J = G.Jeu.J; J.invuln = 0; G.Joueur.blesser(J, 14, J.x + 20, G.Jeu); });
+  verifier((await etat(page)).vie === 4, 'un coup ordinaire coûte un cœur');
+  await page.evaluate(() => { const J = G.Jeu.J; J.invuln = 0; G.Joueur.blesser(J, 30, J.x + 20, G.Jeu); });
+  verifier((await etat(page)).vie === 2, 'un gros coup coûte deux cœurs');
+  await page.evaluate(() => { const J = G.Jeu.J, s = window.__sol; G.Joueur.placer(J, s.x, s.y); J.face = 1; J.rueeCd = 0; J.invuln = 0; const e = G.Ennemis.creer('fievreux', s.x + 30, s.y, G.Jeu.zone, Math.random, false); e.vie = e.vieMax = 9999; e.etourdi = 99; G.Jeu.ennemis.push(e); });
+  await ruee(page, 'KeyD', 160);
+  verifier((await etat(page)).vie === 2.5, 'riposte : toucher juste après avoir été blessé rend un demi-cœur (' + (await etat(page)).vie + ')');
+  await page.evaluate(() => { G.Jeu.ennemis.length = 0; G.Jeu.J.vie = 3; G.Jeu.J.fioles = 1; });
+  await page.keyboard.press('KeyF'); await page.waitForTimeout(700);
+  verifier((await etat(page)).vie === 5, 'une fiole rend deux cœurs');
+  verifier(await page.evaluate(() => { const J = G.Jeu.J; const v = J.vieMax; J.profil = G.RPG.profilVide(); J.rpg.talents = new Set(); for (let i = 0; i < 3; i++) { J.profil.points.vigueur++; J.profil.rang++; G.RPG.ATTRIBUTS.vigueur.point(J); } return J.vieMax === v + 1; }), 'trois points de Vigueur donnent un cœur de plus');
   await page.close();
 
   await navigateur.close();
