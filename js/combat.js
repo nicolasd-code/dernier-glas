@@ -226,13 +226,19 @@
     if (!silencieux) {
       FX.sang(ex, ey, dirX || 0, 36, 1.2);
       FX.sang(ex, ey, 0, 14, 0.8);
-      FX.lambeaux(ex, ey, dirX || 0, 5);
+      FX.lambeaux(ex, ey, dirX || 0, 7);
+      FX.geyser(ex, ey - 2, -(dirX || 0) * 0.5, e.elite ? 1.2 : 0.7, e.elite ? 110 : 65); // lot 15 : la plaie pulse
       FX.arreter(0.08); FX.secouer(5); G.Son.jouer('tue'); E.vibre(30);
       FX.lumiere(ex, ey, 36, 0.7, 0.2, '#ff4d58');
     }
     // style de la mise à mort : piège > ruée > en l'air > au sol
     G.Style.ajouter(jeu, e.piegeT > 0 ? 'piege' : J.rueeT > 0 ? 'tueRuee' : !J.sol ? 'tueAerien' : 'tue', ex, ey);
     bainDeSang(jeu, e, ex, ey);
+    // lot 15 : Frénésie (chaque mise à mort rapproche de +30 % de vitesse) ; le sang éclabousse le héros s'il est près
+    J.frenesie = Math.min(1, J.frenesie + 0.22); J.frenesieT = 1.8;
+    if (J.frenesie >= 1 && !J.frenesieAnnonce) { J.frenesieAnnonce = true; FX.texte('FRÉNÉSIE', J.x + J.w / 2, J.y - 12, '#ff4d58', 0.9); }
+    if (J.frenesie < 0.5) J.frenesieAnnonce = false;
+    if (U.dist2(ex, ey, J.x + J.w / 2, J.y + J.h / 2) < 70 * 70) J.sang = Math.min(1, J.sang + (e.elite ? 0.3 : 0.14));
     if (e.type === 'pelerin') { exploser(jeu, e); return; }
     if (J.envers) { J.ames++; FX.ames(ex, ey, 10, '#9ff6ff'); if (J.ames >= J.mods.ames) jeu.remonter(); }
     if (J.mods.vol) G.Joueur.soigner(J, J.mods.vol);

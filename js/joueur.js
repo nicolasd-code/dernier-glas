@@ -72,7 +72,7 @@
       vie: COEURS, vieMax: COEURS, riposte: 0, riposteT: 0, ferveur: 0, fioles: 3, fiolesMax: 3,
       coyote: 0, sauts: D.sauts, ruees: 1 + D.ruees, ricochets: D.ricochet || 0, suspenduT: 0, etape: 0, chaineT: 0, chaineTouche: false, rueeT: 0, rueeCd: 0, rueeDx: 0, rueeDy: 0, verrou: 0, descendre: 0,
       attaque: null, attaqueCd: 0, combo: 0, comboT: 0, artT: 0, boireT: 0, ecrase: false,
-      invuln: 0, blesseT: 0, mort: false, animT: 0, atterrit: 0, traineT: 0, pasT: 0,
+      invuln: 0, blesseT: 0, mort: false, animT: 0, atterrit: 0, traineT: 0, pasT: 0, sang: 0, frenesie: 0, frenesieT: 0, empreinteT: 0,
       sur: { x: 0, y: 0 }, surT: 0, solAvant: false, glisse: false,
       mods: { degats: 1, sauts: 0, riposte: 1, rueeBlesse: 0, lumiere: 0, ferveur: 1, soin: 1, vol: D.vol || 0, ames: 8, combo: 1, ruees: 0 },
       reliques: [], envers: false, ames: 0, frappes: 0
@@ -98,7 +98,16 @@
     // Aide au saut (réglable) : coyote = grâce après avoir quitté le bord ; tampon = saut demandé un peu trop tôt.
     const AIDE = G.Reglages.aideSaut();
 
-    const vit = J.D.vitesse * J.rpg.vitesse;
+    // lot 15 : Frénésie (tuer vite rend plus rapide, jusqu'à +30 %) et sang collé au héros, qui goutte et marque le sol
+    if (J.frenesieT > 0) J.frenesieT -= dt; else J.frenesie = Math.max(0, J.frenesie - dt * 0.6);
+    if (J.sang > 0) {
+      J.sang = Math.max(0, J.sang - dt * 0.012);
+      if (Math.random() < dt * 9 * J.sang) G.Effets.particule(J.x + 1 + Math.random() * (J.w - 2), J.y + 6 + Math.random() * 10, (Math.random() - 0.5) * 10, 10, 1.2, Math.random() < 0.5 ? '#7a0a16' : '#a3121f', 1, G.Effets.GRAV | G.Effets.COLLE);
+      J.empreinteT -= dt;
+      if (J.sol && Math.abs(J.vx) > 40 && J.empreinteT <= 0 && J.sang > 0.15) { J.empreinteT = 0.16; G.Effets.particule(J.x + J.w / 2 - J.face * 2, J.y + J.h - 1, 0, 60, 0.2, '#5a0812', 1, G.Effets.GRAV | G.Effets.COLLE); }
+    }
+    const vit = J.D.vitesse * J.rpg.vitesse * (1 + 0.3 * J.frenesie);
+    if (J.frenesie > 0.6 && Math.abs(J.vx) > 60 && J.rueeT <= 0) { J.traineT -= dt; if (J.traineT <= 0) { J.traineT = 0.05; G.Effets.traine(image(J), J.x + J.w / 2, J.y + J.h, J.face, 0.14, '#ff4d58'); } }
     const fantome = G.RPG.a(J, 'rueeFantome');
     // aura de l'attribut dominant : le personnage montre ce qu'il est devenu
     const aura = G.RPG.couleur(J);
@@ -492,6 +501,11 @@
     if (!emissif && J.invuln > 0 && J.rueeT <= 0 && Math.floor(J.invuln * 16) % 2) ctx.globalAlpha = 0.45;
     const img = image(J);
     G.Pixel.dessiner(ctx, img, J.x + J.w / 2 - cx, J.y + J.h - cy + 1, J.face, emissif ? 2 : 0);
+    // lot 15 : le sang des autres, collé sur le héros
+    if (!emissif && J.sang > 0.05 && G.Reglages.sang() >= 1) {
+      const s = G.Pixel.souillure(img);
+      if (s) { const a = ctx.globalAlpha; ctx.globalAlpha = a * Math.min(0.95, J.sang); G.Pixel.dessiner(ctx, s, J.x + J.w / 2 - cx, J.y + J.h - cy + 1, J.face, 0); }
+    }
     ctx.globalAlpha = 1;
     // évolution : yeux qui brillent (rang 8), couronne d'épines (rang 14), dans la couleur de l'attribut dominant
     const c = G.RPG.couleur(J);

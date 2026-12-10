@@ -216,7 +216,15 @@ Le joueur restait coincé : un passage trop haut, un coffre impossible à ouvrir
 - **Reste** : régler les chiffres avec de vraies parties (la télémétrie sert à ça), rang de style moyen, traduction
   anglaise.
 
-### Lot 15 : performance et diffusion
+### Lot 15 : le sang et le rock : FAIT (3.3.0)
+
+- Retour de playtest : « il faut DU ROCK, ça manque de SANG, ENCORE PLUS NERVEUX », et un gardien qui sortait de
+  son arène (corrigé, avec un garde-fou et un essai).
+- **Fait** : musique rock synthétisée (`js/son.js`, table `ROCK`), réglages Style de musique et Vitesse du jeu,
+  Frénésie, geysers de sang, héros ensanglanté (`G.Pixel.souillure`), Carnage par défaut et niveau Déluge.
+- **À écouter en vrai** : les riffs et les niveaux sonores sont réglés à la mesure (pics, spectres), pas à l'oreille.
+
+### Lot 16 : performance et diffusion
 
 - Mesure sur téléphone d'entrée de gamme ; application web installable (manifeste, service worker).
 

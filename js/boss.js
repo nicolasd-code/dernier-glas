@@ -42,7 +42,7 @@
     G.Joueur.aTouche(jeu.J, deg);
     jeu.ajouterCombo(1);
     const cx = b.x + b.w / 2, cy = b.y + b.h / 2;
-    FX.sang(cx, cy, dir, 12); FX.etincelles(cx - dir * 6, cy, 5, '#ffffff', 0.6);
+    FX.sang(cx, cy, dir, 20, 1.2); if (Math.random() < 0.35) FX.geyser(cx, cy, -dir * 0.6, 0.35, 70); FX.etincelles(cx - dir * 6, cy, 5, '#ffffff', 0.6);
     G.Son.jouer('touche', 0.7); FX.arreter(0.04); FX.secouer(2.5); G.Entree.vibre(14);
     const D = TYPES[b.type];
     if (b.vie <= 0) mourir(jeu, b);
@@ -67,7 +67,7 @@
     b.mort = true; b.vie = 0;
     const cx = b.x + b.w / 2, cy = b.y + b.h / 2;
     FX.ralentir(0.2, 1.4); FX.flash('#ffffff', 0.5); FX.secouer(14);
-    for (let k = 0; k < 4; k++) jeu.retards.push({ t: k * 0.25, f: () => { FX.sang(cx + (Math.random() - 0.5) * 30, cy + (Math.random() - 0.5) * 30, 0, 50, 1.8); FX.explosion(cx + (Math.random() - 0.5) * 30, cy, 20); G.Son.jouer('tue'); } });
+    for (let k = 0; k < 4; k++) jeu.retards.push({ t: k * 0.25, f: () => { FX.sang(cx + (Math.random() - 0.5) * 30, cy + (Math.random() - 0.5) * 30, 0, 70, 2); FX.geyser(cx + (Math.random() - 0.5) * 20, cy, (Math.random() - 0.5) * 2, 1.6, 180); FX.lambeaux(cx, cy, 0, 8); FX.explosion(cx + (Math.random() - 0.5) * 30, cy, 20); G.Son.jouer('tue'); } });
     G.Son.jouer('gong');
     jeu.vus.add(b.type);
     G.Combat.semerEchos(jeu, cx, cy, 200);

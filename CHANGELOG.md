@@ -2,6 +2,29 @@
 
 Format inspiré de [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/), numérotation [SemVer](https://semver.org/lang/fr/).
 
+## [3.3.0] « Le Sang et le Rock » : 2026-12-10
+
+Réponse au playtest de la 3.2 : « il faut DU ROCK, ça manque de SANG, il faut rendre tout ça ENCORE PLUS NERVEUX ».
+
+### Ajouté
+- **Musique rock**, synthétisée comme le reste : deux guitares saturées doublées à gauche et à droite (étouffées ou
+  en quintes ouvertes), une basse, une batterie (rock, galop, lourd, marche, blast selon le cercle) et une guitare
+  solo avec écho quand le combat s'emballe. Un riff par cercle et un pour les gardiens ; le glas et l'orgue
+  restent en fond. La musique monte avec le nombre d'ennemis et la Frénésie. Les sanctuaires restent calmes.
+  Réglage **Style de musique** (Audio) pour revenir à l'orgue.
+- **Vitesse du jeu** (Jeu) : normale, **nerveuse** (+15 %, par défaut), frénétique (+30 %). Tout le monde accélère,
+  les sauts gardent leur forme.
+- **Frénésie** : chaque mise à mort rapproche le héros de +30 % de vitesse, avec une traînée rouge ; elle retombe si
+  on arrête de tuer.
+- **Sang** : geysers qui pulsent sur les plaies des morts (et des gardiens), le héros se couvre du sang des
+  monstres tués près de lui (qui goutte et laisse des empreintes), gardiens qui saignent plus fort et explosent en
+  fin de combat. Nouveau niveau **Déluge** ; **Carnage** par défaut ; tous les niveaux sont plus généreux.
+
+### Corrigé
+- Le Trésorier des Ossuaires (gardien du cercle 3) pouvait disparaître après un plongeon (position NaN) et bloquer
+  l'arène. Il garde sa hauteur de vol, et un garde-fou ramène tout gardien dans son arène. L'essai des gardiens le
+  vérifie.
+
 ## [3.2.0] « Les Gardiens » : 2026-12-10
 
 ### Ajouté

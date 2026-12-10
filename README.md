@@ -2,9 +2,10 @@
 
 > *Il n'y aura pas d'aube. Chasse quand même.*
 
-**Version 3.2.0 « Les Gardiens »** · jeu d'action-plateforme en pixel art, gothique et sanglant, jouable dans le
+**Version 3.3.0 « Le Sang et le Rock »** · jeu d'action-plateforme en pixel art, gothique et sanglant, jouable dans le
 navigateur (ordinateur, téléphone, manette). Le héros, les ennemis, cinq gardiens et les décors des six premiers
-cercles sont dessinés par Luis Zuno (GothicVania, domaine public) ; le reste, les effets et les sons sont produits par le code.
+cercles sont dessinés par Luis Zuno (GothicVania, domaine public) ; le reste, les effets, les sons et la musique
+(du rock : guitares saturées, basse, batterie, tout synthétisé) sont produits par le code.
 
 ---
 
@@ -64,6 +65,9 @@ Base commune : **double saut** et **une ruée** en l'air. Chaque classe change u
 - **Cœurs** : un coup coûte 1 cœur, un gros coup 2. **Riposte** : toucher vite après avoir été blessé rend un
   demi-cœur. **Bain de sang** (inspiré d'*Ultrakill*) : tuer au contact rend un quart de cœur. **Fiole** : 2 cœurs,
   bue seule au dernier cœur.
+- **Frénésie** : chaque mise à mort rapproche de +30 % de vitesse ; tuer vite garde la Frénésie (traînée rouge).
+- **Le sang** : les plaies pulsent en geysers, le héros se couvre du sang des autres, qui goutte et laisse des
+  empreintes ; tout reste collé au décor.
 - **L'Envers** : à la mort, on bascule une fois dans un monde-reflet ; faucher assez d'âmes ramène à la vie.
 - **Pièges** que l'on peut retourner contre les ennemis (jets de flammes, broyeurs, pics rétractables).
 
@@ -99,9 +103,10 @@ Toutes les touches se changent dans **Paramètres → Commandes**. Les touches s
 ### Paramètres
 
 - **Jeu** : **difficulté** (Chasse facile : coups deux fois moins lourds, monstres −20 %, gardiens −25 % ;
-  Ordinaire ; Nuit sans fin : coups ×1,5, monstres +30 %, gardiens +25 %), aide au saut (stricte, normale, généreuse : *coyote time* et mémoire du saut), intensité du sang
-  (sobre, normal, carnage), sprites dessinés, décors dessinés, cinématiques, chiffres de dégâts, frappe classique.
-- **Audio** : volume général, musique, effets sonores.
+  Ordinaire ; Nuit sans fin : coups ×1,5, monstres +30 %, gardiens +25 %), **vitesse du jeu** (normale, nerveuse
+  +15 % par défaut, frénétique +30 %), aide au saut (stricte, normale, généreuse : *coyote time* et mémoire du saut), intensité du sang
+  (sobre, abondant, carnage par défaut, déluge), sprites dessinés, décors dessinés, cinématiques, chiffres de dégâts, frappe classique.
+- **Audio** : volume général, musique, effets sonores, **style de musique** (rock par défaut, ou l'orgue d'avant).
 - **Commandes** : remappage complet, deux touches par action.
 - **Accessibilité** : secousses de l'écran, éclairs et impact frames (à couper si la lumière clignotante te gêne),
   vibrations, **taille des boutons tactiles** (normaux, grands par défaut, énormes).
@@ -239,7 +244,7 @@ Dessine la carte d'un cercle (`outils/captures/carte-3.png`) : zones calmes en v
 
 ## Version
 
-**3.2.0 « Les Gardiens »** : voir [CHANGELOG.md](CHANGELOG.md) pour le détail, et [PLAN.md](PLAN.md) pour la
+**3.3.0 « Le Sang et le Rock »** : voir [CHANGELOG.md](CHANGELOG.md) pour le détail, et [PLAN.md](PLAN.md) pour la
 méthode et la suite.
 
 La numérotation suit [SemVer](https://semver.org/lang/fr/) : majeur quand la sauvegarde ou la structure du jeu change,

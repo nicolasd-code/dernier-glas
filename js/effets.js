@@ -6,7 +6,7 @@
 (function (G) {
   'use strict';
   const U = G.util, T = G.T;
-  const MAX = 1400;
+  const MAX = 3200; // lot 15 : plus de sang
   const px = new Float32Array(MAX), py = new Float32Array(MAX), vx = new Float32Array(MAX), vy = new Float32Array(MAX);
   const vie = new Float32Array(MAX), vie0 = new Float32Array(MAX), taille = new Uint8Array(MAX), coul = new Uint8Array(MAX), drap = new Uint8Array(MAX);
   let n = 0;
@@ -22,7 +22,7 @@
     GRAV, EMIS, COLLE, FROTTE, MONTE
   });
 
-  E.vider = function () { n = 0; E.taches.length = 0; E.impactT = 0; E.lumieres.length = 0; E.traines.length = 0; E.entailles.length = 0; E.anneaux.length = 0; E.textes.length = 0; E.secousse = 0; E.arret = 0; E.ralenti = 1; E.ralentiT = 0; E.flashT = 0; };
+  E.vider = function () { n = 0; E.taches.length = 0; E.geysers.length = 0; E.impactT = 0; E.lumieres.length = 0; E.traines.length = 0; E.entailles.length = 0; E.anneaux.length = 0; E.textes.length = 0; E.secousse = 0; E.arret = 0; E.ralenti = 1; E.ralentiT = 0; E.flashT = 0; };
 
   function ajouter(x, y, ax, ay, v, c, t, f) {
     let i;
@@ -32,7 +32,7 @@
   E.particule = (x, y, ax, ay, v, c, t, f) => ajouter(x, y, ax, ay, v, ic(c), t || 1, f || 0);
 
   // ---------------------------------------------------------------- recettes
-  // Le nombre de gouttes suit le réglage « Sang » (sobre ×0,45, normal ×1,4, carnage ×2,6) : un seul point de réglage.
+  // Le nombre de gouttes suit le réglage « Sang » (sobre ×0,45, abondant ×2, carnage ×3,2, déluge ×5) : un seul point de réglage.
   E.sang = function (x, y, dir, nb, force) {
     force = force || 1;
     nb = Math.round(nb * G.Reglages.sang());
@@ -42,6 +42,26 @@
       ajouter(x, y, Math.cos(a) * s, Math.sin(a) * s - 40, 0.6 + Math.random() * 0.9, SANG[k % SANG.length], Math.random() < 0.25 ? 2 : 1, GRAV | COLLE);
     }
   };
+  // Geyser (lot 15) : une plaie qui pulse comme une artère pendant quelques dixièmes de seconde (mises à mort)
+  E.geysers = [];
+  E.geyser = function (x, y, dir, duree, debit) {
+    if (G.Reglages.sang() < 1) return;
+    E.geysers.push({ x, y, dir: dir || 0, t: duree || 0.7, t0: duree || 0.7, debit: (debit || 90) * Math.min(2, G.Reglages.sang() / 1.4), acc: 0 });
+    if (E.geysers.length > 12) E.geysers.shift();
+  };
+  function majGeysers(dt) {
+    for (const g of E.geysers) {
+      g.t -= dt;
+      const pouls = 0.35 + 0.65 * Math.max(0, Math.sin((g.t0 - g.t) * 26)); // battements du cœur, de plus en plus faibles
+      g.acc += dt * g.debit * pouls * (g.t / g.t0 + 0.2);
+      while (g.acc >= 1) {
+        g.acc--;
+        const a = -Math.PI / 2 + g.dir * 0.45 + (Math.random() - 0.5) * 0.5, s = 170 + Math.random() * 190;
+        ajouter(g.x, g.y, Math.cos(a) * s, Math.sin(a) * s, 0.7 + Math.random() * 0.8, SANG[(Math.random() * SANG.length) | 0], Math.random() < 0.3 ? 2 : 1, GRAV | COLLE);
+      }
+    }
+    if (E.geysers.length) E.geysers = E.geysers.filter(g => g.t > 0);
+  }
   // Lambeaux : gros morceaux sombres qui retombent et laissent une large tache (mises à mort)
   const LAMBEAUX = ['#4e0712', '#6a0a18', '#8a0d1e', '#c2a593'].map(ic);
   E.lambeaux = function (x, y, dir, nb) {
@@ -140,6 +160,7 @@
   E.oublierTaches = () => ctxMorceaux.clear();
 
   E.maj = function (dt, niv) {
+    majGeysers(dt);
     E.secousse = Math.max(0, E.secousse - dt * 30);
     if (E.flashT > 0) E.flashT -= dt;
     if (E.ralentiT > 0) { E.ralentiT -= dt / Math.max(0.05, E.ralenti); if (E.ralentiT <= 0) E.ralenti = 1; }

@@ -450,7 +450,7 @@
     // intensité de la musique
     let n = 0;
     for (const e of jeu.ennemis) if (e.aggro && Math.abs(e.x - J.x) < 260 && Math.abs(e.y - J.y) < 160) n++;
-    G.Son.intensite(jeu.boss && !jeu.boss.mort ? 1 : Math.min(0.9, (n ? 0.3 : 0.05) + n * 0.15 + (J.envers ? 0.3 : 0)));
+    G.Son.intensite(jeu.boss && !jeu.boss.mort ? 1 : Math.min(0.95, (n ? 0.3 : 0.05) + n * 0.15 + (J.envers ? 0.3 : 0) + J.frenesie * 0.35));
     if (J.vie <= 1 && !J.mort) { jeu.coeurT = (jeu.coeurT || 0) - dt; if (jeu.coeurT <= 0) { jeu.coeurT = 0.9; G.Son.jouer('battement'); } }
   }
 
@@ -807,14 +807,15 @@
     if (jeu.etat === 'jeu' || jeu.etat === 'mort' || jeu.etat === 'relique' || jeu.etat === 'fin' || jeu.etat === 'cine') {
       const vrai = dt;
       if (FX.impactT > 0) FX.impactT -= vrai; // en temps réel : l'image reste même pendant l'arrêt sur image
-      dt *= FX.ralenti;
+      const V = jeu.etat === 'cine' ? 1 : G.Reglages.vitesse(); // lot 15 : le monde tourne plus vite
+      dt *= FX.ralenti * V;
       if (FX.arret > 0) { FX.arret -= vrai; dt = 0; }
       if (jeu.etat === 'jeu' || jeu.etat === 'mort') {
         acc += dt;
         let n = 0;
         while (acc >= PAS && n < 14) { maj(PAS); acc -= PAS; n++; }
       } else if (jeu.etat === 'cine') { jeu.t += dt; G.Cinematique.maj(jeu, dt); }
-      FX.maj(vrai * (FX.arret > 0 ? 0.15 : FX.ralenti), jeu.niv);
+      FX.maj(vrai * (FX.arret > 0 ? 0.15 : FX.ralenti) * V, jeu.niv);
       majCamera(vrai);
       rendu(vrai);
       G.UI.majBoss(jeu.boss);

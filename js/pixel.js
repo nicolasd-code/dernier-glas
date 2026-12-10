@@ -255,6 +255,34 @@
     return (m[col] = { d: f(s.bd), g: f(s.bg), ax: s.ax, axg: s.axg, h: s.h, w: s.w, ay: s.ay, hd: s.hd });
   }
 
+  // Souillure (lot 15) : des éclaboussures de sang posées sur un sprite (seulement sur ses pixels), gardées en cache.
+  // Le motif dépend de la position dans l'image, pas du hasard : il ne clignote pas d'une image à l'autre.
+  const SOUILLURES = new WeakMap(), ROUGES = [[122, 10, 22], [163, 18, 31], [90, 6, 16]];
+  function souillure(s) {
+    if (!s || !s.d) return null;
+    let m = SOUILLURES.get(s);
+    if (m) return m;
+    const b = Math.max(1, Math.round(s.hd || 1));
+    const f = src => {
+      if (!src) return src;
+      const c = U.toile(src.width, src.height), g = c.getContext('2d'); g.drawImage(src, 0, 0);
+      const im = g.getImageData(0, 0, c.width, c.height), d = im.data;
+      for (let y = 0; y < c.height; y++) for (let x = 0; x < c.width; x++) {
+        const i = (y * c.width + x) * 4; if (!d[i + 3]) continue;
+        const qx = Math.floor(x / b / 2), qy = Math.floor(y / b / 2);
+        const h = Math.sin(qx * 12.9898 + qy * 78.233) * 43758.5453, r = h - Math.floor(h);
+        const bas = y / c.height; // plus de sang vers le bas (on marche dedans) et sur les mains
+        if (r < 0.18 + bas * 0.42) { const k = ROUGES[Math.floor(r * 30) % 3]; d[i] = k[0]; d[i + 1] = k[1]; d[i + 2] = k[2]; }
+        else d[i + 3] = 0;
+      }
+      g.putImageData(im, 0, 0); return c;
+    };
+    const dd = f(s.d);
+    m = Object.assign({}, s, { d: dd, g: miroir(dd) }); // même motif dans les deux sens
+    SOUILLURES.set(s, m);
+    return m;
+  }
+
   // Variante recolorée d'un sprite, ou d'un jeu de sprites (objet ou tableau, en profondeur) : nouvelles rampes de
   // matières, mêmes formes. Sert aux ennemis des cercles 4 à 7 (Noyé, Damné, Harpie) sans redessiner de pixels.
   function variante(src, rampes, contour) {
@@ -272,5 +300,5 @@
     return out;
   }
 
-  G.Pixel = { variante, teinte, depuisImage, CONTOUR, RAMPES, FIXES, EMISSIFS, construire, dessiner, miroir, Peinture, texte, largeur };
+  G.Pixel = { variante, teinte, souillure, depuisImage, CONTOUR, RAMPES, FIXES, EMISSIFS, construire, dessiner, miroir, Peinture, texte, largeur };
 })(window.G);

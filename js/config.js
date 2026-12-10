@@ -38,11 +38,13 @@
     volumeGeneral: { type: 'nombre', defaut: 0.9, min: 0, max: 1 },
     volumeMusique: { type: 'nombre', defaut: 0.45, min: 0, max: 1 },
     volumeEffets: { type: 'nombre', defaut: 0.8, min: 0, max: 1 },
+    musique: { type: 'choix', defaut: 'rock', choix: ['rock', 'orgue'] }, // lot 15
     vibrations: { type: 'oui', defaut: true },
     secousses: { type: 'nombre', defaut: 1, min: 0, max: 1 },
-    sang: { type: 'choix', defaut: 'normal', choix: ['sobre', 'normal', 'carnage'] },
+    sang: { type: 'choix', defaut: 'carnage', choix: ['sobre', 'normal', 'carnage', 'deluge'] }, // lot 15 : carnage par défaut
     aideSaut: { type: 'choix', defaut: 'normale', choix: ['stricte', 'normale', 'genereuse'] },
     difficulte: { type: 'choix', defaut: 'normale', choix: ['facile', 'normale', 'sansfin'] }, // lot 14
+    vitesse: { type: 'choix', defaut: 'nerveuse', choix: ['normale', 'nerveuse', 'frenetique'] }, // lot 15
     flashs: { type: 'oui', defaut: true },          // éclairs plein écran et impact frames (désactivable : photosensibilité)
     cinematiques: { type: 'oui', defaut: true },
     afficherDegats: { type: 'oui', defaut: false },
@@ -53,7 +55,7 @@
   };
 
   // Valeurs concrètes derrière les choix (le code de jeu lit ces tables, jamais les chaînes elles-mêmes).
-  const SANG = { sobre: 0.45, normal: 1.4, carnage: 2.6 };          // multiplicateur de particules de sang
+  const SANG = { sobre: 0.45, normal: 2, carnage: 3.2, deluge: 5 };  // multiplicateur de particules de sang (lot 15 : plus)
   const AIDE_SAUT = {                                                // coyote : grâce après le bord ; tampon : saut mémorisé
     stricte: { coyote: 0.08, tampon: 0.1, coyoteMur: 0.06 },
     normale: { coyote: 0.13, tampon: 0.16, coyoteMur: 0.1 },
@@ -67,6 +69,10 @@
     normale: { coups: 1, vieE: 1, vieB: 1, nom: 'Nuit ordinaire' },
     sansfin: { coups: 1.5, vieE: 1.3, vieB: 1.25, nom: 'Nuit sans fin' }
   };
+
+  // Lot 15 : vitesse du jeu. Tout le monde du jeu tourne plus vite (héros, monstres, projectiles, particules) ;
+  // les sauts gardent la même forme, seulement plus brève : les niveaux restent franchissables.
+  const VITESSE = { normale: 1, nerveuse: 1.15, frenetique: 1.3 };
 
   const abonnes = [];
   let valeurs = {};
@@ -102,7 +108,7 @@
   function prevenir(cle) { for (const f of abonnes) { try { f(cle, valeurs[cle]); } catch (e) { console.error(e); } } }
 
   const R = (G.Reglages = {
-    DEFAUTS, TOUCHES_DEFAUT, ACTIONS_LIBELLES, SANG, AIDE_SAUT, DIFFICULTE,
+    DEFAUTS, TOUCHES_DEFAUT, ACTIONS_LIBELLES, SANG, AIDE_SAUT, DIFFICULTE, VITESSE,
     lire: cle => valeurs[cle],
     ecrire(cle, v) {
       if (cle === 'touches') valeurs.touches = validerTouches(v);
@@ -114,6 +120,7 @@
     // Raccourcis lus à chaque image par le jeu
     sang: () => SANG[valeurs.sang],
     difficulte: () => DIFFICULTE[valeurs.difficulte] || DIFFICULTE.normale,
+    vitesse: () => VITESSE[valeurs.vitesse] || 1,
     aideSaut: () => AIDE_SAUT[valeurs.aideSaut],
     // Assigne une touche à une action (emplacement 0 ou 1). Une touche ne sert qu'à une action : on la retire ailleurs.
     assigner(action, emplacement, code) {
