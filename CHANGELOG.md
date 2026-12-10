@@ -2,6 +2,36 @@
 
 Format inspiré de [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/), numérotation [SemVer](https://semver.org/lang/fr/).
 
+## [3.0.0] « La Ruée » : 2026-12-10
+
+Version majeure : le combat, la vie et le format de sauvegarde changent (les sauvegardes 2.x sont migrées).
+Elle répond au premier playtest (voir [PLAN.md](PLAN.md), section 4).
+
+### Ajouté
+- **La ruée est l'attaque** : zone de contact élargie (surtout en l'air), chaîne **Coupure → Revers → Estoc**,
+  rebond (pogo) sur les pics et les ennemis, les boucliers arrêtent la ruée.
+- **Verbes de classe** : double ruée (Chasseur), double saut et suspension (Saignée), météore, ricochet et brise-garde
+  (Pénitent), triple saut et piétinement (Fossoyeuse) ; une trace de ruée par classe.
+- **Cœurs** : 5 cœurs, quarts de cœur, un coup = 1 cœur, un gros coup = 2 ; fiole = 2 cœurs ; riposte = ½ cœur.
+- **Ex-voto** : 3 par cercle, sur les hauteurs ; 4 = un cœur de plus.
+- **Plans de descente variés** (3 à 5 rangées, zigzag ou cascade, puits à chicanes) et **un sol par cercle**.
+- **Agent explorateur** et **mode construction** (`#construction-<cercle>-<graine>`) : chaque niveau est vérifié
+  jouable de bout en bout, les problèmes sont nommés par case (`V3-H7`).
+- Bouton de pause **« Je suis coincé : revenir à la dernière cloche »**.
+- **Manette dans les menus** (croix, A, B, Start), indicateur de connexion.
+- Réglages **Frappe classique** et **Boutons tactiles** (grands par défaut).
+- Outils : `explorer.js`, `essai-ruee.js`, `essai-manette.js`.
+
+### Modifié
+- Toutes les classes ont la même vitesse, les mêmes dégâts et le même nombre de cœurs.
+- Le bouton Frappe devient le bouton **Art** (frappe classique en option).
+- Vigueur : +1 cœur tous les 3 points. Seconde peau : 25 % d'esquive.
+- Sauvegarde au format v3.
+
+### Retiré
+- Vagues de survie (arènes hors gardiens) et énigmes des clochettes (herse, reliquaires).
+- Barre de vie (remplacée par les cœurs).
+
 ## [2.0.0] « Les Sept Cercles » : 2026-12-09
 
 Version majeure : la structure du monde et le format de sauvegarde changent (les sauvegardes 1.x sont migrées).

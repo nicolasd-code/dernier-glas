@@ -2,8 +2,8 @@
 
 > *Il n'y aura pas d'aube. Chasse quand même.*
 
-**Version 2.0.0 « Les Sept Cercles »** · jeu d'action-plateforme en pixel art, gothique et sanglant, jouable dans le
-navigateur (ordinateur et téléphone en paysage). Aucun fichier image ni son : tout est dessiné et synthétisé par le code.
+**Version 3.0.0 « La Ruée »** · jeu d'action-plateforme en pixel art, gothique et sanglant, jouable dans le
+navigateur (ordinateur, téléphone, manette). Aucun fichier image ni son : tout est dessiné et synthétisé par le code.
 
 ---
 
@@ -15,86 +15,90 @@ Tu es l'un des derniers chasseurs. Tu descends aussi, cercle après cercle, jusq
 
 ### La boucle de jeu
 
-1. **Descendre** un cercle : trois rangées qui serpentent vers le bas (une vers la droite, une vers la gauche, une vers
-   la droite), reliées par des puits. Plus on descend, plus il fait noir.
-2. **Tuer** pour récolter les *échos de sang*. Le combo multiplie les échos ; le **rang de style** (D → SSS) aussi,
-   et il ne récompense pas la vitesse mais la *variété*.
-3. **Se reposer** dans les **zones calmes** (le seuil et un sanctuaire par rangée) : aucun ennemi n'y entre, la partie
-   y est sauvegardée, la cloche y rend vie et fioles.
-4. **Communier** à l'autel : dépenser ses échos pour monter en rang (Force, Vigueur, Célérité, Foi) et éveiller des
+1. **Descendre** un cercle : trois à cinq rangées qui descendent en zigzag ou en cascade, reliées par des puits (droits
+   ou à chicanes). Le plan change à chaque cercle. Plus on descend, plus il fait noir.
+2. **Foncer** : la **ruée est l'attaque**. On traverse les ennemis, chaque ruée qui touche rend la ruée et les sauts,
+   et les ruées s'enchaînent en combo : **Coupure → Revers → Estoc**. Le combo multiplie les *échos de sang* ; le
+   **rang de style** (D → SSS) aussi, et il récompense la *variété*.
+3. **Fouiller les hauteurs** : trois **ex-voto** d'argent sont cachés par cercle. Quatre ex-voto = un cœur de plus.
+4. **Se reposer** dans les **zones calmes** (le seuil et des sanctuaires) : aucun ennemi n'y entre, la partie y est
+   sauvegardée, la cloche y rend les cœurs et les fioles.
+5. **Communier** à l'autel : dépenser ses échos pour monter en rang (Force, Vigueur, Célérité, Foi) et éveiller des
    talents. Le héros change d'apparence avec ce qu'il devient.
-5. **Survivre à l'épreuve** au bout du cercle (arène à trois vagues ou gardien), choisir une relique, descendre.
+6. **Affronter le gardien** (cercles 2 et 7) ou passer la porte, choisir une relique, descendre.
 
 ### Les sept cercles
 
-| # | Cercle | Péché | Gardien |
-|---|--------|-------|---------|
-| 1 | Le Bourg Écarlate | la Crédulité | épreuve |
-| 2 | La Cathédrale du Glas | la Dévotion | Frère Aldric, le Sonneur Pendu |
-| 3 | Les Ossuaires | l'Avarice | épreuve |
-| 4 | Le Fleuve Pourpre | la Colère | épreuve |
-| 5 | La Cité de Dis | l'Hérésie | épreuve |
-| 6 | Le Bois des Pendus | le Désespoir | épreuve |
-| 7 | La Gorge du Dieu | l'Orgueil | L'Agonisant |
+| # | Cercle | Péché | Sol | Gardien |
+|---|--------|-------|-----|---------|
+| 1 | Le Bourg Écarlate | la Crédulité | pavés moussus | — |
+| 2 | La Cathédrale du Glas | la Dévotion | damier de marbre | Frère Aldric, le Sonneur Pendu |
+| 3 | Les Ossuaires | l'Avarice | crânes et os | — |
+| 4 | Le Fleuve Pourpre | la Colère | planches mouillées | — |
+| 5 | La Cité de Dis | l'Hérésie | fer riveté, coutures rougeoyantes | — |
+| 6 | Le Bois des Pendus | le Désespoir | mousse et racines | — |
+| 7 | La Gorge du Dieu | l'Orgueil | chair, veines et dents | L'Agonisant |
 
 La structure s'inspire de l'*Enfer* de Dante : une descente en spirale, un péché par cercle, et un monde qui devient
 plus étouffant à chaque étage.
 
-### Les quatre classes
+### Les quatre classes : des verbes, pas des chiffres
 
-| Classe | Arme | Art (jauge de Ferveur pleine) | Particularité |
-|--------|------|-------------------------------|---------------|
-| **Le Chasseur** | scie-crochet, trois coups | Tromblon : brise l'élan d'un ennemi | équilibré |
-| **La Saignée** | dards de sang (tir 8 directions) | Hémorragie : fait exploser le sang autour d'elle, soigne | se soigne en tuant |
-| **Le Pénitent** | masse d'airain, lente | Sentence : colonnes de lumière devant lui | super-armure, écrasement |
-| **La Fossoyeuse** *(nouveau)* | pelle, longue allonge, soulève un coup sur deux | Exhumation : des ossements jaillissent des deux côtés et clouent au sol | chaque mise à mort remplit la Ferveur |
+Toutes les classes ont **la même vitesse, les mêmes dégâts et 5 cœurs**. Ce qui change, c'est *comment on bouge*.
+
+| Classe | Mouvement | Verbe signature | Art (jauge de Ferveur pleine) | Trace de ruée |
+|--------|-----------|-----------------|-------------------------------|---------------|
+| **Le Chasseur** | 1 saut, **2 ruées** en l'air | **Double ruée**, recharge plus courte | Tromblon | entailles en X |
+| **La Saignée** | **2 sauts**, 1 ruée | **Suspension** : une ruée qui touche la fige en l'air | Hémorragie (soigne) | brume de sang |
+| **Le Pénitent** | 1 saut, 1 ruée | **Météore** (ruée vers le bas, onde de choc), **Ricochet** sur les murs, brise les boucliers | Sentence | rayons dorés |
+| **La Fossoyeuse** | **3 sauts**, 1 ruée | **Piétinement** : retomber sur un ennemi l'étourdit et rend les sauts | Exhumation | feux follets et mottes |
 
 ### Ce qui rend le combat nerveux
 
-- **Ruée** qui traverse les ennemis et se recharge quand elle touche : on enchaîne en l'air sans toucher le sol.
-  Traverser deux ennemis ou plus déclenche une **impact frame** (écran noir, silhouettes blanches, entaille rouge).
-- **Bain de sang** (inspiré d'*Ultrakill*) : tuer au contact soigne. Le jeu pousse à rester dans la mêlée.
-- **Riposte** : frapper vite après avoir été touché rend une partie de la vie perdue.
+- **La ruée** a une zone de contact large (surtout en l'air) : on vise une direction, pas un pixel. Traverser deux
+  ennemis ou plus déclenche une **impact frame** (écran noir, silhouettes blanches, entaille rouge).
+- **Ruée vers le bas** sur des pics ou un ennemi : on **rebondit** (pogo).
+- **Cœurs** : un coup coûte 1 cœur, un gros coup 2. **Riposte** : toucher vite après avoir été blessé rend un
+  demi-cœur. **Bain de sang** (inspiré d'*Ultrakill*) : tuer au contact rend un quart de cœur. **Fiole** : 2 cœurs,
+  bue seule au dernier cœur.
 - **L'Envers** : à la mort, on bascule une fois dans un monde-reflet ; faucher assez d'âmes ramène à la vie.
-- **Pièges** que l'on peut retourner contre les ennemis (jets de flammes, broyeurs, pics rétractables) : une mise à
-  mort par piège rapporte beaucoup de style.
+- **Pièges** que l'on peut retourner contre les ennemis (jets de flammes, broyeurs, pics rétractables).
 
 ### Le monde raconte
 
-- **Stèles** gravées (trois par cercle), **témoins** mourants qui parlent tant qu'on reste près d'eux, puis laissent
-  une fiole.
-- **Énigme des clochettes** : la stèle de la salle donne l'ordre, il faut les frapper (ou les toucher d'un projectile)
-  dans cet ordre pour lever la herse et ouvrir le reliquaire.
-- **Cinématiques** avant les gardiens : le héros nerveux, la caméra entre les deux personnages, zoom, bandes noires,
-  bulles de texte, puis le premier choc. Toujours passables.
+- **Stèles** gravées, **témoins** mourants qui parlent tant qu'on reste près d'eux, puis laissent une fiole.
+- **Cinématiques** avant les gardiens : caméra entre les deux personnages, zoom, bandes noires, bulles, premier choc.
+  Toujours passables.
 - Tout ce qui a été lu ou entendu s'ajoute aux **Chroniques** (lore, bestiaire, inscriptions, témoins).
+- **Coincé ?** Pause → « Je suis coincé : revenir à la dernière cloche ».
 
 ---
 
 ## Commandes
 
-| Action | Clavier (défaut) | Tactile |
-|--------|------------------|---------|
-| Se déplacer | ZQSD (WASD en QWERTY) ou flèches | pouce gauche, n'importe où |
-| Sauter (double saut, saut mural) | Espace ou K | bouton Saut |
-| Frapper (+ direction : haut, bas) | J ou X | bouton Frappe |
-| Art | maintenir Frappe jauge pleine, ou I / E | maintenir Frappe |
-| Ruée | L ou Maj gauche | bouton Ruée |
-| Boire une fiole | F ou R (aussi automatique sous 30 % de vie) | automatique |
-| Communier à l'autel | Haut devant l'autel | stick vers le haut |
-| Pause / passer une cinématique | Échap ou P | bouton pause / toucher |
+| Action | Clavier (défaut) | Manette | Tactile |
+|--------|------------------|---------|---------|
+| Se déplacer | ZQSD (WASD en QWERTY) ou flèches | stick gauche ou croix | pouce gauche, n'importe où |
+| Sauter (saut mural, sauts en l'air selon la classe) | Espace ou K | A | bouton Saut |
+| **Ruée = attaque** (+ direction, 8 directions) | L ou Maj gauche | B ou RB | bouton Ruée |
+| Art (jauge pleine) | J, X, I ou E | X, Y ou RT | bouton Art |
+| Boire une fiole | F ou R (automatique au dernier cœur) | LB | automatique |
+| Communier à l'autel | Haut devant l'autel | haut | stick vers le haut |
+| Pause / passer une cinématique | Échap ou P | Start | bouton pause / toucher |
+| Menus | Tab, Entrée, Échap | croix ou stick, A valider, B retour | toucher |
 
 Toutes les touches se changent dans **Paramètres → Commandes**. Les touches sont lues par position physique
-(`KeyboardEvent.code`) : ZQSD sur AZERTY et WASD sur QWERTY sont le même réglage.
+(`KeyboardEvent.code`) : ZQSD sur AZERTY et WASD sur QWERTY sont le même réglage. Pour retrouver l'ancienne
+**frappe** au corps à corps (bouton Frappe, Art en le maintenant), activer **Paramètres → Jeu → Frappe classique**.
 
 ### Paramètres
 
 - **Jeu** : aide au saut (stricte, normale, généreuse : *coyote time* et mémoire du saut), intensité du sang
-  (sobre, normal, carnage), cinématiques, chiffres de dégâts.
+  (sobre, normal, carnage), cinématiques, chiffres de dégâts, frappe classique.
 - **Audio** : volume général, musique, effets sonores.
 - **Commandes** : remappage complet, deux touches par action.
 - **Accessibilité** : secousses de l'écran, éclairs et impact frames (à couper si la lumière clignotante te gêne),
-  vibrations.
+  vibrations, **taille des boutons tactiles** (normaux, grands par défaut, énormes).
 
 ---
 
@@ -110,7 +114,11 @@ Puis ouvrir `http://localhost:8000`. (Ouvrir `index.html` directement fonctionne
 
 Accès direct pour tester une classe sur un cercle : `http://localhost:8000/#essai-fossoyeuse-5`.
 
-La sauvegarde est dans le `localStorage` du navigateur (format versionné, migré automatiquement depuis la v1).
+**Mode construction** : `http://localhost:8000/#construction-3-42` ouvre le cercle 3 (graine 42) **sans ennemis**,
+avec le quadrillage des cases (`V<rangée>-H<colonne>`), les endroits atteignables par l'agent explorateur en vert et
+les problèmes en rouge. La touche Art téléporte au problème suivant.
+
+La sauvegarde est dans le `localStorage` du navigateur (format versionné, migré automatiquement depuis la v1 et la v2).
 
 ---
 
@@ -127,23 +135,24 @@ js/
   pixel.js            moteur de sprites : grilles de lettres -> images, palettes, variantes recolorées, police pixel
   sprites.js          tous les sprites (héros, ennemis, objets) dessinés en code
   son.js              bruitages et musique synthétisés (Web Audio)
-  entree.js           clavier (remappable), manette tactile, vibrations
+  entree.js           clavier (remappable), commandes tactiles, manette (jeu et menus), vibrations
   recit.js            textes v1 : prologue, classes, cercles, bestiaire, reliques, fin
-  recit-v2.js         textes v2 : stèles, témoins, sanctuaires, énigme, cinématiques, Fossoyeuse
-  niveaux.js          morceaux de niveau (ASCII) et plan des cercles en zigzag
-  decor.js            ambiances et décors procéduraux des sept cercles
-  monde.js            construction d'un cercle, tuiles, collisions, pièges du décor
+  recit-v2.js         textes v2 et v3 : stèles, témoins, sanctuaires, cinématiques, Fossoyeuse, verbes des classes
+  niveaux.js          morceaux de niveau (ASCII) et plans de descente variés (zigzag, cascade, puits)
+  decor.js            ambiances, décors et sols procéduraux des sept cercles
+  monde.js            construction d'un cercle, tuiles, collisions, pièges du décor, pose des ex-voto
+  explorateur.js      agent explorateur : vérifie qu'un cercle se termine, case par case
   effets.js           particules, sang, lumières, secousses, impact frames
   rpg.js              attributs, talents, rang, évolution visuelle du héros
   style.js            rang de style D -> SSS
-  joueur.js           le héros : physique, coyote time, ruée, fioles, dessin
+  joueur.js           le héros : physique, coyote time, ruée et ses verbes par classe, cœurs, fioles, dessin
   ennemis.js          bestiaire et IA
-  combat.js           coups, ruée, Arts, projectiles, mises à mort, bain de sang
+  combat.js           ruée qui frappe (chaîne, pogo, boucliers), Arts, projectiles, mises à mort, bain de sang
   boss.js             les gardiens
   bulles.js           bulles de texte (DOM) accrochées au monde
-  elements.js         zones calmes, autels, stèles, témoins, pièges, énigme
+  elements.js         zones calmes, autels, stèles, témoins, pièges, ex-voto
   cinematique.js      scènes d'entrée des gardiens
-  jeu.js              boucle (pas fixe 1/120 s), caméra, rendu, sauvegarde, arènes
+  jeu.js              boucle (pas fixe 1/120 s), caméra, rendu, cœurs, sauvegarde, arènes des gardiens, mode construction
   parametres.js       écran Paramètres (onglets générés depuis les données)
   interface.js        menus et liaisons DOM, démarrage
 outils/               tests et outils de développement (Node + Playwright)
@@ -184,11 +193,25 @@ Test de fumée : lance chaque classe sur les cercles demandés, joue quelques se
 JavaScript. `--captures` enregistre des images dans `outils/captures/`.
 
 ```bash
-node outils/essai-elements.js
+node outils/explorer.js            # tous les cercles, 5 graines
+node outils/explorer.js 3 --graines=42,7
+node outils/explorer.js --controle # vérifie que l'agent détecte une porte murée
 ```
 
-Essai des systèmes v2 dans le vrai jeu : zone calme, autel et RPG, sauvegarde et migration, stèle, témoin, énigme,
-impact frame, bain de sang, style, cinématique.
+**Agent explorateur** (lot 10) : parcourt chaque niveau sans ennemis avec un héros simplifié (marche, montée de paroi,
+arcs de saut et de ruée mesurés dans le jeu) et signale chaque problème par sa case :
+`problème case V3-H7 (vertical 3, horizontal 7) : saut impossible vers la case V2-H7 (6 tuiles de haut)`.
+Cul-de-sac, passage bouché par la roche et ex-voto inaccessible sont aussi signalés.
+
+```bash
+node outils/essai-elements.js
+node outils/essai-ruee.js
+node outils/essai-manette.js
+```
+
+Essais dans le vrai jeu : zone calme, autel et RPG, sauvegarde et migrations, stèle, témoin, ex-voto, « Je suis
+coincé », impact frame, bain de sang, cinématique ; chaîne de ruées, hitbox en l'air, verbes des quatre classes, cœurs,
+riposte, fiole ; manette simulée dans les menus et la pause, taille des boutons tactiles.
 
 ```bash
 node outils/carte.js 3
@@ -200,7 +223,7 @@ Dessine la carte d'un cercle (`outils/captures/carte-3.png`) : zones calmes en v
 
 ## Version
 
-**2.0.0 « Les Sept Cercles »** : voir [CHANGELOG.md](CHANGELOG.md) pour le détail, et [PLAN.md](PLAN.md) pour la
+**3.0.0 « La Ruée »** : voir [CHANGELOG.md](CHANGELOG.md) pour le détail, et [PLAN.md](PLAN.md) pour la
 méthode et la suite.
 
 La numérotation suit [SemVer](https://semver.org/lang/fr/) : majeur quand la sauvegarde ou la structure du jeu change,

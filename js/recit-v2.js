@@ -1,5 +1,5 @@
 /*
- * Le Dernier Glas : textes ajoutés en version 2 (stèles, témoins, sanctuaires, énigmes, cinématiques, nouvelle classe).
+ * Le Dernier Glas : textes ajoutés en version 2 (stèles, témoins, sanctuaires, cinématiques, nouvelle classe ; en v3, verbes des classes).
  * Complète G.Recit (recit.js). Aucun autre fichier ne contient de texte narratif : réécrire le jeu se fait ici.
  *
  * Fil rouge du lore (voir LORE.md) : l'Ordre du Glas a bâti sa puissance sur le sang d'un dieu tombé. Chaque cercle
