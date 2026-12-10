@@ -235,6 +235,16 @@
     if (b.etat !== 'eveil' && b.etat !== 'epuise' && U.chevauche(b.x + 6, b.y + 6, b.w - 12, b.h - 10, J.x, J.y, J.w, J.h)) G.Joueur.blesser(J, 16, cx, jeu);
   }
 
+  // Garde-fou : un gardien ne quitte jamais son arène (sinon la porte reste fermée et le joueur est bloqué).
+  // Position invalide (NaN) : il revient au centre ; les gardiens du registre sont aussi bornés en hauteur.
+  function garderDansArene(b) {
+    const A = b.arene; if (!A) return;
+    if (!isFinite(b.x) || !isFinite(b.y)) { b.x = (A.x0 + A.x1) / 2 - b.w / 2; b.y = A.sol - b.h - (b.vole ? 90 : 0); b.vx = b.vy = 0; }
+    if (!isFinite(b.vx)) b.vx = 0;
+    if (!isFinite(b.vy)) b.vy = 0;
+    b.x = U.clamp(b.x, A.x0 + 4, A.x1 - b.w - 4);
+    if (TYPES[b.type]) b.y = U.clamp(b.y, A.haut - 8, A.sol - b.h);
+  }
   function maj(b, dt, jeu) {
     if (b.mort) return;
     b.anim += dt;
@@ -242,6 +252,7 @@
     if (b.alerte > 0) b.alerte -= dt;
     if (TYPES[b.type]) TYPES[b.type].maj(b, dt, jeu);
     else if (b.type === 'sonneur') majSonneur(b, dt, jeu); else majAgonisant(b, dt, jeu);
+    garderDansArene(b);
     // anneaux du glas
     for (const p of jeu.projectiles) if (p.type === 'anneauGlas' && !p.mort) {
       p.r += p.vr * dt;

@@ -200,7 +200,8 @@
             const att = tirer(b.phase === 2 ? [['souffle', 3], ['oboles', 2.5], ['plongee', 3], ['chaines', 3]] : [['souffle', 3.5], ['oboles', 3], ['plongee', 3.5]]);
             armer(b, att, { souffle: 1.0, oboles: 0.5, plongee: 0.65, chaines: 0.6 }[att]);
             if (att === 'souffle') { b.bord = jx > (A.x0 + A.x1) / 2 ? -1 : 1; } // il va au bord opposé au héros
-            if (att === 'plongee') { b.cible = { x: U.clamp(jx, A.x0 + 30, A.x1 - 30) }; marque(jeu, b.cible.x, A.sol - 2, 0.65, 14); }
+            if (att === 'plongee') { b.cible = { x: U.clamp(jx, A.x0 + 30, A.x1 - 30), y: haut }; // y : sert au retour en vol (sans lui, b.y devenait NaN)
+ marque(jeu, b.cible.x, A.sol - 2, 0.65, 14); }
             if (b.phase === 2 && Math.random() < 0.3 && jeu.ennemis.filter(e => !e.mort).length < 3) jeu.invoquer('corbeau', 1, bx, by);
           }
           break;

@@ -4,6 +4,7 @@
  * pendant que le gardien se bat. On vérifie que :
  *   - c'est le bon gardien, dessiné avec l'atlas ;
  *   - il enchaîne plusieurs attaques différentes, et ses coups atteignent le héros (les coups sont comptés, pas subis) ;
+ *   - sa position reste valide (jamais NaN, même avant le garde-fou de boss.js) et dans l'arène ;
  *   - il passe en seconde phase à mi-vie, puis meurt, et la porte de l'arène se rouvre ;
  *   - aucune erreur JavaScript.
  * Usage : node outils/essai-gardiens.js [cercles, ex. 1,3,4] [--captures]
@@ -50,11 +51,15 @@ const { servir } = require('./serveur');
     if (!b0) continue;
     // journal des états et des projectiles
     await page.evaluate(() => {
-      window.__etats = new Set(); window.__proj = new Set(); window.__phase = 1;
+      window.__etats = new Set(); window.__proj = new Set(); window.__phase = 1; window.__hors = [];
+      // la position est vérifiée juste après la mise à jour du gardien, avant le garde-fou de boss.js
+      const D = G.Boss.TYPES[G.Jeu.boss.type];
+      if (D && !D.__espion) { const m = D.maj; D.maj = function (b, dt, jeu) { m.call(this, b, dt, jeu); if (!isFinite(b.x) || !isFinite(b.y)) window.__hors.push(b.etat + ' NaN'); }; D.__espion = true; }
       clearInterval(window.__journal);
       window.__journal = setInterval(() => {
         const b = G.Jeu.boss; if (!b) return;
         window.__etats.add(b.etat); window.__phase = Math.max(window.__phase, b.phase);
+        const A = G.Jeu.arene; if (A && (b.x < A.x0 || b.x + b.w > A.x1 || b.y < A.haut - 10 || b.y + b.h > A.sol + 2)) window.__hors.push(b.etat + ' hors');
         for (const p of G.Jeu.projectiles) window.__proj.add(p.type);
       }, 30);
     });
@@ -73,11 +78,12 @@ const { servir } = require('./serveur');
       if (k === 26) await capture(z + '-b');
       k++;
     }
-    const r = await page.evaluate(() => ({ etats: [...window.__etats], proj: [...window.__proj], phase: window.__phase, coups: window.__coups, vie: G.Jeu.boss.vie / G.Jeu.boss.vieMax }));
+    const r = await page.evaluate(() => ({ hors: window.__hors.slice(0, 5), etats: [...window.__etats], proj: [...window.__proj], phase: window.__phase, coups: window.__coups, vie: G.Jeu.boss.vie / G.Jeu.boss.vieMax }));
     const attaques = r.etats.filter(e => /Armer$/.test(e));
     console.log('       états : ' + r.etats.join(' ') + ' | projectiles : ' + r.proj.join(' '));
     verifier(attaques.length >= 2, `il arme au moins deux attaques différentes (${attaques.join(', ')})`);
     verifier(r.coups >= 1, `ses coups atteignent le héros (${r.coups} coups en 16 s)`);
+    verifier(!r.hors.length, `il reste dans l'arène, position valide (${r.hors.join(', ') || 'ok'})`);
     verifier(r.phase >= 2, `il passe en seconde phase (vie ${Math.round(r.vie * 100)} %)`);
     // mise à mort
     await page.evaluate(() => { const b = G.Jeu.boss; G.Boss.toucher(G.Jeu, b, b.vie + 10, 1); });
