@@ -113,48 +113,74 @@ haute. Les chiffres d'équilibrage sont tous regroupés en tête de fichier ou d
 
 ---
 
-## 4. Lots suivants (proposés)
+## 4. Version 3 : « La Ruée » (retours du premier playtest)
 
-Priorités selon l'impact sur l'expérience et le risque. Chaque lot reste une tranche jouable.
+### Ce que le playtest a dit, et ce qu'on en conclut
 
-### Lot 7 : sprites externes (optionnel, sans casser le style procédural)
+| Retour | Diagnostic de game designer | Décision |
+|--------|-----------------------------|----------|
+| « On marche toujours sur la même tuile grise » | le dessus des blocs (là où l'œil se pose 90 % du temps) était peint pareil dans les 7 cercles | un **sol par cercle** (pavés, damier de marbre, ossements, planches mouillées, fer riveté, mousse et racines, chair) et des variantes tirées au hasard |
+| « Manque de classes avec des ruées différentes » ; « mêmes vitesses, mêmes dégâts, des effets qui changent la façon de jouer » | les classes ne se distinguaient que par des chiffres : on ne *sent* pas un +10 % | **chiffres identiques** (vitesse, dégâts, cœurs) ; chaque classe a des **verbes** à elle (voir tableau) |
+| « Supprimer peut-être les attaques, forcer les ruées » | le meilleur moment du jeu est la traversée ; la frappe est un deuxième système concurrent | **la ruée est l'attaque** ; le bouton Frappe devient Art (moins de boutons). La frappe reste en option dans Paramètres pour comparer |
+| « Hitbox de la ruée trop précise, surtout en l'air » | 4 px de marge : il faut viser au pixel, en mouvement ; c'est de la frustration, pas de la maîtrise | boîte de ruée **élargie** (+10 px autour, +6 px de plus en l'air) et **allongée devant** |
+| « Combo de ruées : coupure, puis coupure dans l'autre sens » | enchaîner doit se lire : le joueur a besoin de voir qu'il est « dans le combo » | **chaîne de ruées** : Coupure → Revers (entaille croisée) → Estoc (arrêt sur image, gros dégâts) |
+| « Niveau de vie : un nombre de cœurs » | une barre se lit mal en plein mouvement ; des cœurs se comptent d'un coup d'œil | **5 cœurs** (quarts de cœur pour les petits soins) ; un coup = 1 cœur, un gros coup = 2 |
+| « Jeu nerveux : pas de vagues de survie ; garder les boss ; pas d'énigmes, mais des collectibles » | les vagues et les énigmes cassent le rythme ; l'exploration doit récompenser le mouvement | vagues et énigmes **supprimées** ; **3 ex-voto** cachés par cercle, sur les hauteurs : 4 fragments = 1 cœur de plus |
+| « Toujours la même construction pour la descente » | toujours 3 rangées en zigzag, puits au bout | **plans variés** : 3 à 5 rangées, longueurs au hasard, rangées en cascade (même sens) ou en zigzag, puits droits ou à chicanes |
+| « Effet visuel de ruée différent selon la classe » | la couleur seule ne suffit pas | une **signature** par classe (entailles en X, brume de sang, rayons dorés, feux follets et mottes de terre) |
+| « Bouton pas assez gros » ; « La manette ? » | sur téléphone, les doigts ratent ; la manette marchait en jeu mais pas dans les menus | boutons **plus gros** + réglage de taille ; manette **dans les menus** aussi, et indicateur de connexion |
 
-- **But** : permettre de remplacer un sprite procédural par une planche d'images libre de droits (voir
-  [docs/ASSETS.md](docs/ASSETS.md)) sans toucher au code de jeu.
-- **Comment** : un chargeur d'atlas (`js/atlas.js`) qui lit un fichier JSON (nom de l'animation → cases de la
-  planche) et produit les mêmes objets que `G.Pixel.construire` (`{d, g, w, h, ax}`). Si l'image manque ou échoue,
-  on garde le sprite procédural (**repli** automatique) : le jeu ne casse jamais.
-- **Risque** : mélange de styles (tailles de pixel, palettes). Parade : recolorer les planches avec les rampes de
-  `pixel.js` à l'import, ne remplacer qu'une famille entière à la fois (tous les ennemis d'un cercle).
-- **Fini quand** : un ennemi complet remplacé par une planche CC0, avec crédit dans `docs/ASSETS.md`.
+### Les classes de la v3 : des verbes, pas des chiffres
 
-### Lot 8 : gardiens des cercles 3 à 6
+Base commune : 1 saut, 1 ruée en l'air, saut mural, 5 cœurs, mêmes vitesse et dégâts. Toucher en ruée rend la ruée
+et les sauts (on reste en l'air tant qu'on frappe juste).
 
-- Aujourd'hui, seuls les cercles 2 et 7 ont un gardien ; les autres finissent par une épreuve à vagues.
-- Un gardien par péché (l'Avare des Ossuaires, le Batelier du Fleuve, l'Hérésiarque de Dis, la Pendue du Bois),
-  chacun avec deux phases et une cinématique (il suffit d'écrire ses répliques dans `R.cinematiques`).
-- Méthode : prototype en boîte grise (rectangles), réglage des télégraphes d'attaque, puis habillage.
+| Classe | Mouvement | Verbe signature | Ce que ça change dans la façon de jouer |
+|--------|-----------|-----------------|------------------------------------------|
+| **Chasseur** | 1 saut, **2 ruées** | **Double ruée** : deux traversées en l'air, recharge plus courte | le plus libre en l'air ; on enchaîne les ennemis dispersés |
+| **Saignée** | **2 sauts**, 1 ruée | **Suspension** : chaque ruée qui touche la fige un instant en l'air (la gravité s'arrête) | jongleuse : elle ne redescend pas tant qu'elle touche |
+| **Pénitent** | 1 saut, 1 ruée | **Météore** (ruée vers le bas : plongeon jusqu'au sol, onde de choc) et **Ricochet** (une ruée dans un mur repart dans l'autre sens, rendue) ; brise les boucliers | lourd et vertical : il tombe sur les groupes et rebondit entre les murs |
+| **Fossoyeuse** | **3 sauts**, 1 ruée | **Piétinement** : retomber sur un ennemi l'étourdit et rend tous les sauts | elle saute de tête en tête, comme on marche sur des tombes |
 
-### Lot 9 : équilibrage et difficulté
+### Lots de la v3
 
-- Télémétrie locale (morts par cercle, temps par rangée, rang moyen) affichée dans les Chroniques, exportable.
-- Mode « Chasse facile » (dégâts reçus ×0,6) et « Nuit sans fin » (après la fin, rejouer avec les ennemis du cercle 7
-  partout), réglés par `jeu.difficulte` qui existe déjà.
-
-### Lot 10 : manette et finitions
-
-- Manette (API Gamepad) branchée sur la même table d'actions que le clavier.
-- Écran de fin enrichi : rang de style moyen, titre RPG final, comparaison avec les meilleures nuits.
-- Traduction anglaise : tous les textes sont déjà regroupés dans `recit.js` et `recit-v2.js`.
-
-### Lot 11 : performance et diffusion
-
-- Mesure sur téléphone d'entrée de gamme ; mise en cache des images de morceaux hors écran.
-- Application web installable (manifeste, service worker) pour jouer hors ligne.
+| Lot | Objectif de design | Contenu | Risque, et parade |
+|-----|--------------------|---------|-------------------|
+| **7. La Ruée** | *Nervosité* : un seul verbe, profond | hitbox élargie, chaîne Coupure/Revers/Estoc, ruée vers le bas qui rebondit (pogo), mode « ruée seule » par défaut, classes à verbes, signatures visuelles, chiffres unifiés | perdre la frappe déçoit : elle reste en option ; niveaux trop durs avec 1 seul saut : saut un peu plus haut, essai de fumée sur chaque classe |
+| **8. Les Cœurs** | lisibilité | 5 cœurs, quarts de cœur, dégâts 1 ou 2, fioles (+2), riposte (½ cœur), bain de sang (¼), Vigueur (+1 cœur tous les 3 points), sauvegarde v3 | régression de tous les calculs de vie : tout passe par `blesser` et `soigner`, essai automatisé |
+| **9. Le Monde** | *La descente* et le rythme | fin des vagues et des énigmes, ex-voto, plans de descente variés, sols par cercle | niveaux impraticables : validateur, carte, fumée sur 7 cercles × 4 classes |
+| **10. Les Mains** | accessibilité | gros boutons tactiles (réglage 3 tailles), manette dans les menus, aide manette | — |
 
 ---
 
-## 5. Risques transverses
+## 5. Lots suivants (proposés)
+
+### Lot 11 : sprites externes (optionnel, sans casser le style procédural)
+
+- **But** : remplacer un sprite procédural par une planche libre de droits (voir [docs/ASSETS.md](docs/ASSETS.md)).
+- **Comment** : chargeur d'atlas (`js/atlas.js`) qui produit les mêmes objets que `G.Pixel.construire`
+  (`{d, g, w, h, ax}`), avec **repli** automatique sur le sprite procédural si l'image manque.
+- **Risque** : mélange de styles. Parade : recoloration à l'import, une famille entière à la fois.
+
+### Lot 12 : gardiens des cercles 1, 3 à 6
+
+- Aujourd'hui, seuls les cercles 2 et 7 ont un gardien. Un gardien par péché (l'Avare des Ossuaires, le Batelier du
+  Fleuve, l'Hérésiarque de Dis, la Pendue du Bois), deux phases, une cinématique chacun.
+- Méthode : prototype en boîte grise, réglage des télégraphes, puis habillage. Avec la ruée comme seule attaque, chaque
+  gardien doit offrir des **fenêtres de traversée** lisibles.
+
+### Lot 13 : équilibrage, difficulté, finitions
+
+- Télémétrie locale (morts par cercle, temps par rangée, rang moyen) dans les Chroniques.
+- Modes « Chasse facile » et « Nuit sans fin » via `jeu.difficulte`. Écran de fin enrichi. Traduction anglaise.
+
+### Lot 14 : performance et diffusion
+
+- Mesure sur téléphone d'entrée de gamme ; application web installable (manifeste, service worker).
+
+---
+
+## 6. Risques transverses
 
 | Risque | Probabilité | Impact | Parade |
 |--------|-------------|--------|--------|

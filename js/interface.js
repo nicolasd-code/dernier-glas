@@ -91,11 +91,12 @@
       const C = R.classes[id];
       const b = document.createElement('button');
       b.type = 'button'; b.className = 'carte-classe';
-      const barre = n => '<span class="barre">' + [1, 2, 3, 4, 5].map(i => '<i class="' + (i <= n ? 'on' : '') + '"></i>').join('') + '</span>';
+      // v3 : mêmes chiffres pour toutes les classes ; la carte montre les sauts et ruées en l'air, et le verbe signature
+      const barre = n => '<span class="barre">' + [1, 2, 3].map(i => '<i class="' + (i <= n ? 'on' : '') + '"></i>').join('') + '</span>';
       b.innerHTML = '<canvas width="96" height="40" aria-hidden="true"></canvas>' +
         '<div><h3>' + C.nom + '</h3><p class="epithete">' + C.titre + '</p></div>' +
         '<div style="display:grid;gap:8px;align-content:start"><p class="lore">' + C.recit + '</p>' +
-        '<div class="stats"><span>Vie</span>' + barre(C.stats.vie) + '<span>Force</span>' + barre(C.stats.force) + '<span>Vitesse</span>' + barre(C.stats.vitesse) + '</div>' +
+        '<div class="stats"><span>Sauts</span>' + barre(C.stats.sauts) + '<span>Ruées</span>' + barre(C.stats.ruees) + '<span>Signature</span><b class="verbe">' + C.verbe + '</b></div>' +
         '<ul>' + C.armes.map(a => '<li>' + a + '</li>').join('') + '</ul></div>' +
         '<span class="bouton principal choisir">Descendre</span>';
       b.onclick = () => { G.Son.jouer('relique'); lancer(() => jeu.nouvellePartie(id)); };
@@ -162,6 +163,13 @@
     majBoutons(J) {
       if (!J) return;
       const fr = $('controles').querySelector('.t-frappe');
+      // v3 : sans frappe classique, ce bouton est celui de l'Art
+      const classique = G.Joueur.frappeClassique();
+      if (document.body.classList.contains('frappe-classique') !== classique) {
+        document.body.classList.toggle('frappe-classique', classique);
+        fr.querySelector('.lib-frappe').textContent = classique ? 'Frappe' : 'Art';
+        fr.setAttribute('aria-label', classique ? 'Frapper (maintenir quand la jauge est pleine : Art)' : 'Art (quand la jauge est pleine)');
+      }
       const pret = J.ferveur >= G.Joueur.coutArt(J);
       if (fr.classList.contains('pret') !== pret) fr.classList.toggle('pret', pret);
       const h = pret ? '100%' : Math.round(J.ferveur / G.Joueur.coutArt(J) * 100) + '%';

@@ -94,39 +94,82 @@
   }
 
   // ---------------------------------------------------------------- traversée : la ruée fend ce qu'elle croise
-  const DEG_RUEE = { chasseur: 16, saignee: 14, penitent: 22, fossoyeuse: 18 };
+  // v3 : la ruée est l'attaque principale.
+  //  - boîte LARGE (playtest : « trop précis, surtout en l'air ») : 10 px autour au sol, 16 px en l'air, plus 12 px
+  //    devant, dans le sens de la ruée ;
+  //  - chaîne : J.etape vaut 1 (Coupure), 2 (Revers : entaille dans l'autre sens) ou 3 (Estoc : arrêt sur image,
+  //    gros dégâts, gros recul). L'étape avance quand on relance une ruée peu après une ruée qui a touché ;
+  //  - ruée droit vers le bas : rebond (pogo) sur le premier ennemi touché ;
+  //  - un bouclier de face pare la ruée (sauf Pénitent, talent Brise-garde, ruée vers le bas) : on rebondit en arrière.
+  const DEG_RUEE = 18;
+  const ETAPES = [null, { nom: null, mult: 1, angle: -0.55, long: 16 }, { nom: 'REVERS', mult: 1.25, angle: 0.55, long: 18 }, { nom: 'ESTOC', mult: 2, angle: 0, long: 30 }];
+  function boiteRuee(J) {
+    const air = !J.sol || J.rueeDy !== 0, m = air ? 16 : 10, av = 12;
+    let bx = J.x - m, by = J.y - m, bw = J.w + 2 * m, bh = J.h + 2 * m;
+    if (J.rueeDx > 0) bw += av; else if (J.rueeDx < 0) { bx -= av; bw += av; }
+    if (J.rueeDy > 0) bh += av; else if (J.rueeDy < 0) { by -= av; bh += av; }
+    return [bx, by, bw, bh];
+  }
   function traverser(J, jeu) {
-    const bx = J.x - 4, by = J.y - 2, bw = J.w + 8, bh = J.h + 4;
-    const col = G.Joueur.couleurRuee(J);
+    const [bx, by, bw, bh] = boiteRuee(J);
+    const col = G.Joueur.couleurRuee(J), et = ETAPES[J.etape || 1];
+    const pogo = J.rueeDy > 0.9;
     const fendre = (cx, cy) => {
-      const l = 16;
-      FX.entaille(cx - J.rueeDx * l - J.rueeDy * 4, cy - J.rueeDy * l + J.rueeDx * 4, cx + J.rueeDx * l + J.rueeDy * 4, cy + J.rueeDy * l - J.rueeDx * 4, col, 0.22);
+      // entaille orientée selon l'étape : Coupure et Revers se croisent, l'Estoc est un long trait droit
+      const a = Math.atan2(J.rueeDy, J.rueeDx || J.face) + et.angle * (J.rueeDx < 0 ? -1 : 1), l = et.long;
+      const ux = Math.cos(a), uy = Math.sin(a);
+      FX.entaille(cx - ux * l, cy - uy * l, cx + ux * l, cy + uy * l, col, J.etape === 3 ? 0.3 : 0.22);
+      if (J.classe === 'chasseur') FX.entaille(cx - uy * l * 0.6, cy + ux * l * 0.6, cx + uy * l * 0.6, cy - ux * l * 0.6, '#ffffff', 0.12); // en X
+      else if (J.classe === 'saignee') FX.sang(cx, cy, J.face, 12, 0.7);
+      else if (J.classe === 'penitent') { FX.lumiere(cx, cy, 56, 1, 0.22, col); for (let k = 0; k < 3; k++) FX.particule(cx + (k - 1) * 6, cy, 0, -300, 0.2, '#fff2c8', 1, FX.EMIS); }
+      else if (J.classe === 'fossoyeuse') for (let k = 0; k < 5; k++) FX.particule(cx, cy, (Math.random() - 0.5) * 80, -40 - Math.random() * 60, 0.7, '#8dffc8', 1, FX.EMIS | FX.MONTE);
       FX.etincelles(cx, cy, 10, '#ffffff', 0.8);
       FX.lumiere(cx, cy, 40, 0.9, 0.18, col);
       J.coupeT = 0.12;
-      // la ruée est rendue : on enchaîne
-      J.ruees = Math.max(J.ruees, 1 + J.mods.ruees); J.rueeCd = 0; J.sauts = Math.max(J.sauts, 1);
+      // la ruée est rendue : on enchaîne ; la chaîne passera à l'étape suivante
+      G.Joueur.recharger(J); J.rueeCd = 0; J.chaineTouche = true;
       J.rueeT = Math.max(J.rueeT, 0.05);
-      G.Son.jouer('lame', 1.3); G.Son.jouer('touche', 0.8);
+      if (J.D.suspension) J.suspenduT = J.D.suspension;  // la Saignée reste en l'air
+      G.Son.jouer('lame', J.etape === 3 ? 0.8 : J.etape === 2 ? 1.15 : 1.3); G.Son.jouer('touche', 0.8);
     };
-    const deg = (DEG_RUEE[J.classe] + J.mods.rueeBlesse) * G.Joueur.puissance(J);
+    const deg = (DEG_RUEE + J.mods.rueeBlesse) * G.Joueur.puissance(J) * et.mult;
+    const opts = { ruee: true, art: !!J.D.briseGarde, vertical: pogo ? 'bas' : J.rueeDy < -0.5 ? 'haut' : null, fort: J.etape === 3 };
+    let premier = J.rueeTouches.size === 0;
     for (const e of jeu.ennemis) {
       if (e.mort || J.rueeTouches.has(e)) continue;
       if (!U.chevauche(bx, by, bw, bh, e.x, e.y, e.w, e.h)) continue;
       J.rueeTouches.add(e);
       const cx = e.x + e.w / 2, cy = e.y + e.h / 2;
+      if (toucher(jeu, e, deg, J.face, opts) === false) {
+        // paré par un bouclier : la ruée s'arrête net et le héros est repoussé
+        J.rueeT = 0; J.vx = -J.face * 200; J.vy = Math.min(J.vy, -120); J.chaineTouche = false;
+        return;
+      }
       fendre(cx, cy);
-      toucher(jeu, e, deg, J.face, { art: true, ruee: true });
-      if (!e.mort) { e.etourdi = Math.max(e.etourdi, 0.45); e.alerte = 0; if (e.etat === 'armer') e.etat = 'repos'; }
-      if (J.classe === 'saignee') G.Joueur.soigner(J, 2);
-      // combo de ruée : impact frame (le monde s'efface, seuls restent le héros et ses victimes)
+      if (!e.mort) { e.etourdi = Math.max(e.etourdi, J.etape === 3 ? 0.8 : 0.45); e.alerte = 0; if (e.etat === 'armer') e.etat = 'repos'; if (J.etape === 3 && !e.D.fixe) e.vx = J.face * 260; }
+      if (premier && et.nom) {
+        FX.texte(et.nom, cx, e.y - 12, J.etape === 3 ? '#ffd27a' : '#efe7d8', 0.6);
+        G.Style.ajouter(jeu, J.etape === 3 ? 'estoc' : 'revers', cx, cy);
+        if (J.etape === 3) { FX.impact(0.08, [J, e]); FX.arreter(0.09); FX.secouer(7); E.vibre(45); }
+      }
+      premier = false;
+      // pogo : la ruée vers le bas rebondit sur le premier ennemi
+      if (pogo) { J.rueeT = 0; G.Joueur.rebondir(J); G.Style.ajouter(jeu, 'pogo', cx, cy); return; }
+      // plusieurs ennemis dans la même ruée : impact frame (le monde s'efface, seuls restent le héros et ses victimes)
       if (J.rueeTouches.size === 2) { FX.texte('DOUBLE TRAVERSÉE', cx, e.y - 10, '#ffd27a', 0.9); FX.impact(0.07, [J, ...J.rueeTouches]); FX.arreter(0.07); }
       else if (J.rueeTouches.size >= 3) { FX.texte('MASSACRE', cx, e.y - 10, '#ff4d58', 1); FX.impact(0.1, [J, ...J.rueeTouches]); FX.arreter(0.1); FX.secouer(8); if (J.rueeTouches.size === 3) G.Style.ajouter(jeu, 'massacre', cx, cy); }
       else if (e.mort) FX.impact(0.045, [J, e]);
     }
     const b = jeu.boss;
     if (b && !b.mort && !J.rueeTouches.has(b)) for (const r of G.Boss.boites(b)) if (U.chevauche(bx, by, bw, bh, r[0], r[1], r[2], r[3])) {
-      J.rueeTouches.add(b); fendre(r[0] + r[2] / 2, r[1] + r[3] / 2); G.Boss.toucher(jeu, b, deg, J.face); break;
+      J.rueeTouches.add(b); fendre(r[0] + r[2] / 2, r[1] + r[3] / 2); G.Boss.toucher(jeu, b, deg, J.face);
+      if (pogo) { J.rueeT = 0; G.Joueur.rebondir(J); }
+      break;
+    }
+    // la ruée casse aussi les projectiles ennemis qu'elle croise (plus de frappe pour les renvoyer)
+    for (const p of jeu.projectiles) {
+      if (p.camp !== 'e' || p.mort || !p.cassable) continue;
+      if (U.chevauche(bx, by, bw, bh, p.x - p.r, p.y - p.r, p.r * 2, p.r * 2)) { p.mort = true; FX.etincelles(p.x, p.y, 8, '#ffffff'); G.Son.jouer('bouclier'); J.ferveur = Math.min(100, J.ferveur + 3); }
     }
   }
 
@@ -136,7 +179,7 @@
     const J = jeu.J;
     const [ex, ey] = [e.x + e.w / 2, e.y + e.h / 2];
     // bouclier du Porte-Cloche : de face, il pare (sauf coup d'en haut, Art ou ennemi brisé)
-    if (e.D.bouclier && !opts.art && opts.vertical !== 'bas' && e.etourdi <= 0 && e.etat !== 'repos' && e.etat !== 'frappe' && !G.RPG.a(J, 'briseGarde')) {
+    if (e.D.bouclier && !opts.art && !opts.pietine && opts.vertical !== 'bas' && e.etourdi <= 0 && e.etat !== 'repos' && e.etat !== 'frappe' && !G.RPG.a(J, 'briseGarde') && !J.D.briseGarde) {
       const deFace = (J.x + J.w / 2 - ex) * e.face > 0;
       if (deFace) {
         FX.etincelles(ex + e.face * 8, ey, 10, '#ffd27a'); G.Son.jouer('bouclier'); FX.arreter(0.04); FX.secouer(2);
@@ -154,7 +197,7 @@
     G.Joueur.aTouche(J, d);
     jeu.ajouterCombo(1);
     // style : les coups de l'Art et des pièges sont comptés ailleurs (à l'Art lancé, à la mise à mort)
-    const cle = opts.piege ? null : opts.ruee ? 'ruee' : opts.art ? null : J.sol ? 'frappe' : 'aerien';
+    const cle = opts.piege || opts.pietine ? null : opts.ruee ? 'ruee' : opts.art ? null : J.sol ? 'frappe' : 'aerien';
     if (cle) G.Style.ajouter(jeu, cle, ex, ey);
     const recul = e.D.fixe ? 0 : (opts.fort ? 1.6 : 1) * (e.type === 'porteCloche' ? 0.35 : 1);
     if (!e.D.fixe) {
@@ -209,7 +252,7 @@
     if (J.mort || J.envers) return;
     const d2 = U.dist2(ex, ey, J.x + J.w / 2, J.y + J.h / 2);
     if (d2 > PORTEE_BAIN * PORTEE_BAIN) return;
-    const soin = (5 + e.vieMax * 0.08) * (J.classe === 'saignee' ? 1.5 : 1);
+    const soin = (5 + e.vieMax * 0.08);
     if (J.vie < J.vieMax) {
       G.Joueur.soigner(J, soin);
       // le sang « remonte » vers le héros
@@ -448,5 +491,5 @@
     }
   }
 
-  G.Combat = { traverser, frapper, majAttaque, boiteAttaque, toucher, tuer, exploser, art, ecrasement, tirer, onde, majProjectiles, dessinerProjectiles, semerEchos, poserFiole, majButins, dessinerButins };
+  G.Combat = { traverser, boiteRuee, frapper, majAttaque, boiteAttaque, toucher, tuer, exploser, art, ecrasement, tirer, onde, majProjectiles, dessinerProjectiles, semerEchos, poserFiole, majButins, dessinerButins };
 })(window.G);

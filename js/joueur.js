@@ -2,8 +2,12 @@
  * Le Dernier Glas : le héros. Tout est réglé pour la nervosité :
  *  - accélération quasi instantanée, freinage sec, gravité plus forte à la descente, saut coupé quand on relâche,
  *    sommet de saut un peu suspendu (précision), temps de grâce au bord du vide (coyote) et saut mémorisé ;
- *  - double saut, glissade et saut contre les murs, ruée dans les huit directions (invulnérable pendant la ruée) ;
- *  - frappe de côté, vers le haut, vers le bas (rebond sur les ennemis et les pics, qui rend sauts et ruées) ;
+ *  - glissade et saut contre les murs, ruée dans les huit directions (invulnérable pendant la ruée) ;
+ *  - v3 « La Ruée » : la ruée EST l'attaque. Elle fend ce qu'elle traverse (combat.js, traverser), s'enchaîne
+ *    (Coupure → Revers → Estoc) et rebondit vers le haut quand on la lance vers le bas sur un ennemi ou des pics ;
+ *    la frappe d'origine n'existe plus qu'en option (Paramètres, « Frappe classique ») ;
+ *  - les classes ont les mêmes chiffres (vitesse, dégâts, vie) et se distinguent par leurs VERBES : sauts et ruées
+ *    en l'air, suspension, météore et ricochet, piétinement (voir CLASSES) ;
  *  - riposte : la vie perdue reste un instant récupérable en frappant (comme dans Bloodborne) ;
  *  - Ferveur : se remplit en frappant, se dépense en Art ; fioles de sang pour se soigner.
  */
@@ -12,18 +16,34 @@
   const U = G.util, T = G.T, E = G.Entree, FX = G.Effets;
 
   const K = {
-    GRAV: 1500, CHUTE: 1.55, COUPE: 2.0, SOMMET: 0.55, SAUT: 470, SAUT2: 430, CHUTE_MAX: 440, MUR_GLISSE: 72,
+    GRAV: 1500, CHUTE: 1.55, COUPE: 2.0, SOMMET: 0.55, SAUT: 488, SAUT2: 430, CHUTE_MAX: 440, MUR_GLISSE: 72,
     ACC_SOL: 2700, ACC_AIR: 1900, FREIN_SOL: 3400, FREIN_AIR: 1300, // coyote et tampon : voir G.Reglages.aideSaut()
-    RUEE_V: 430, RUEE_T: 0.14, RUEE_CD: 0.26, MUR_VX: 200, MUR_VY: 370, MUR_VERROU: 0.13, REBOND: 365
+    RUEE_V: 430, RUEE_T: 0.14, RUEE_CD: 0.26, MUR_VX: 200, MUR_VY: 370, MUR_VERROU: 0.13, REBOND: 365,
+    CHAINE: 0.75,        // v3 : délai pour enchaîner la ruée suivante après une ruée qui a touché
+    METEORE_V: 640       // v3 : vitesse de chute du météore du Pénitent
   };
 
+  // v3 : mêmes chiffres pour tous (playtest : « on met toutes les classes à la même vitesse, au même dégât »).
+  // Ce qui change, ce sont les verbes :
+  //   sauts  : sauts en l'air en plus du premier (0 = saut simple, 1 = double saut, 2 = triple saut)
+  //   ruees  : ruées en l'air en plus de la première
+  //   rueeCd : recharge de la ruée (s) ; suspension : la ruée qui touche fige en l'air (s) ;
+  //   meteore : la ruée vers le bas devient un plongeon jusqu'au sol ; ricochet : une ruée dans un mur repart ;
+  //   briseGarde : traverse les boucliers ; pietine : retomber sur un ennemi l'étourdit et rend les sauts.
+  // vie, degats, cadence et portee ne servent qu'à la frappe classique (option) et aux anciennes formules.
+  const COMMUN = { vie: 100, vitesse: 140, degats: 12, cadence: 0.22, portee: [34, 28], armure: 1, ferveur: 6, sauts: 0, ruees: 0, rueeCd: 0.26 };
   const CLASSES = {
-    chasseur: { vie: 100, vitesse: 140, degats: 12, cadence: 0.2, portee: [30, 26], art: 'tromblon', armure: 1, ferveur: 7 },
-    saignee: { vie: 80, vitesse: 148, degats: 6, cadence: 0.13, tir: true, art: 'hemorragie', armure: 1, ferveur: 4.5, vol: 3 },
-    penitent: { vie: 140, vitesse: 126, degats: 22, cadence: 0.36, portee: [44, 34], art: 'sentence', armure: 0.8, superArmure: true, ferveur: 9 },
-    // v2 : allonge de la pelle, cadence moyenne ; elle « récolte » : chaque mise à mort remplit la Ferveur (ferveurMort)
-    fossoyeuse: { vie: 115, vitesse: 134, degats: 15, cadence: 0.26, portee: [40, 28], art: 'exhumation', armure: 0.95, ferveur: 5, ferveurMort: 12 }
+    chasseur: Object.assign({}, COMMUN, { art: 'tromblon', ruees: 1, rueeCd: 0.18, verbe: 'doubleRuee' }),
+    saignee: Object.assign({}, COMMUN, { art: 'hemorragie', sauts: 1, suspension: 0.42, rueeLongue: 1.2, verbe: 'suspension' }),
+    penitent: Object.assign({}, COMMUN, { art: 'sentence', meteore: true, ricochet: 2, briseGarde: true, verbe: 'meteore' }),
+    fossoyeuse: Object.assign({}, COMMUN, { art: 'exhumation', sauts: 2, pietine: true, verbe: 'pietinement' })
   };
+  // Sauts et ruées disponibles en l'air (base de la classe + reliques + talents). Un seul endroit pour les recharger.
+  const sautsMax = J => J.D.sauts + J.mods.sauts;
+  const rueesMax = J => 1 + J.D.ruees + J.mods.ruees;
+  function recharger(J) { J.sauts = Math.max(J.sauts, sautsMax(J)); J.ruees = Math.max(J.ruees, rueesMax(J)); J.ricochets = J.D.ricochet || 0; }
+  // Mode « ruée seule » (par défaut) : pas de frappe, le bouton Frappe lance l'Art.
+  const frappeClassique = () => G.Reglages.lire('frappe');
   const COUT_ART = 34;
   // L'Art coûte un quart de moins avec le talent « Art allégé » (Foi 6).
   const coutArt = J => (G.RPG.a(J, 'artAllege') ? Math.round(COUT_ART * 0.75) : COUT_ART);
@@ -36,7 +56,7 @@
     const J = {
       classe, D, x: 0, y: 0, w: 10, h: 20, vx: 0, vy: 0, face: 1, sol: false, murG: false, murD: false,
       vie: D.vie, vieMax: D.vie, riposte: 0, riposteT: 0, ferveur: 0, fioles: 3, fiolesMax: 3,
-      coyote: 0, sauts: 1, ruees: 1, rueeT: 0, rueeCd: 0, rueeDx: 0, rueeDy: 0, verrou: 0, descendre: 0,
+      coyote: 0, sauts: D.sauts, ruees: 1 + D.ruees, ricochets: D.ricochet || 0, suspenduT: 0, etape: 0, chaineT: 0, chaineTouche: false, rueeT: 0, rueeCd: 0, rueeDx: 0, rueeDy: 0, verrou: 0, descendre: 0,
       attaque: null, attaqueCd: 0, combo: 0, comboT: 0, artT: 0, boireT: 0, ecrase: false,
       invuln: 0, blesseT: 0, mort: false, animT: 0, atterrit: 0, traineT: 0, pasT: 0,
       sur: { x: 0, y: 0 }, surT: 0, solAvant: false, glisse: false,
@@ -54,7 +74,7 @@
     const niv = jeu.niv;
     if (J.mort) return;
     J.animT += dt;
-    for (const k of ['invuln', 'blesseT', 'attaqueCd', 'rueeCd', 'verrou', 'descendre', 'atterrit', 'artT', 'comboT']) if (J[k] > 0) J[k] -= dt;
+    for (const k of ['invuln', 'blesseT', 'attaqueCd', 'rueeCd', 'verrou', 'descendre', 'atterrit', 'artT', 'comboT', 'chaineT', 'suspenduT']) if (J[k] > 0) J[k] -= dt;
     if (J.comboT <= 0) J.combo = 0;
     // riposte : retenue un instant, puis s'efface
     if (J.riposteT > 0) J.riposteT -= dt; else if (J.riposte > 0) J.riposte = Math.max(0, J.riposte - dt * 22);
@@ -92,8 +112,10 @@
       J.fioles--; J.boireT = 0.22; G.Son.jouer('boire');
       FX.texte('FIOLE', J.x + J.w / 2, J.y - 8, '#ff4d58', 0.7);
     }
-    // ---- Art : maintenir Frappe quand la Ferveur est pleine
-    if (E.tenu('frappe')) {
+    // ---- Art : maintenir Frappe quand la Ferveur est pleine (frappe classique) ; en mode « ruée seule », Frappe = Art
+    const classique = frappeClassique();
+    if (!classique && E.recent('frappe', 0.12)) { E.consommer('frappe'); if (J.ferveur >= coutArt(J) && J.boireT <= 0 && J.rueeT <= 0) { J.ferveur -= coutArt(J); J.attaque = null; G.Combat.art(J, jeu); } else G.Son.jouer('bouclier', 0.4); }
+    if (classique && E.tenu('frappe')) {
       J.tenuFrappe = (J.tenuFrappe || 0) + dt;
       if (J.tenuFrappe >= 0.4 && !J.artPris && J.ferveur >= coutArt(J) && J.rueeT <= 0) {
         J.artPris = true; J.ferveur -= coutArt(J); J.attaque = null; G.Combat.art(J, jeu);
@@ -113,17 +135,23 @@
       }
       if (J.sol && dy > 0) dy = 0, dx = dx || J.face;
       if (dx) J.face = dx > 0 ? 1 : -1;
-      J.rueeDx = dx; J.rueeDy = dy; J.rueeT = K.RUEE_T * (J.classe === 'saignee' ? 1.15 : 1) * (fantome ? 1.25 : 1);
-      J.rueeCd = K.RUEE_CD * (1 - Math.min(0.4, J.rpg.recharge)) * (fantome ? 0.5 : 1); J.invuln = Math.max(J.invuln, J.rueeT + 0.06);
+      // chaîne : une ruée lancée peu après une ruée qui a touché passe à l'étape suivante (Coupure → Revers → Estoc)
+      J.etape = J.chaineT > 0 && J.chaineTouche ? J.etape % 3 + 1 : 1;
+      J.chaineTouche = false; J.chaineT = 0;
+      J.rueeDx = dx; J.rueeDy = dy; J.rueeT = K.RUEE_T * (J.D.rueeLongue || 1) * (fantome ? 1.25 : 1);
+      J.rueeCd = J.D.rueeCd * (1 - Math.min(0.4, J.rpg.recharge)) * (fantome ? 0.5 : 1); J.invuln = Math.max(J.invuln, J.rueeT + 0.06);
       if (!J.sol) J.ruees--;
-      J.attaque = null; J.ecrase = false; J.traineT = 0; J.rueeTouches = new Set(); J.coupeT = 0;
+      J.attaque = null; J.ecrase = false; J.traineT = 0; J.rueeTouches = new Set(); J.coupeT = 0; J.suspenduT = 0; J.rebond = false;
       J.rueeX0 = J.x + J.w / 2; J.rueeY0 = J.y + J.h / 2;
       G.Son.jouer('ruee'); E.vibre(12);
       FX.poussiere(J.x + J.w / 2, J.y + J.h, 8, -J.face);
-      // éclat de départ : anneau, étincelles projetées vers l'arrière
-      const cc = couleurRuee(J);
-      FX.anneau(J.rueeX0, J.rueeY0, 2, 14, 0.18, cc);
-      for (let k = 0; k < 10; k++) FX.particule(J.rueeX0, J.rueeY0 + (Math.random() - 0.5) * 14, -dx * (120 + Math.random() * 180), -dy * (120 + Math.random() * 180) + (Math.random() - 0.5) * 40, 0.2 + Math.random() * 0.15, cc, 1, FX.EMIS | FX.FROTTE);
+      // météore du Pénitent : la ruée droit vers le bas, en l'air, devient un plongeon jusqu'au sol (onde de choc)
+      if (J.D.meteore && dy > 0.9 && !J.sol) {
+        J.rueeT = 0; J.ecrase = true; J.invuln = Math.max(J.invuln, 0.35);
+        J.attaque = { t: 0, dur: 9, dir: 'bas', id: idAttaque++, fin: false, touches: new Set(), meteore: true };
+        G.Son.jouer('lameLourde');
+      }
+      signatureDepart(J, dx, dy);
     }
 
     // ---- art (compétence de classe)
@@ -133,8 +161,8 @@
       G.Combat.art(J, jeu);
     } else if (E.recent('art', 0.12) && J.ferveur < coutArt(J)) { E.consommer('art'); }
 
-    // ---- frappe
-    if ((E.recent('frappe', 0.14) || (E.tenu('frappe') && J.tenuFrappe > 0.16)) && J.attaqueCd <= 0 && J.boireT <= 0 && J.rueeT <= 0 && !J.ecrase) {
+    // ---- frappe (option « frappe classique » seulement)
+    if (classique && (E.recent('frappe', 0.14) || (E.tenu('frappe') && J.tenuFrappe > 0.16)) && J.attaqueCd <= 0 && J.boireT <= 0 && J.rueeT <= 0 && !J.ecrase) {
       E.consommer('frappe');
       G.Combat.frapper(J, jeu);
     }
@@ -145,12 +173,19 @@
       J.traineT -= dt;
       if (J.coupeT > 0) J.coupeT -= dt;
       if (J.traineT <= 0) { J.traineT = 0.018; FX.traine(image(J), J.x + J.w / 2, J.y + J.h, J.face, 0.24, couleurRuee(J)); }
-      // lignes de vitesse
-      for (let k = 0; k < 2; k++) FX.particule(J.x + J.w / 2 - J.rueeDx * 6 + (Math.random() - 0.5) * 6, J.y + 3 + Math.random() * (J.h - 4), -J.rueeDx * 60, -J.rueeDy * 60, 0.12, k ? '#ffffff' : couleurRuee(J), 1, FX.EMIS);
+      signatureTrainee(J);
       G.Combat.traverser(J, jeu);
-      if (J.rueeT <= 0) { J.vx *= 0.65; J.vy = J.rueeDy < 0 ? J.vy * 0.45 : J.vy * 0.3; }
+      // ruée vers le bas sur des pics : on rebondit dessus au lieu de s'y empaler
+      if (J.rueeT > 0 && J.rueeDy > 0.5 && G.Monde.pics(niv, { x: J.x - 2, y: J.y + 4, w: J.w + 4, h: J.h + 6 })) { J.rueeT = 0; rebondir(J); FX.etincelles(J.x + J.w / 2, J.y + J.h + 2, 8, '#ffffff'); G.Son.jouer('bouclier'); }
+      if (J.rueeT <= 0 && J.rebond) J.rebond = false; // rebond (pogo, pics) : on garde l'élan vers le haut
+      else if (J.rueeT <= 0) {
+        J.vx *= 0.65; J.vy = J.rueeDy < 0 ? J.vy * 0.45 : J.vy * 0.3;
+        // la chaîne reste ouverte un instant si la ruée a touché
+        J.chaineT = J.chaineTouche ? K.CHAINE : 0;
+      }
     } else if (J.ecrase) {
-      J.vx = 0; J.vy = 560;
+      J.vx = 0; J.vy = J.attaque && J.attaque.meteore ? K.METEORE_V : 560;
+      if (J.attaque && J.attaque.meteore && Math.random() < 0.8) signatureTrainee(J, true);
     } else {
       // ---- horizontal
       const lent = J.boireT > 0 ? 0.4 : J.attaque && J.sol && J.classe === 'penitent' ? 0.35 : 1;
@@ -177,17 +212,18 @@
           const cote = contreMur ? (murG ? 1 : -1) : J.murCote;
           J.murCoyote = 0;
           J.vx = cote * K.MUR_VX; J.vy = -K.MUR_VY; J.sautT = 0; J.face = cote; J.verrou = K.MUR_VERROU;
-          J.ruees = 1 + J.mods.ruees; J.sauts = 1 + J.mods.sauts;
+          recharger(J);
           G.Son.jouer('saut'); FX.poussiere(cote > 0 ? J.x : J.x + J.w, J.y + J.h / 2, 6, cote);
         } else if (J.sauts > 0) {
           E.consommer('saut');
           J.sauts--; sauter(J, K.SAUT2); G.Son.jouer('doubleSaut');
-          FX.anneau(J.x + J.w / 2, J.y + J.h, 2, 12, 0.2, '#b7abc3');
+          FX.anneau(J.x + J.w / 2, J.y + J.h, 2, 12, 0.2, J.D.sauts >= 2 ? '#8dffc8' : '#b7abc3');
           FX.poussiere(J.x + J.w / 2, J.y + J.h, 6, 0, '#8a7f98');
         }
       }
-      // ---- gravité
+      // ---- gravité (la Saignée suspendue après une ruée qui touche flotte un instant)
       let g = K.GRAV;
+      if (J.suspenduT > 0) { g = 0; J.vy = U.approche(J.vy, 0, 2400 * dt); if (Math.random() < 0.3) FX.particule(J.x + Math.random() * J.w, J.y + J.h, 0, 40, 0.4, '#c42a3a', 1, 0); }
       if (J.vy > 0) g *= K.CHUTE;
       else if (!E.tenu('saut') && J.sautT > 0.14) g *= K.COUPE;
       else if (Math.abs(J.vy) < 45) g *= K.SOMMET;
@@ -212,9 +248,14 @@
       if (J.sol && J.vy > 0) J.vy = 0;
       if (J.plafond && J.vy < 0) J.vy = 0;
     }
-    if ((J.murG && J.vx < 0) || (J.murD && J.vx > 0)) { if (J.rueeT <= 0) J.vx = 0; }
+    if ((J.murG && J.vx < 0) || (J.murD && J.vx > 0)) {
+      // ricochet du Pénitent : une ruée dans un mur repart dans l'autre sens, rendue (deux fois avant de toucher le sol)
+      if (J.rueeT > 0 && J.D.ricochet && J.rueeDx && J.ricochets > 0) ricocher(J);
+      else if (J.rueeT <= 0) J.vx = 0;
+    }
+    if (!J.sol && J.D.pietine && J.vy > 40 && J.rueeT <= 0 && !J.ecrase) pietiner(J, jeu);
     if (J.sol) {
-      J.coyote = AIDE.coyote; J.sauts = 1 + J.mods.sauts; J.ruees = 1 + J.mods.ruees;
+      J.coyote = AIDE.coyote; J.sauts = sautsMax(J); J.ruees = rueesMax(J); J.ricochets = J.D.ricochet || 0;
       G.Monde.marcherSur(niv, J.solX, J.solY);
       if (!J.solAvant) atterrir(J, jeu);
       // position sûre (pour revenir après les pics ou le vide)
@@ -277,8 +318,67 @@
     G.Son.jouer('atterrit');
   }
 
+  // Ricochet (Pénitent) : la ruée qui heurte un mur repart dans l'autre sens, pleine durée
+  function ricocher(J) {
+    J.ricochets--;
+    J.rueeDx = -J.rueeDx; J.face = J.rueeDx > 0 ? 1 : -1;
+    J.rueeT = K.RUEE_T; J.vx = J.rueeDx * K.RUEE_V; J.rueeTouches = new Set();
+    J.invuln = Math.max(J.invuln, J.rueeT + 0.06);
+    const x = J.rueeDx > 0 ? J.x : J.x + J.w, y = J.y + J.h / 2;
+    FX.etincelles(x, y, 12, '#f3d48e'); FX.anneau(x, y, 2, 16, 0.18, '#f3d48e'); FX.lumiere(x, y, 40, 0.9, 0.15, '#f3d48e');
+    FX.secouer(3); G.Son.jouer('bouclier'); E.vibre(20);
+  }
+
+  // Piétinement (Fossoyeuse) : retomber sur un ennemi l'étourdit, rebondit et rend tous les sauts et ruées
+  function pietiner(J, jeu) {
+    const pied = J.y + J.h;
+    const sur = (x, y, w) => J.x + J.w > x + 1 && J.x < x + w - 1 && pied >= y - 2 && pied <= y + 9;
+    let cible = null;
+    for (const e of jeu.ennemis) if (!e.mort && !e.D.fixe && sur(e.x, e.y, e.w)) { cible = e; break; }
+    if (!cible && jeu.boss && !jeu.boss.mort) for (const r of G.Boss.boites(jeu.boss)) if (sur(r[0], r[1], r[2])) { cible = jeu.boss; break; }
+    if (!cible) return;
+    const cx = J.x + J.w / 2;
+    if (cible === jeu.boss) G.Boss.toucher(jeu, cible, 8 * puissance(J), J.face);
+    else { G.Combat.toucher(jeu, cible, 8 * puissance(J), J.face, { vertical: 'bas', pietine: true }); if (!cible.mort) { cible.etourdi = Math.max(cible.etourdi, 1.0); cible.alerte = 0; } }
+    J.y = Math.min(J.y, cible.y - J.h - 1);
+    rebondir(J); J.vy = -K.REBOND * 1.05;
+    FX.anneau(cx, pied, 2, 18, 0.2, '#8dffc8'); FX.poussiere(cx, pied, 8, 0, '#5a4636');
+    for (let k = 0; k < 6; k++) FX.particule(cx + (Math.random() - 0.5) * 10, pied, (Math.random() - 0.5) * 120, -60 - Math.random() * 90, 0.5, '#5a4636', 1, 0);
+    G.Style.ajouter(jeu, 'pietine', cx, pied);
+    G.Son.jouer('ecrase'); FX.secouer(3); E.vibre(25);
+  }
+
+  // ---------------------------------------------------------------- signatures visuelles de la ruée (par classe)
+  // Chasseur : entailles en X et images rémanentes violettes ; Saignée : brume de sang ; Pénitent : rayons dorés ;
+  // Fossoyeuse : feux follets verts et mottes de terre. Les entailles au contact sont dans combat.js (fendre).
+  function signatureDepart(J, dx, dy) {
+    const x = J.rueeX0, y = J.rueeY0, cc = couleurRuee(J);
+    FX.anneau(x, y, 2, 14, 0.18, cc);
+    for (let k = 0; k < 10; k++) FX.particule(x, y + (Math.random() - 0.5) * 14, -dx * (120 + Math.random() * 180), -dy * (120 + Math.random() * 180) + (Math.random() - 0.5) * 40, 0.2 + Math.random() * 0.15, cc, 1, FX.EMIS | FX.FROTTE);
+    if (J.classe === 'chasseur') { FX.entaille(x - 7, y - 7, x + 7, y + 7, cc, 0.14); FX.entaille(x - 7, y + 7, x + 7, y - 7, cc, 0.14); }
+    else if (J.classe === 'saignee') FX.sang(x, y, -J.face, 8, 0.5);
+    else if (J.classe === 'penitent') { FX.lumiere(x, y, 50, 0.9, 0.2, cc); for (let k = -1; k <= 1; k++) FX.particule(x + k * 5, y, 0, -260, 0.22, '#fff2c8', 1, FX.EMIS); }
+    else if (J.classe === 'fossoyeuse') { if (J.sol) for (let k = 0; k < 6; k++) FX.particule(x, J.y + J.h, -dx * 60 + (Math.random() - 0.5) * 80, -80 - Math.random() * 80, 0.5, '#5a4636', 1, 0); }
+  }
+  function signatureTrainee(J, meteore) {
+    const cc = couleurRuee(J), x = J.x + J.w / 2, y = J.y + J.h / 2, dx = meteore ? 0 : J.rueeDx, dy = meteore ? 1 : J.rueeDy;
+    // lignes de vitesse (communes)
+    for (let k = 0; k < 2; k++) FX.particule(x - dx * 6 + (Math.random() - 0.5) * 6, J.y + 3 + Math.random() * (J.h - 4), -dx * 60, -dy * 60, 0.12, k ? '#ffffff' : cc, 1, FX.EMIS);
+    if (J.classe === 'chasseur') {
+      if (Math.random() < 0.5) FX.particule(x - dx * 10, y + (Math.random() - 0.5) * 12, -dx * 20, -dy * 20, 0.3, '#7a5ac8', 1, FX.EMIS);
+    } else if (J.classe === 'saignee') {
+      for (let k = 0; k < 2; k++) FX.particule(x - dx * 8 + (Math.random() - 0.5) * 8, y + (Math.random() - 0.5) * 14, -dx * 30 + (Math.random() - 0.5) * 30, 30 + Math.random() * 40, 0.45, k ? '#8a1020' : '#ff4d58', 1, 0);
+    } else if (J.classe === 'penitent') {
+      if (Math.random() < 0.6) FX.particule(x + (Math.random() - 0.5) * 10, y + 8, 0, -180 - Math.random() * 120, 0.18, '#f3d48e', 1, FX.EMIS);
+      if (meteore && Math.random() < 0.5) FX.lumiere(x, y, 30, 0.7, 0.08, cc);
+    } else if (J.classe === 'fossoyeuse') {
+      if (Math.random() < 0.6) FX.particule(x - dx * 8 + (Math.random() - 0.5) * 8, y + (Math.random() - 0.5) * 12, (Math.random() - 0.5) * 20, -30 - Math.random() * 30, 0.6, '#8dffc8', 1, FX.EMIS | FX.MONTE);
+      if (Math.random() < 0.25) FX.particule(x, y + 6, -dx * 40, 20, 0.4, '#5a4636', 1, 0);
+    }
+  }
+
   function rebondir(J) {
-    J.vy = -K.REBOND; J.sauts = 1 + J.mods.sauts; J.ruees = 1 + J.mods.ruees; J.ecrase = false;
+    J.vy = -K.REBOND; recharger(J); J.ecrase = false; J.rebond = true;
     if (J.attaque) J.attaque.fin = true;
     J.coyote = 0;
   }
@@ -317,12 +417,11 @@
   // Frapper un ennemi rend une partie de la vie perdue (riposte) et nourrit la Ferveur
   function aTouche(J, deg) {
     // toucher un adversaire rend la ruée et le saut en l'air
-    const rmax = 1 + J.mods.ruees, smax = 1 + J.mods.sauts;
-    if (!J.sol && (J.ruees < rmax || J.sauts < smax)) {
+    if (!J.sol && (J.ruees < rueesMax(J) || J.sauts < sautsMax(J))) {
       G.Effets.anneau(J.x + J.w / 2, J.y + J.h / 2, 3, 13, 0.16, couleurRuee(J));
       G.Son.jouer('echo', 14);
     }
-    J.ruees = Math.max(J.ruees, rmax); J.sauts = Math.max(J.sauts, smax); J.rueeCd = Math.min(J.rueeCd, 0.05);
+    recharger(J); J.rueeCd = Math.min(J.rueeCd, 0.05);
     if (J.riposte > 0) {
       const gain = Math.min(J.riposte, deg * 0.75 * J.mods.riposte);
       J.vie = Math.min(J.vieMax, J.vie + gain); J.riposte -= gain;
@@ -345,7 +444,7 @@
     if (A && !A.fin) {
       if (A.dir === 'haut') return F.frappeHaut;
       if (A.dir === 'bas') return F.frappeBas;
-      if (J.classe === 'saignee') return F.tir;
+      if (J.D.tir) return F.tir;
       return A.t < A.dur * 0.3 ? F.armer : F.frappe;
     }
     if (J.glisse) return F.mur;
@@ -374,5 +473,5 @@
     }
   }
 
-  G.Joueur = { couleurRuee, K, CLASSES, COUT_ART, coutArt, puissance, creer, placer, maj, blesser, soigner, aTouche, rebondir, image, dessiner, nouvelId: () => idAttaque++ };
+  G.Joueur = { couleurRuee, K, CLASSES, COUT_ART, coutArt, puissance, creer, placer, maj, blesser, soigner, aTouche, rebondir, recharger, sautsMax, rueesMax, frappeClassique, image, dessiner, nouvelId: () => idAttaque++ };
 })(window.G);

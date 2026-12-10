@@ -29,7 +29,7 @@
   // Libellés français des actions, dans l'ordre d'affichage de l'écran de remappage.
   const ACTIONS_LIBELLES = [
     ['gauche', 'Aller à gauche'], ['droite', 'Aller à droite'], ['haut', 'Viser en haut / interagir'], ['bas', 'Viser en bas / descendre'],
-    ['saut', 'Sauter'], ['frappe', 'Frapper (maintenir : Art)'], ['ruee', 'Ruée'], ['art', 'Art'], ['fiole', 'Boire une fiole'], ['pause', 'Pause']
+    ['saut', 'Sauter'], ['frappe', 'Art (frappe classique : frapper, maintenir pour l’Art)'], ['ruee', 'Ruée'], ['art', 'Art'], ['fiole', 'Boire une fiole'], ['pause', 'Pause']
   ];
 
   // ---------------------------------------------------------------- réglages et bornes
@@ -44,7 +44,9 @@
     aideSaut: { type: 'choix', defaut: 'normale', choix: ['stricte', 'normale', 'genereuse'] },
     flashs: { type: 'oui', defaut: true },          // éclairs plein écran et impact frames (désactivable : photosensibilité)
     cinematiques: { type: 'oui', defaut: true },
-    afficherDegats: { type: 'oui', defaut: false }
+    afficherDegats: { type: 'oui', defaut: false },
+    frappe: { type: 'oui', defaut: false },          // v3 : frappe classique ; sinon la ruée est la seule attaque
+    tailleBoutons: { type: 'choix', defaut: 'grande', choix: ['normale', 'grande', 'enorme'] } // v3 : boutons tactiles
   };
 
   // Valeurs concrètes derrière les choix (le code de jeu lit ces tables, jamais les chaînes elles-mêmes).

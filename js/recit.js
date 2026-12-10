@@ -19,20 +19,23 @@
       chasseur: {
         nom: 'Le Chasseur', titre: 'Ancien bourreau de l’Ordre',
         recit: 'Il a pendu sa propre sœur quand elle a commencé à changer. Depuis, il ne dort plus. Sa scie-crochet n’a jamais été nettoyée. Elle ne le sera pas.',
-        armes: ['Scie-crochet : trois coups rapides, le troisième fend en deux', 'Tromblon (Art) : tir à bout portant. Tirer sur un ennemi qui prend son élan le brise : le coup suivant est Viscéral'],
-        stats: { vie: 3, force: 3, vitesse: 4 }
+        verbe: 'Double ruée',
+        armes: ['Double ruée : deux traversées en l’air au lieu d’une, et une ruée qui se recharge plus vite', 'Tromblon (Art) : tir à bout portant. Tirer sur un ennemi qui prend son élan le brise : le coup suivant est Viscéral'],
+        stats: { sauts: 1, ruees: 2 }
       },
       saignee: {
         nom: 'La Saignée', titre: 'Chirurgienne défroquée',
         recit: 'Elle opérait les fiévreux à l’hospice de Sainte-Vaële. Le jour où elle a goûté leur sang, elle a compris qu’elle n’avait plus besoin de scalpel.',
-        armes: ['Dards de sang : tir rapide dans les huit directions. Tirer vers le bas en l’air ralentit la chute', 'Hémorragie (Art) : le sang de tous les ennemis proches explose, et soigne', 'Chaque mise à mort rend un peu de vie'],
-        stats: { vie: 2, force: 2, vitesse: 5 }
+        verbe: 'Suspension',
+        armes: ['Double saut', 'Suspension : chaque ruée qui touche la fige un instant en l’air. Elle ne redescend pas tant qu’elle touche', 'Hémorragie (Art) : le sang de tous les ennemis proches explose, et soigne'],
+        stats: { sauts: 2, ruees: 1 }
       },
       penitent: {
         nom: 'Le Pénitent', titre: 'Chevalier de la Lanterne',
         recit: 'Il a juré de porter la masse de son ordre jusqu’au fond du dieu. Chaque pas lui arrache la peau des épaules. Il ne s’est jamais plaint. Il n’a plus de langue.',
-        armes: ['Masse d’airain : lente, large, rien ne l’interrompt', 'Écrasement : frapper vers le bas en l’air fait s’abattre la masse et une onde de choc', 'Sentence (Art) : des chaînes de lumière jaillissent du sol devant lui'],
-        stats: { vie: 5, force: 5, vitesse: 2 }
+        verbe: 'Météore et ricochet',
+        armes: ['Météore : une ruée vers le bas, en l’air, l’abat jusqu’au sol avec une onde de choc', 'Ricochet : une ruée dans un mur repart dans l’autre sens (deux fois avant de toucher le sol). Ses ruées brisent les boucliers', 'Sentence (Art) : des chaînes de lumière jaillissent du sol devant lui'],
+        stats: { sauts: 1, ruees: 1 }
       }
     },
     // Les sept cercles : chacun garde un péché de l'Ordre du Glas (voir LORE.md). Le texte s'affiche à l'entrée.
@@ -83,7 +86,7 @@
     ],
     reliques: [
       { id: 'croc', nom: 'Croc de la Bête', texte: '+25 % de dégâts.', mod: j => { j.mods.degats *= 1.25; } },
-      { id: 'coeur', nom: 'Cœur du Pendu', texte: '+25 points de vie maximum, soignés.', mod: j => { j.vieMax += 25; j.vie += 25; } },
+      { id: 'coeur', nom: 'Cœur du Pendu', texte: '+1 cœur, soigné.', mod: j => { j.vieMax += 1; j.vie += 1; } },
       { id: 'plume', nom: 'Plume charognarde', texte: 'Un saut de plus dans les airs.', mod: j => { j.mods.sauts += 1; } },
       { id: 'fiole', nom: 'Fiole fêlée', texte: '+1 fiole de sang, et la réserve est pleine.', mod: j => { j.fiolesMax += 1; j.fioles = j.fiolesMax; } },
       { id: 'sangvif', nom: 'Sang vif', texte: 'Riposter rend deux fois plus de vie perdue.', mod: j => { j.mods.riposte *= 2; } },

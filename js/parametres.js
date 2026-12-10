@@ -17,6 +17,7 @@
         options: [['stricte', 'Stricte'], ['normale', 'Normale'], ['genereuse', 'Généreuse']] },
       { type: 'choix', cle: 'sang', nom: 'Sang', aide: 'Quantité de sang projeté et collé au décor.',
         options: [['sobre', 'Sobre'], ['normal', 'Abondant'], ['carnage', 'Carnage']] },
+      { type: 'bascule', cle: 'frappe', nom: 'Frappe classique', aide: 'Non (conseillé) : la ruée est ta seule attaque, et le bouton Frappe lance l’Art. Oui : la frappe d’avant revient.' },
       { type: 'bascule', cle: 'cinematiques', nom: 'Cinématiques', aide: 'Les courtes scènes avant les gardiens. Toujours passables d’un toucher.' },
       { type: 'bascule', cle: 'afficherDegats', nom: 'Chiffres de dégâts', aide: 'Affiche les dégâts infligés au-dessus des ennemis.' }
     ] },
@@ -29,6 +30,8 @@
     { id: 'accessibilite', nom: 'Accessibilité', lignes: [
       { type: 'curseur', cle: 'secousses', nom: 'Secousses de l’écran' },
       { type: 'bascule', cle: 'flashs', nom: 'Éclairs et impact frames', aide: 'Désactive les éclairs plein écran (photosensibilité).' },
+      { type: 'choix', cle: 'tailleBoutons', nom: 'Boutons tactiles', aide: 'Taille des boutons à l’écran, sur téléphone et tablette.',
+        options: [['normale', 'Normaux'], ['grande', 'Grands'], ['enorme', 'Énormes']] },
       { type: 'bascule', cle: 'vibrations', nom: 'Vibrations', aide: 'Sur téléphone et manette compatibles.' }
     ] }
   ];
