@@ -22,7 +22,7 @@
     etat: 'titre', J: null, niv: null, zone: 1, classe: 'chasseur', ennemis: [], projectiles: [], butins: [], retards: [],
     cloches: [], lampes: [], pendules: [], portes: [], arenes: [], boss: null, cam: { x: 0, y: 0, av: 0 },
     echos: 0, tues: 0, morts: 0, temps: 0, combo: 0, comboT: 0, comboMax: 0, vus: new Set(G.stock.lire('bestiaire', [])),
-    point: null, enversUtilise: 0, ombreT: 0, t: 0, difficulte: 1, graine: 1, enCours: false, arene: null, horsJeu: 0,
+    point: null, enversUtilise: 0, ombreT: 0, t: 0, graine: 1, enCours: false, arene: null, horsJeu: 0,
     echosTotal: 0, exvoto: {}, calme: false, el: null
   });
 
@@ -64,8 +64,11 @@
   addEventListener('resize', dimensionner);
   addEventListener('orientationchange', () => setTimeout(dimensionner, 120));
 
+  // « Décors dessinés » changé en cours de partie : on repeint les morceaux du cercle (les fonds suivent seuls)
+  G.Reglages.ecouter(cle => { if (cle === 'decorsDessines' && jeu.niv) for (const m of jeu.niv.morceaux) m.image = G.Decor.peindreMorceau(jeu.niv, m); });
+
   function assurerFonds() {
-    const cle = jeu.zone + ':' + VW + 'x' + VH;
+    const cle = jeu.zone + ':' + VW + 'x' + VH + ':' + G.Decor.cle(jeu.zone);
     if (cle !== fondsCle) { fonds = G.Decor.fonds(jeu.zone, VW + 2, VH + 2); fondsCle = cle; }
   }
 
@@ -75,7 +78,7 @@
     jeu.classe = classe;
     jeu.J = G.Joueur.creer(classe);
     jeu.echos = 0; jeu.echosTotal = 0; jeu.tues = 0; jeu.morts = 0; jeu.temps = 0; jeu.comboMax = 0;
-    jeu.exvoto = {};
+    jeu.exvoto = {}; jeu.parCercle = {};
     jeu.graine = (Math.random() * 1e9) | 0;
     chargerZone(1);
   };
@@ -83,7 +86,8 @@
   // ---------------------------------------------------------------- sauvegarde
   // La partie est enregistrée à chaque cloche sonnée, à chaque entrée dans une zone calme et à chaque cercle.
   // Format v3 : { version, classe, zone, point:{x,y}|null, echos, echosTotal, tues, morts, temps, comboMax,
-  //               reliques:[id], graine, profil:{rang, points}, exvoto:{ cercle: [index des ex-voto ramassés] } }
+  //               reliques:[id], graine, profil:{rang, points}, exvoto:{ cercle: [index des ex-voto ramassés] },
+  //               parCercle:{ cercle: {temps, morts, gardien} } (lot 14, facultatif) }
   // Une sauvegarde v1 (4 zones, sans profil) est migrée : son ancienne zone 4 (la Gorge) devient le cercle 7.
   // v2 → v3 : les énigmes n'existent plus (champ « enigmes » oublié), les ex-voto commencent vides.
   function migrer(sauve) {
@@ -110,6 +114,7 @@
     jeu.temps = sauve.temps || 0; jeu.comboMax = sauve.comboMax || 0;
     jeu.graine = sauve.graine || 1;
     jeu.exvoto = sauve.exvoto || {};
+    jeu.parCercle = sauve.parCercle || {};
     for (const id of sauve.reliques || []) { const r = G.Recit.reliques.find(q => q.id === id); if (r) { r.mod(J); J.reliques.push(id); } }
     G.RPG.appliquerTout(J, sauve.profil);
     G.RPG.majApparence(J);
@@ -123,7 +128,7 @@
     G.stock.ecrire('partie', {
       version: VERSION_SAUVE, classe: jeu.classe, zone: jeu.zone, point: jeu.point,
       echos: Math.floor(jeu.echos), echosTotal: Math.floor(jeu.echosTotal), tues: jeu.tues, morts: jeu.morts, temps: jeu.temps, comboMax: jeu.comboMax,
-      reliques: J.reliques, graine: jeu.graine, profil: J.profil, exvoto: jeu.exvoto
+      reliques: J.reliques, graine: jeu.graine, profil: J.profil, exvoto: jeu.exvoto, parCercle: jeu.parCercle
     });
   }
   jeu.sauver = sauver;
@@ -173,7 +178,7 @@
       else if (o.type === '|') jeu.pendules.push({ x: o.x, y: o.y, l: longueurPendule(niv, o) , ph: Math.random() * 6, v: 1.6 + Math.random() * 0.6 });
       else if (o.type === 'D') jeu.portes.push({ x: o.x, y: o.y });
     }
-    for (const m of niv.morceaux) if (m.arene && m.boss) jeu.arenes.push({ m, x0: m.x0 * T, x1: (m.x0 + m.w) * T, sol: (m.oy + m.sg) * T, solRang: m.oy + m.sg, haut: (m.oy + (m.boss === 'sonneur' ? G.Niveaux.PAD + 3 : 0)) * T, etat: 'attente', vague: 0, boss: m.boss, points: niv.objets.filter(o => o.type === 'a' && o.m === m) });
+    for (const m of niv.morceaux) if (m.arene && m.boss) jeu.arenes.push({ m, x0: m.x0 * T, x1: (m.x0 + m.w) * T, sol: (m.oy + m.sg) * T, solRang: m.oy + m.sg, haut: (m.oy + (m.boss !== 'agonisant' ? G.Niveaux.PAD + 3 : 0)) * T, etat: 'attente', vague: 0, boss: m.boss, points: niv.objets.filter(o => o.type === 'a' && o.m === m) });
     jeu.point = reprise && reprise.x < niv.pxW && reprise.y < niv.pxH ? { x: reprise.x, y: reprise.y } : { x: depart.x, y: depart.y };
     // une cloche déjà sonnée avant la reprise reste allumée
     for (const c of jeu.cloches) if (c.x === jeu.point.x && c.y === jeu.point.y) c.allumee = true;
@@ -264,6 +269,7 @@
   function mourir() {
     const J = jeu.J;
     J.mort = true; jeu.morts++;
+    noterMort();
     FX.sang(J.x + J.w / 2, J.y + J.h / 2, 0, 60, 1.6);
     FX.ralentir(0.2, 1.0); FX.secouer(12); G.Son.jouer('tue'); G.Son.cloche(82, 0.3, 6); G.Entree.vibre([60, 40, 120]);
     jeu.combo = 0;
@@ -341,6 +347,8 @@
     const cine = !a.cineVue; a.cineVue = true;
     if (a.boss) {
       jeu.boss = G.Boss.creer(a.boss, a, jeu.zone);
+      const kB = G.Reglages.difficulte().vieB; // lot 14
+      jeu.boss.vie = jeu.boss.vieMax = Math.round(jeu.boss.vieMax * kB);
       jeu.vus.add(a.boss);
       const go = () => { G.Son.musique('boss'); G.UI.boss(jeu.boss); };
       if (!cine || !G.Cinematique.jouer(jeu, a.boss, { boss: jeu.boss }, go)) go();
@@ -350,12 +358,39 @@
     const a = jeu.arene;
     G.UI.boss(null);
     setTimeout(() => {
-      if (b.type === 'agonisant') { jeu.etat = 'fin'; G.stock.ecrire('partie', null); enregistrerFin(); G.Son.musique('fin'); G.UI.fin(); return; }
+      if (b.type === 'agonisant') { noterCercle(); jeu.etat = 'fin'; G.stock.ecrire('partie', null); enregistrerFin(); G.Son.musique('fin'); G.UI.fin(); return; }
       if (a) { a.etat = 'fini'; fermer(a, false); jeu.arene = null; }
       G.UI.annonce('SA CLOCHE S’EST TUE', b.nom + '. Style : ' + G.Style.bilan().nom, 'boss');
       G.Son.musique(jeu.zone);
     }, 1800);
   };
+  // ---------------------------------------------------------------- télémétrie locale (lot 14)
+  // jeu.parCercle : la partie en cours, { cercle: { temps, morts, gardien } } (gardien = morts dans l'arène), sauvegardée.
+  // stock « telemetrie » : toutes les parties, { cercles: { n: { passages, temps, meilleur, morts, gardien } }, fins }.
+  // Rien ne quitte l'appareil.
+  function cercleCourant() {
+    const pc = jeu.parCercle || (jeu.parCercle = {});
+    return pc[jeu.zone] || (pc[jeu.zone] = { temps: 0, morts: 0, gardien: 0 });
+  }
+  function telemetrie() { const t = G.stock.lire('telemetrie', null); return t && t.cercles ? t : { cercles: {}, fins: 0 }; }
+  function ligneTele(t, z) { return t.cercles[z] || (t.cercles[z] = { passages: 0, temps: 0, meilleur: 0, morts: 0, gardien: 0 }); }
+  function noterMort() {
+    if (jeu.construction) return;
+    const c = cercleCourant(), t = telemetrie(), l = ligneTele(t, jeu.zone), arene = !!(jeu.arene && jeu.boss);
+    c.morts++; l.morts++;
+    if (arene) { c.gardien++; l.gardien++; }
+    G.stock.ecrire('telemetrie', t);
+  }
+  function noterCercle() {
+    if (jeu.construction) return;
+    const c = cercleCourant(), t = telemetrie(), l = ligneTele(t, jeu.zone);
+    l.passages++; l.temps += c.temps;
+    if (!l.meilleur || c.temps < l.meilleur) l.meilleur = c.temps;
+    if (jeu.zone === G.Niveaux.NB_CERCLES) t.fins++;
+    G.stock.ecrire('telemetrie', t);
+  }
+  jeu.telemetrie = telemetrie;
+
   function enregistrerFin() {
     const rec = G.stock.lire('records', {});
     const k = jeu.classe;
@@ -363,6 +398,7 @@
     G.stock.ecrire('records', rec);
   }
   function finirZone() {
+    noterCercle();
     jeu.etat = 'relique';
     G.Son.jouer('porte');
     const J = jeu.J;
@@ -379,7 +415,7 @@
   function maj(dt) {
     jeu.t += dt;
     const J = jeu.J, niv = jeu.niv;
-    if (jeu.etat === 'jeu') jeu.temps += dt;
+    if (jeu.etat === 'jeu') { jeu.temps += dt; if (!jeu.construction) cercleCourant().temps += dt; }
     for (const r of jeu.retards) { r.t -= dt; if (r.t <= 0 && !r.fait) { r.fait = true; r.f(); } }
     jeu.retards = jeu.retards.filter(r => !r.fait);
     if (jeu.construction) majConstruction();

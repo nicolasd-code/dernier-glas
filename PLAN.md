@@ -190,20 +190,31 @@ Le joueur restait coincé : un passage trop haut, un coffre impossible à ouvrir
   `js/atlas.js` le charge et produit les mêmes objets que `G.Pixel.construire`, avec **repli** sur le procédural.
 - **Choix d'échelle** : réduire les planches de moitié les rendait illisibles ; le jeu dessine donc à 2× et affiche
   les planches à demi-taille dans ce rendu fin (hitbox inchangée).
-- **Reste à faire** : gardiens (l'Hell Beast du pack est prêt pour un gardien), décors en tuiles GothicVania,
-  héroïnes dessinées pour la Saignée et la Fossoyeuse (elles empruntent aujourd'hui des silhouettes recolorées).
+- **Reste à faire** : héroïnes dessinées pour la Saignée et la Fossoyeuse (elles empruntent aujourd'hui des
+  silhouettes recolorées). Les gardiens et les décors sont faits en 3.2.0 (lot 13).
 
-### Lot 13 : gardiens des cercles 1, 3 à 6
+### Lot 13 : gardiens des cercles 1, 3 à 6 : FAIT (3.2.0)
 
-- Aujourd'hui, seuls les cercles 2 et 7 ont un gardien. Un gardien par péché (l'Avare des Ossuaires, le Batelier du
+- **Fait** : un gardien par cercle. `js/boss.js` devient un registre (`G.Boss.TYPES`) ; `js/gardiens.js` y ajoute
+  le Bouc du Bûcher (1), le Trésorier des Ossuaires (3), le Destrier du Batelier (4), Sœur Ysolde l'Hérésiarque (5) et
+  la Veuve à la Lanterne (6), dessinés avec les planches GothicVania (Hell Beast, Demon, Nightmare, Angel, fantôme
+  du cimetière). Chacun a deux phases, une cinématique, une entrée au bestiaire, et des **fenêtres** claires où il est
+  à terre, assommé ou essoufflé. `outils/essai-gardiens.js` les fait combattre par un héros-robot.
+- **Fait aussi** : décors dessinés. `outils/decors.py` recolore les fonds GothicVania (ville, église, cimetière,
+  marais, château, ville de nuit) et en tire des tuiles de sol ; `js/decor.js` les emploie, avec repli procédural.
+- Prévu au départ : aujourd'hui, seuls les cercles 2 et 7 ont un gardien. Un gardien par péché (l'Avare des Ossuaires, le Batelier du
   Fleuve, l'Hérésiarque de Dis, la Pendue du Bois), deux phases, une cinématique chacun.
 - Méthode : prototype en boîte grise, réglage des télégraphes, puis habillage. Avec la ruée comme seule attaque, chaque
   gardien doit offrir des **fenêtres de traversée** lisibles.
 
-### Lot 14 : équilibrage, difficulté, finitions
+### Lot 14 : équilibrage, difficulté, finitions : FAIT en partie (3.2.0)
 
-- Télémétrie locale (morts par cercle, temps par rangée, rang moyen) dans les Chroniques.
-- Modes « Chasse facile » et « Nuit sans fin » via `jeu.difficulte`. Écran de fin enrichi. Traduction anglaise.
+- **Fait** : réglage **Difficulté** (`G.Reglages.difficulte()` : poids des coups, vie des monstres, vie des
+  gardiens), lu à chaque coup, donc changeable en pleine partie. Télémétrie locale par cercle (temps, morts, morts
+  face au gardien) dans la sauvegarde et dans le stock `telemetrie`, affichée dans les Chroniques (« Ta nuit en
+  chiffres ») et sur l'écran de fin, avec la difficulté. `outils/essai-difficulte.js` le vérifie.
+- **Reste** : régler les chiffres avec de vraies parties (la télémétrie sert à ça), rang de style moyen, traduction
+  anglaise.
 
 ### Lot 15 : performance et diffusion
 

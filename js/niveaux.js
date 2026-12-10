@@ -471,6 +471,29 @@
       '##################################',
       '##################################',
       '##################################'] },
+    // Arène des gardiens des cercles 1, 3 à 6 (lot 13) : plafond, deux étages de plateformes pour sauter par-dessus
+    // les charges et atteindre les gardiens qui volent. Le gardien est choisi par G.Gardiens.PAR_CERCLE.
+    gardien: { arene: true, boss: 'gardien', rows: [
+      '##################################',
+      '##################################',
+      '##################################',
+      '..................................',
+      '..................................',
+      '..................................',
+      '..................................',
+      '..................................',
+      '..................................',
+      '.......=====..........=====.......',
+      '..................................',
+      '..................................',
+      '..................................',
+      '...=====.......====.......=====...',
+      '..................................',
+      '..................................',
+      '...L...........a..............L...',
+      '##################################',
+      '##################################',
+      '##################################'] },
     agonisant: { arene: true, boss: 'agonisant', rows: [
       '..................................',
       '..................................',
@@ -494,6 +517,9 @@
       '##################################'] }
   };
 
+  // Le gardien de chaque cercle (lot 13) : Aldric et l'Agonisant dans boss.js, les autres dans gardiens.js
+  const GARDIENS = { 1: 'bouc', 2: 'sonneur', 3: 'avare', 4: 'destrier', 5: 'heresiarque', 6: 'veuve', 7: 'agonisant' };
+
   function miroir(rows) { return rows.map(r => r.split('').reverse().join('')); }
 
   /*
@@ -505,8 +531,8 @@
    *  - 3 à 5 rangées (plus il y en a, plus elles sont courtes : la longueur totale reste comparable) ;
    *  - chaque rangée repart dans l'autre sens (zigzag) ou dans le même (cascade) : le puits traverse alors ;
    *  - le nombre de montées et de descentes varie d'une rangée à l'autre ;
-   *  - plus d'épreuve à vagues ni d'énigme : un récit dans la première rangée, des pièges ensuite ; seuls les
-   *    cercles 2 et 7 finissent par un gardien, les autres par la porte.
+   *  - plus d'épreuve à vagues ni d'énigme : un récit dans la première rangée, des pièges ensuite ; chaque cercle
+   *    finit par l'arène de son gardien (lot 13), puis la porte.
    */
   function plan(zone, graine) {
     const rng = G.util.alea(graine);
@@ -558,8 +584,10 @@
         liste.push(rng() < pVert ? vertical(dir, etat) : plat());
       }
       if (k === nbR - 1) {
-        const fin = zone === 2 ? SPECIAUX.sonneur : zone === NB_CERCLES ? SPECIAUX.agonisant : null;
-        if (fin) liste.push({ id: fin.boss, rows: pad(fin.rows), arene: true, boss: fin.boss });
+        // chaque cercle finit par son gardien (lot 13) : Aldric au 2, l'Agonisant au 7, les autres dans gardiens.js
+        const qui = GARDIENS[zone];
+        const fin = qui === 'sonneur' ? SPECIAUX.sonneur : qui === 'agonisant' ? SPECIAUX.agonisant : qui ? SPECIAUX.gardien : null;
+        if (fin) liste.push({ id: qui, rows: pad(fin.rows), arene: true, boss: qui });
         if (zone !== NB_CERCLES) liste.push({ id: 'fin', rows: pad(dir > 0 ? SPECIAUX.fin.rows : miroir(SPECIAUX.fin.rows)) });
       }
       rangees.push({ dir, morceaux: liste });
@@ -573,5 +601,5 @@
     return y + 1;
   }
 
-  G.Niveaux = { GENERIQUES, HAUTS, MONTEES, PIEGES, RECITS, SPECIAUX, NB_CERCLES, PUITS_L, plan, puits, premierSol, miroir, HAUT, PAD };
+  G.Niveaux = { GARDIENS, GENERIQUES, HAUTS, MONTEES, PIEGES, RECITS, SPECIAUX, NB_CERCLES, PUITS_L, plan, puits, premierSol, miroir, HAUT, PAD };
 })(window.G);

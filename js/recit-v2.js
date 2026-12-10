@@ -66,6 +66,32 @@
       { qui: 'heros', texte: 'Non.' },
       { qui: 'boss', texte: 'ALORS TU ES LE SEUL QUI PUISSE SONNER.' }
     ],
+    // Gardiens des cercles 1, 3 à 6 (lot 13)
+    bouc: [
+      { qui: 'boss', texte: 'Une fiole, voyageur ? Un sou. Elle guérit de tout.' },
+      { qui: 'heros', texte: 'Elle t’a guéri de quoi ?' },
+      { qui: 'boss', texte: 'DE MON NOM.' }
+    ],
+    avare: [
+      { qui: 'boss', texte: '… neuf cent douze… neuf cent treize…' },
+      { qui: 'heros', texte: 'Je ne suis pas à vendre.' },
+      { qui: 'boss', texte: 'TOUT LE MONDE A UN PRIX. LE TIEN EST DÉJÀ ÉCRIT.' }
+    ],
+    destrier: [
+      { qui: 'heros', texte: 'Où est ton maître ?' },
+      { qui: 'boss', texte: '(le cheval frappe le sang du sabot ; sous la surface, quelque chose remue)' },
+      { qui: 'boss', texte: 'HHHRRRAAAH !' }
+    ],
+    heresiarque: [
+      { qui: 'boss', texte: 'Tu viens le sauver ?' },
+      { qui: 'heros', texte: 'Je viens le faire taire.' },
+      { qui: 'boss', texte: 'ALORS J’AVAIS RAISON. ET JE NE PEUX PLUS TE LAISSER PASSER.' }
+    ],
+    veuve: [
+      { qui: 'boss', texte: 'Tu l’as vu ? Il portait la corde de la cloche…' },
+      { qui: 'heros', texte: 'Ils sont tous partis.' },
+      { qui: 'boss', texte: 'ALORS RESTE AVEC MOI.' }
+    ],
     gardien: [
       { qui: 'heros', texte: 'Encore une porte.' },
       { qui: 'boss', texte: '(la cloche de l’épreuve se met à sonner toute seule)' }
@@ -81,4 +107,12 @@
     stats: { sauts: 3, ruees: 1 }
   };
 
+  // Bestiaire des gardiens du lot 13
+  Object.assign(R.bestiaire, {
+    bouc: { nom: 'Maître Ansel, le Bouc du Bûcher', texte: 'Il vendait le Sang Clair sur la place, un sou la fiole. Il a bu la dernière. Les cornes ont percé son chapeau, le bûcher a pris dans sa barbe : il brûle depuis, et il vend toujours.' },
+    avare: { nom: 'Le Trésorier des Ossuaires', texte: 'Il tenait le livre où l’Ordre inscrivait le prix de chaque mort. Il a gardé les âmes que personne n’a réclamées. Il les porte à ses chaînes, comme des lanternes. Il les compte.' },
+    destrier: { nom: 'Le Destrier du Batelier', texte: 'Le Batelier s’est noyé de rage en frappant le fleuve. Son cheval l’attend sur la rive depuis. Il ne sait plus que charger.' },
+    heresiarque: { nom: 'Sœur Ysolde, l’Hérésiarque', texte: 'Elle a écrit que le dieu mourait, et qu’il fallait le laisser mourir. L’Ordre l’a scellée dans le fer avec ses livres. Le dieu l’a chauffée mille ans, puis lui a donné des ailes, pour qu’elle chante qu’elle avait tort.' },
+    veuve: { nom: 'La Veuve à la Lanterne', texte: 'Elle cherchait son mari parmi les pendus du bois, une lanterne à la main. Elle l’a trouvé. Elle a pris la corde d’à côté. Elle respire encore, et elle cherche toujours.' }
+  });
 })(window.G);

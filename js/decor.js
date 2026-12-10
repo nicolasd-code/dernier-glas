@@ -3,6 +3,8 @@
  * Chaque cercle a un style (A.style) : le code de dessin teste le style, jamais le numéro du cercle, pour qu'on puisse
  * réordonner les cercles ou en ajouter sans toucher aux pinceaux.
  *  - fonds : un ciel fixe et trois couches de silhouettes qui défilent plus lentement que le jeu (parallaxe) ;
+ *    depuis la 3.2, les cercles 1 à 6 peuvent prendre des fonds dessinés (GothicVania, outils/decors.py) à la place
+ *    des deux couches lointaines, si les images sont là et si le réglage « Décors dessinés » est sur oui ;
  *  - tuiles : la pierre, les plateformes et les pics, peints pixel par pixel dans l'image de chaque morceau de niveau ;
  *  - ambiance : couleur de l'obscurité, brume, particules (pluie, cendre, spores, gouttes de sang).
  * Tout est généré par le code, avec une graine : le même cercle a toujours le même visage.
@@ -369,9 +371,47 @@
     }
   }
 
+  // ---------------------------------------------------------------- tuiles dessinées (GothicVania, outils/decors.py)
+  // assets/tuiles.png : une rangée de quatre tuiles par cercle [haut, haut, plein, plein]. On en garde les pixels
+  // (ImageData) pour les recopier dans la peinture des morceaux ; un pixel transparent laisse voir la pierre faite en code.
+  let tuilesImg = null;
+  function chargerTuiles() {
+    const img = new Image();
+    img.onload = () => {
+      const c = U.toile(img.width, img.height), g = c.getContext('2d');
+      g.drawImage(img, 0, 0);
+      const d = g.getImageData(0, 0, img.width, img.height).data;
+      const tuile = (i, r) => { const t = new Uint8ClampedArray(16 * 16 * 4); for (let y = 0; y < 16; y++) for (let x = 0; x < 16; x++) for (let q = 0; q < 4; q++) t[(y * 16 + x) * 4 + q] = d[((r * 16 + y) * img.width + i * 16 + x) * 4 + q]; return t; };
+      tuilesImg = {};
+      for (let r = 0; r < img.height / 16; r++) tuilesImg[r] = { haut: [tuile(0, r), tuile(1, r)], plein: [tuile(2, r), tuile(3, r)] };
+      versionDessins++;
+    };
+    img.onerror = () => console.warn('décor : assets/tuiles.png introuvable, les sols faits en code restent');
+    img.src = 'assets/tuiles.png';
+  }
+  function tuilesPour(zone) {
+    const D = G.DECORS_DONNEES;
+    if (!tuilesImg || !D || !D[zone] || D[zone].tuiles === undefined) return null;
+    if (G.Reglages && G.Reglages.lire('decorsDessines') === false) return null;
+    return tuilesImg[D[zone].tuiles] || null;
+  }
+  // recopie une tuile dans la peinture ; ombre : 0 (telle quelle) à 1 (noire)
+  function poser(P, X, Y, t, ombre) {
+    const d = P.d, k = 1 - (ombre || 0);
+    for (let y = 0; y < 16; y++) {
+      if (Y + y < 0 || Y + y >= P.h) continue;
+      for (let x = 0; x < 16; x++) {
+        const s = (y * 16 + x) * 4;
+        if (!t[s + 3]) continue;
+        const i = ((Y + y) * P.w + X + x) * 4;
+        d[i] = t[s] * k; d[i + 1] = t[s + 1] * k; d[i + 2] = t[s + 2] * k; d[i + 3] = 255;
+      }
+    }
+  }
+
   // ---------------------------------------------------------------- tuiles
   function peindreMorceau(niv, m) {
-    const A = AMBIANCES[niv.zone], K = A.pierre, st = A.style;
+    const A = AMBIANCES[niv.zone], K = A.pierre, st = A.style, TU = tuilesPour(niv.zone);
     // anciens numéros de style, pour le code de tuiles historique : 1 bourg, 2 cathédrale, 3 os, 4 chair
     const z = { bourg: 1, cathedrale: 2, ossuaire: 3, gorge: 4 }[st] || 0;
     // l'image couvre les rangées du morceau (plus une au-dessus, deux en dessous) ; la roche plus bas est un aplat
@@ -389,7 +429,8 @@
         const d = prof(tx, ty);
         const fond = d >= 2 ? U.melange(K.fond, '#000000', 0.55 + d * 0.1) : d === 1 ? U.melange(K.fond, '#000000', 0.25) : K.fond;
         P.rect(X, Y, T, T, fond);
-        if (d < 2) {
+        if (d < 2 && TU) poser(P, X, Y, TU.plein[rng() < 0.5 ? 0 : 1], d === 1 ? 0.35 : 0);
+        else if (d < 2) {
           // briques / os / chair selon le cercle
           const decal = (ty % 2) * 8;
           for (let y = 0; y < T; y++) for (let x = 0; x < T; x++) {
@@ -416,7 +457,8 @@
         }
         // bords exposés
         const hautV = !plein(tx, ty - 1) && ty + y0 > 0, basV = !plein(tx, ty + 1) && ty + y0 < niv.h - 1, gV = !plein(tx - 1, ty), dV = !plein(tx + 1, ty);
-        if (hautV) surface(P, X, Y, tx + m.x0, st, K, rng);
+        if (hautV && TU) { poser(P, X, Y, TU.haut[(tx + m.x0) % 2], 0); P.rect(X, Y - 1, T, 1, '#0b0810', 0.5); }
+        else if (hautV) surface(P, X, Y, tx + m.x0, st, K, rng);
         if (basV) { P.rect(X, Y + T - 1, T, 1, '#0b0810'); for (let x = 0; x < T; x++) if (rng() < 0.15) { const l = 1 + Math.floor(rng() * 4); for (let k = 0; k < l; k++) P.px(X + x, Y + T + k, k === l - 1 ? K.accent : K.joint); } }
         if (gV) { P.rect(X, Y, 1, T, '#0b0810'); P.rect(X + 1, Y + (hautV ? 3 : 0), 1, T - (hautV ? 3 : 0), K.clair); }
         if (dV) P.rect(X + T - 1, Y, 1, T, '#0b0810');
@@ -468,16 +510,39 @@
     return P.c;
   }
 
+  // ---------------------------------------------------------------- fonds dessinés (GothicVania)
+  const dessines = {};
+  let versionDessins = 0;
+  function chargerDessines() {
+    const D = G.DECORS_DONNEES;
+    if (!D) return;
+    for (const z in D) {
+      const e = { calques: [], garder: D[z].garder || [] };
+      let n = 0;
+      D[z].calques.forEach((c, i) => {
+        const img = new Image();
+        img.onload = () => { if (++n === D[z].calques.length) { dessines[z] = e; versionDessins++; } };
+        img.onerror = () => console.warn('décor : ' + c.src + ' introuvable, le fond fait en code reste');
+        img.src = c.src;
+        e.calques[i] = { c: img, f: c.f, fy: c.fy };
+      });
+    }
+  }
+  const dessinsActifs = zone => !!dessines[zone] && (!G.Reglages || G.Reglages.lire('decorsDessines') !== false);
+
   G.Decor = {
     AMBIANCES,
+    chargerDessines() { chargerDessines(); chargerTuiles(); },
+    // clé de cache des fonds : change quand des images arrivent ou quand le réglage change
+    cle: zone => (dessinsActifs(zone) ? 'd' : 'p') + versionDessins,
     fonds(zone, vw, vh) {
+      const proc = k => ({ c: couche(zone, k, zone * 101 + 1 + k), f: [0.15, 0.35, 0.6][k], fy: [0.12, 0.3, 0.55][k] });
+      const couches = dessinsActifs(zone)
+        ? dessines[zone].calques.concat(dessines[zone].garder.map(proc))
+        : [proc(0), proc(1), proc(2)];
       return {
         ciel: ciel(zone, vw, vh),
-        couches: [
-          { c: couche(zone, 0, zone * 101 + 1), f: 0.15, fy: 0.12 },
-          { c: couche(zone, 1, zone * 101 + 2), f: 0.35, fy: 0.3 },
-          { c: couche(zone, 2, zone * 101 + 3), f: 0.6, fy: 0.55 }
-        ],
+        couches,
         brume: brume(zone),
         roche: U.melange(AMBIANCES[zone].pierre.fond, '#000000', 0.82) // la masse rocheuse hors des morceaux
       };

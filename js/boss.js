@@ -5,12 +5,24 @@
  *  - L'Agonisant (fin du dernier cercle) : une tête divine qui flotte, pleure des larmes de sang en couronne, fait
  *    jaillir des mains du sol, regarde (rayon), puis s'effondre, épuisé : c'est le moment de frapper.
  * Toute attaque est annoncée ; tirer au tromblon pendant un élan brise le boss un instant.
+ * Les gardiens des cercles 1, 3 à 6 (lot 13) vivent dans gardiens.js et s'inscrivent dans G.Boss.TYPES :
+ *   { nom, vie, seuils: [fractions de vie où la phase change], cri: [texte par phase], creer(b), maj(b, dt, jeu),
+ *     dessiner(b, ctx, cx, cy, couche), boites?(b) }
  */
 (function (G) {
   'use strict';
   const U = G.util, T = G.T, FX = G.Effets;
 
+  const TYPES = {};
+
   function creer(type, arene, zone) {
+    const D = TYPES[type];
+    if (D) {
+      const b = { type, nom: D.nom, x: (arene.x0 + arene.x1) / 2, y: arene.sol - 30, w: 20, h: 30, vx: 0, vy: 0, face: -1,
+        vie: D.vie, vieMax: D.vie, etat: 'eveil', t: 1.6, phase: 1, flash: 0, elan: false, mort: false, anim: 0, arene, epuise: 0, sol: true };
+      D.creer(b);
+      return b;
+    }
     if (type === 'sonneur') {
       return { type, nom: 'Frère Aldric, le Sonneur Pendu', x: arene.x1 - 80, y: arene.sol - 36, w: 14, h: 36, vx: 0, vy: 0, face: -1,
         vie: 620, vieMax: 620, etat: 'eveil', t: 1.6, phase: 1, flash: 0, elan: false, mort: false, anim: 0, arene,
@@ -21,7 +33,7 @@
       cible: null, epuise: 0, rayon: null, bouche: 0 };
   }
 
-  function boites(b) { return [[b.x, b.y, b.w, b.h]]; }
+  function boites(b) { const D = TYPES[b.type]; return D && D.boites ? D.boites(b) : [[b.x, b.y, b.w, b.h]]; }
 
   function toucher(jeu, b, deg, dir) {
     if (b.mort || b.etat === 'eveil') return;
@@ -32,7 +44,9 @@
     const cx = b.x + b.w / 2, cy = b.y + b.h / 2;
     FX.sang(cx, cy, dir, 12); FX.etincelles(cx - dir * 6, cy, 5, '#ffffff', 0.6);
     G.Son.jouer('touche', 0.7); FX.arreter(0.04); FX.secouer(2.5); G.Entree.vibre(14);
+    const D = TYPES[b.type];
     if (b.vie <= 0) mourir(jeu, b);
+    else if (D) { const s = D.seuils || [0.5]; if (b.phase <= s.length && b.vie < b.vieMax * s[b.phase - 1]) changerPhase(jeu, b, b.phase + 1); }
     else if (b.phase === 1 && b.vie < b.vieMax * (b.type === 'sonneur' ? 0.5 : 0.66)) changerPhase(jeu, b, 2);
     else if (b.type === 'agonisant' && b.phase === 2 && b.vie < b.vieMax * 0.33) changerPhase(jeu, b, 3);
   }
@@ -44,8 +58,10 @@
     b.phase = p;
     FX.flash('#ffffff', 0.25); FX.secouer(10); FX.ralentir(0.3, 0.5);
     G.Son.jouer('gong');
-    FX.texte(p === 2 ? 'IL S’ÉVEILLE' : 'IL A FAIM', b.x + b.w / 2, b.y - 14, '#ff4d58', 1.6);
+    const D = TYPES[b.type];
+    FX.texte(D && D.cri ? D.cri[p - 2] : p === 2 ? 'IL S’ÉVEILLE' : 'IL A FAIM', b.x + b.w / 2, b.y - 14, '#ff4d58', 1.6);
     if (b.type === 'agonisant') { b.etat = 'flotte'; b.t = 0.6; }
+    if (D && D.phase) D.phase(b, p, jeu);
   }
   function mourir(jeu, b) {
     b.mort = true; b.vie = 0;
@@ -224,7 +240,8 @@
     b.anim += dt;
     if (b.flash > 0) b.flash -= dt;
     if (b.alerte > 0) b.alerte -= dt;
-    if (b.type === 'sonneur') majSonneur(b, dt, jeu); else majAgonisant(b, dt, jeu);
+    if (TYPES[b.type]) TYPES[b.type].maj(b, dt, jeu);
+    else if (b.type === 'sonneur') majSonneur(b, dt, jeu); else majAgonisant(b, dt, jeu);
     // anneaux du glas
     for (const p of jeu.projectiles) if (p.type === 'anneauGlas' && !p.mort) {
       p.r += p.vr * dt;
@@ -236,7 +253,8 @@
   function dessiner(b, ctx, cx, cy, couche) {
     if (b.mort) return;
     const S = G.Sprites;
-    if (b.type === 'sonneur') {
+    if (TYPES[b.type]) TYPES[b.type].dessiner(b, ctx, cx, cy, couche);
+    else if (b.type === 'sonneur') {
       const s = S.sonneur;
       let img = s.repos;
       if (b.etat.indexOf('Armer') > 0) img = b.etat === 'sautArmer' ? s.accroupi : b.etat === 'glasArmer' || b.etat === 'pluieArmer' ? s.glas : s.armer;
@@ -300,8 +318,9 @@
       }
       case 'main': { const m = G.Sprites.agonisant.main, k = Math.min(1, (p.vie0 - p.vie) * 8); ctx.drawImage(m.d, 0, 0, m.w, Math.round(m.h * k), x - Math.floor(m.w / 2), y + 18 - Math.round(m.h * k * 2), m.w, Math.round(m.h * k * 2)); break; }
       case 'clocheTombe': G.Pixel.dessiner(ctx, G.Sprites.sonneur.cloche, x, y + 8, 1, 0); break;
+      default: if (G.Gardiens) G.Gardiens.dessinerProjectile(p, ctx, x, y);
     }
   }
 
-  G.Boss = { creer, boites, toucher, briser, maj, dessiner, dessinerProjectile };
+  G.Boss = { TYPES, creer, boites, toucher, briser, maj, dessiner, dessinerProjectile };
 })(window.G);

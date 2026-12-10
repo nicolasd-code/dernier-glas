@@ -11,7 +11,7 @@ Le dossier contient les archives d'OpenGameArt décompressées, chacune dans son
 
 Produit :
   assets/sprites.png      toutes les images, rognées et rangées sur une seule planche
-  js/atlas-donnees.js     G.ATLAS_DONNEES = { hd, anims: { nom: [[x, y, w, h, ax, ay], ...] } }
+  js/atlas-donnees.js     G.ATLAS_DONNEES = { hd, echelles: { nom: hd }, anims: { nom: [[x, y, w, h, ax, ay], ...] } }
                           (ax, ay : le point d'appui, entre les pieds, en pixels de l'image rognée)
 
 Chaque animation est tournée vers la droite (comme les sprites du jeu), éventuellement recolorée. Le jeu choisit
@@ -38,6 +38,7 @@ M = 'gothicvania_swamp_files/Gothicvania Swamp files/Sprites/'
 SANG = [((170, 260), 355, 1.1, 0.95)]                       # le bleu (chi du moine) devient du sang
 TERRE = [((240, 330), 95, 0.55, 0.85), ((330, 360), 30, 0.7, 0.9), ((0, 20), 30, 0.7, 0.9)]  # violet -> mousse, rouge -> terre
 NOYE = [((60, 160), 185, 0.6, 0.8)]                         # vert -> bleu-gris de noyé
+NOYE_FEU = [((170, 220), 350, 1.0, 1.0)]                    # crinière bleue -> flammes de sang (le Fleuve Pourpre)
 CENDRE = [((0, 60), 280, 0.6, 0.9), ((330, 360), 280, 0.6, 0.9)]  # feu -> flammes violettes (crâne de harpie)
 
 # nom : (fichier ou liste de fichiers, nombre d'images (planche) ou None (une image par fichier), tourné vers la gauche ?, recoloration)
@@ -80,12 +81,29 @@ ANIMS = {
     'chose2': ([M + 'Thing/walk thing/thing%d.png' % i for i in range(1, 5)], None, True, NOYE),
     'fantome': ([M + 'Ghost/Flying/Ghost%d.png' % i for i in range(1, 5)], None, True, None),
     'araignee': ([M + 'Spider/walk/spider%d.png' % i for i in range(1, 5)], None, True, None),
+    # Gardiens (lot 13) : le Bouc du Bûcher (cercle 1), l'Avare (3), le Destrier noyé (4), l'Hérésiarque (5), la Veuve (6)
+    'bouc.repos': (P + 'Hell-Beast-Files/PNG/without-stroke/hell-beast-idle.png', 6, True, None),
+    'bouc.souffle': (P + 'Hell-Beast-Files/PNG/without-stroke/hell-beast-breath.png', 4, True, None),
+    'bouc.brasier': (P + 'Hell-Beast-Files/PNG/without-stroke/hell-beast-burn.png', 6, True, None),
+    'bouc.boule': (P + 'Hell-Beast-Files/PNG/fire-ball.png', 3, False, None),
+    'demon.repos': (P + 'demon-Files/PNG/demon-idle.png', 6, True, None),
+    'demon.attaque': (P + 'demon-Files/PNG/demon-attack-no-breath.png', 8, True, None),
+    'demon.souffle': (P + 'demon-Files/PNG/breath-fire.png', 5, True, None),
+    'cheval.repos': (P + 'Nightmare-Files/PNG/nightmare-idle.png', 4, True, NOYE_FEU),
+    'cheval.galop': (P + 'Nightmare-Files/PNG/nightmare-galloping.png', 4, True, NOYE_FEU),
+    'ange.repos': ([E + 'angel/sprites/idle/angel%d.png' % i for i in range(1, 9)], None, False, None),
+    'ange.attaque': ([E + 'angel/sprites/angel-attack/angel-attack-%d.png' % i for i in range(1, 4)], None, False, None),
+    'veuve': ([C + 'ghost-halo/ghost-halo-%d.png' % i for i in range(1, 5)], None, False, None),
 }
+# Échelle propre (pixels d'image par unité de jeu) quand elle n'est pas HD : la Veuve, petite planche, est dessinée
+# en gros pixels pour tenir son rôle de gardienne
+ECHELLES = {'veuve': 1}
 # Animations réduites de moitié avant d'entrer dans l'atlas (formes simples, trop grandes pour leur rôle)
 REDUITES = {'crane', 'crane2'}
 # Animations en l'air : le point d'appui suit le bas de chaque image (pas de sol commun)
 EN_L_AIR = {'gh.jump', 'gh.jattack', 'gh.climb', 'gh.hurt', 'ch.jump', 'ch2.jump', 'mo.jump', 'mo.fall', 'mo.flying-kick',
-            'crane', 'crane2', 'spectre', 'spectre.cri', 'fantome'}
+            'crane', 'crane2', 'spectre', 'spectre.cri', 'fantome', 'bouc.boule', 'demon.repos', 'demon.attaque',
+            'demon.souffle', 'ange.repos', 'ange.attaque', 'veuve'}
 
 
 def recolorer(im, regles):
@@ -196,7 +214,7 @@ def main():
     planche.save(os.path.join(RACINE, 'assets', 'sprites.png'), optimize=True)
     with open(os.path.join(RACINE, 'js', 'atlas-donnees.js'), 'w', encoding='utf-8') as f:
         f.write('/* Généré par outils/atlas.py : ne pas modifier à la main. Images : GothicVania, Luis Zuno (@ansimuz), domaine public. */\n')
-        f.write('window.G = window.G || {};\nG.ATLAS_DONNEES = ' + json.dumps({'hd': HD, 'anims': anims}, separators=(',', ':')) + ';\n')
+        f.write('window.G = window.G || {};\nG.ATLAS_DONNEES = ' + json.dumps({'hd': HD, 'echelles': ECHELLES, 'anims': anims}, separators=(',', ':')) + ';\n')
     print('atlas : %d images, planche %d × %d' % (len(morceaux), L, H))
 
 

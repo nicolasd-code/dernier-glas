@@ -56,7 +56,7 @@
   // Les cercles profonds frappent plus fort (dégâts des ennemis × 1,08 par cercle) : leurs coups passent à 2 cœurs.
   function coeursPerdus(J, deg, jeu, danger) {
     const base = danger ? 1 : deg >= GROS_COUP ? 2 : 1;
-    return Math.max(0.25, quart(base * (J.envers ? 1.25 : 1) * (jeu.difficulte || 1)));
+    return Math.max(0.25, quart(base * (J.envers ? 1.25 : 1) * (G.Reglages ? G.Reglages.difficulte().coups : 1)));
   }
   const COUT_ART = 34;
   // L'Art coûte un quart de moins avec le talent « Art allégé » (Foi 6).

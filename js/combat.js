@@ -372,7 +372,7 @@
         const tx = Math.floor((p.x + Math.sign(p.vx) * 4) / T), ty = Math.floor((p.sol - 4) / T);
         if (G.Monde.solide(niv, tx, ty) || !G.Monde.solide(niv, tx, Math.floor((p.sol + 2) / T)) && niv.tuile(tx, Math.floor((p.sol + 2) / T)) !== 2) { p.mort = true; continue; }
         if (Math.random() < 0.6) FX.poussiere(p.x, p.sol, 1, Math.sign(p.vx), p.camp === 'j' ? '#f3d48e' : '#8a7f98');
-      } else if (p.type !== 'colonne' && p.type !== 'os' && p.type !== 'main' && p.type !== 'marque' && p.type !== 'anneauGlas' && p.type !== 'clocheTombe' && G.Monde.dansPierre(niv, p.x, p.y)) {
+      } else if (p.type !== 'colonne' && p.type !== 'os' && p.type !== 'main' && p.type !== 'marque' && p.type !== 'anneauGlas' && p.type !== 'clocheTombe' && !p.traverse && G.Monde.dansPierre(niv, p.x, p.y)) {
         p.mort = true; FX.etincelles(p.x, p.y, 5, p.type === 'dard' ? '#ff4d58' : '#ffd27a'); continue;
       }
       if (p.type === 'clocheTombe') {
@@ -383,7 +383,7 @@
       const hx = p.x - p.r, hy = p.h ? p.y - p.h / 2 : p.y - p.r, hw = p.r * 2, hh = p.h || p.r * 2;
       if (p.camp === 'e') {
         if (p.actif === false) continue;
-        if (U.chevauche(hx, hy, hw, hh, J.x, J.y, J.w, J.h)) { G.Joueur.blesser(J, p.deg, p.x - p.vx, jeu); if (p.type !== 'onde' && p.type !== 'main' && p.type !== 'rayon') p.mort = true; }
+        if (U.chevauche(hx, hy, hw, hh, J.x, J.y, J.w, J.h)) { G.Joueur.blesser(J, p.deg, p.x - p.vx, jeu); if (p.type !== 'onde' && p.type !== 'main' && p.type !== 'rayon' && !p.persiste) p.mort = true; }
       } else {
         for (const e of jeu.ennemis) {
           if (e.mort || p.touches.has(e)) continue;

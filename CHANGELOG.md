@@ -2,6 +2,36 @@
 
 Format inspiré de [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/), numérotation [SemVer](https://semver.org/lang/fr/).
 
+## [3.2.0] « Les Gardiens » : 2026-12-10
+
+### Ajouté
+- **Un gardien par cercle** (lot 13). Cinq nouveaux, deux phases chacun, une cinématique et une page de bestiaire :
+  - cercle 1, **Maître Ansel, le Bouc du Bûcher** : boules de feu, bonds, charge qui l'assomme contre le mur ; en
+    seconde phase, le bûcher s'allume (colonnes de feu), puis s'éteint le temps de souffler ;
+  - cercle 3, **le Trésorier des Ossuaires** : vole, crache, jette des oboles qui rebondissent, plonge et reste à
+    terre ; en seconde phase, il compte (chaînes au sol) et appelle des corbeaux ;
+  - cercle 4, **le Destrier du Batelier** : charges qui l'assomment au mur, cabrades en ondes, sauts ; en seconde
+    phase, deux charges d'affilée et une traînée de flammes ;
+  - cercle 5, **Sœur Ysolde, l'Hérésiarque** : éventail de plumes, colonnes de lumière, plongeon ; en seconde phase,
+    elle se téléporte et croise des rayons ;
+  - cercle 6, **la Veuve à la Lanterne** : se balance au bout de sa corde, lance sa lanterne, fait tomber des nœuds
+    coulants ; en seconde phase, elle lâche la corde, vole et appelle des ombres.
+- **Décors dessinés** : les fonds des cercles 1 à 6 viennent des décors GothicVania (ville, église, cimetière,
+  marais, château, ville de nuit), recolorés à l'ambiance de chaque cercle, avec des **tuiles** de sol et de roche
+  tirées des mêmes packs. Réglage **Décors dessinés** (Jeu) pour revenir aux fonds faits en code.
+- **Difficulté** (lot 14), dans Paramètres → Jeu : *Chasse facile* (coups deux fois moins lourds, monstres −20 %,
+  gardiens −25 %), *Ordinaire*, *Nuit sans fin* (coups ×1,5, monstres +30 %, gardiens +25 %). Se change en pleine
+  partie.
+- **Ta nuit en chiffres** : temps, morts et morts face au gardien, cercle par cercle, dans les Chroniques (toutes les
+  parties) et sur l'écran de fin (la partie, avec la difficulté). Rien ne quitte l'appareil.
+- Outils : `outils/decors.py` (fonds et tuiles), `outils/essai-gardiens.js`, `outils/essai-difficulte.js`.
+
+### Modifié
+- `js/boss.js` devient un registre de gardiens (`G.Boss.TYPES`) ; les nouveaux vivent dans `js/gardiens.js`.
+- Chaque cercle se termine par l'arène de son gardien.
+- Les projectiles peuvent traverser la roche ou persister après avoir touché (colonnes, rayons, chaînes).
+- La sauvegarde garde le détail par cercle (`parCercle`, facultatif : les sauvegardes 3.1 restent valides).
+
 ## [3.1.0] « Les Visages » : 2026-12-10
 
 ### Ajouté

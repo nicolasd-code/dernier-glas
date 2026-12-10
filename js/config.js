@@ -42,12 +42,14 @@
     secousses: { type: 'nombre', defaut: 1, min: 0, max: 1 },
     sang: { type: 'choix', defaut: 'normal', choix: ['sobre', 'normal', 'carnage'] },
     aideSaut: { type: 'choix', defaut: 'normale', choix: ['stricte', 'normale', 'genereuse'] },
+    difficulte: { type: 'choix', defaut: 'normale', choix: ['facile', 'normale', 'sansfin'] }, // lot 14
     flashs: { type: 'oui', defaut: true },          // éclairs plein écran et impact frames (désactivable : photosensibilité)
     cinematiques: { type: 'oui', defaut: true },
     afficherDegats: { type: 'oui', defaut: false },
     frappe: { type: 'oui', defaut: false },          // v3 : frappe classique ; sinon la ruée est la seule attaque
     tailleBoutons: { type: 'choix', defaut: 'grande', choix: ['normale', 'grande', 'enorme'] }, // v3 : boutons tactiles
-    spritesDessines: { type: 'oui', defaut: true }  // lot 12 : sprites GothicVania ; non = les sprites faits en code
+    spritesDessines: { type: 'oui', defaut: true }, // lot 12 : sprites GothicVania ; non = les sprites faits en code
+    decorsDessines: { type: 'oui', defaut: true }   // fonds GothicVania des cercles 1 à 6 ; non = les fonds faits en code
   };
 
   // Valeurs concrètes derrière les choix (le code de jeu lit ces tables, jamais les chaînes elles-mêmes).
@@ -56,6 +58,14 @@
     stricte: { coyote: 0.08, tampon: 0.1, coyoteMur: 0.06 },
     normale: { coyote: 0.13, tampon: 0.16, coyoteMur: 0.1 },
     genereuse: { coyote: 0.2, tampon: 0.22, coyoteMur: 0.15 }
+  };
+
+  // Lot 14 : la difficulté. coups = multiplicateur des cœurs perdus, vieE = vie des monstres, vieB = vie des gardiens.
+  // Lue à chaque coup et à chaque apparition : la changer en pleine partie vaut pour la suite.
+  const DIFFICULTE = {
+    facile: { coups: 0.5, vieE: 0.8, vieB: 0.75, nom: 'Chasse facile' },
+    normale: { coups: 1, vieE: 1, vieB: 1, nom: 'Nuit ordinaire' },
+    sansfin: { coups: 1.5, vieE: 1.3, vieB: 1.25, nom: 'Nuit sans fin' }
   };
 
   const abonnes = [];
@@ -92,7 +102,7 @@
   function prevenir(cle) { for (const f of abonnes) { try { f(cle, valeurs[cle]); } catch (e) { console.error(e); } } }
 
   const R = (G.Reglages = {
-    DEFAUTS, TOUCHES_DEFAUT, ACTIONS_LIBELLES, SANG, AIDE_SAUT,
+    DEFAUTS, TOUCHES_DEFAUT, ACTIONS_LIBELLES, SANG, AIDE_SAUT, DIFFICULTE,
     lire: cle => valeurs[cle],
     ecrire(cle, v) {
       if (cle === 'touches') valeurs.touches = validerTouches(v);
@@ -103,6 +113,7 @@
     ecouter(f) { abonnes.push(f); return () => { const i = abonnes.indexOf(f); if (i >= 0) abonnes.splice(i, 1); }; },
     // Raccourcis lus à chaque image par le jeu
     sang: () => SANG[valeurs.sang],
+    difficulte: () => DIFFICULTE[valeurs.difficulte] || DIFFICULTE.normale,
     aideSaut: () => AIDE_SAUT[valeurs.aideSaut],
     // Assigne une touche à une action (emplacement 0 ou 1). Une touche ne sert qu'à une action : on la retire ailleurs.
     assigner(action, emplacement, code) {

@@ -1,9 +1,10 @@
 # Sprites libres de droits et gratuits
 
 Depuis la version 3.1.0, le héros et la plupart des ennemis utilisent les planches **GothicVania** de Luis Zuno
-(domaine public), voir « Utilisés dans le jeu » plus bas. Les gardiens, les décors et les effets restent dessinés en
-code (`js/sprites.js`), et le jeu retombe sur les sprites procéduraux si l'image manque ou si le réglage
-**Sprites dessinés** est coupé. Cette page recense aussi d'autres planches **gratuites** repérées.
+(domaine public), voir « Utilisés dans le jeu » plus bas ; depuis la 3.2.0, cinq gardiens et les fonds et tuiles des
+cercles 1 à 6 aussi. Le Sonneur, l'Agonisant, le cercle 7 et les effets restent dessinés en code (`js/sprites.js`,
+`js/decor.js`), et le jeu retombe sur le procédural si une image manque ou si les réglages **Sprites dessinés** ou
+**Décors dessinés** sont coupés. Cette page recense aussi d'autres planches **gratuites** repérées.
 
 > **Toujours relire la licence sur la page avant de télécharger.** Les auteurs changent parfois leurs conditions, et
 > « gratuit » ne veut pas toujours dire « libre ». Les indications ci-dessous sont celles affichées lors de la
@@ -30,6 +31,20 @@ la licence n'était pas claire.
 | Mini Knight | petit chevalier animé | indiqué domaine public / CC0 (relire la page) | [OpenGameArt](https://opengameart.org/content/mini-knight) |
 | Knight spritesheet (marqueeplier) | chevalier, dont une version sombre `dark_knight.png` | à vérifier | [OpenGameArt](https://opengameart.org/content/knight-spritesheet) |
 | The Knight free sprite | chevalier animé | à vérifier | [OpenGameArt](https://opengameart.org/content/the-knight-free-sprite) |
+
+### Héroïnes : pistes pour la Saignée et la Fossoyeuse
+
+Repérées en décembre 2026, pas encore téléchargées (OpenGameArt refuse les téléchargements automatiques : il faut
+les récupérer à la main). Relire la licence avant tout usage.
+
+| Planche | Contenu | Licence affichée | Lien |
+|---------|---------|------------------|------|
+| GothicVania Bridge Heroine (Luis Zuno) | héroïne du même style que le reste du jeu | payante à prix libre, à vérifier | [itch.io](https://ansimuz.itch.io/gothicvania-bridge-heroine-sprites) |
+| Vampire Huntress (ImogiaGames) | chasseuse gothique, très proche du ton du jeu | CC-BY-SA 4.0 / OGA-BY 3.0 (crédit obligatoire) | [OpenGameArt](https://opengameart.org/node/136435) |
+| Fumiko (skoam) | personnage féminin animé | CC0 | [OpenGameArt](https://opengameart.org/node/85033) |
+| Girl platformer sprite | héroïne de plateforme animée | CC0 | [OpenGameArt](https://opengameart.org/node/44537) |
+| Pixel character with gun (Bonsaiheldin) | personnage au fusil (pour le tromblon) | CC0 | [OpenGameArt](https://opengameart.org/node/26847) |
+| Ginger the Shieldmaiden | guerrière au bouclier | CC-BY 4.0 (crédit obligatoire) | [OpenGameArt](https://opengameart.org/content/ginger-the-shieldmaiden) |
 
 ## Monstres
 
@@ -61,19 +76,19 @@ le *Gothic Enemies Pack* (Toy Master) est payant.
 
 ## Utilisés dans le jeu
 
-Toutes les images de `assets/sprites.png` viennent des packs **GothicVania** de **Luis Zuno (@ansimuz)**. Licence
+Toutes les images de `assets/sprites.png`, `assets/fonds/` et `assets/tuiles.png` viennent des packs **GothicVania** de **Luis Zuno (@ansimuz)**. Licence
 des fichiers : *« Public domain and free to use on whatever you want, personal or commercial. Credit is not required
 but appreciated. »* Le texte est recopié dans [`assets/LICENCE-sprites.txt`](../assets/LICENCE-sprites.txt).
 Merci à lui : [patreon.com/ansimuz](https://www.patreon.com/ansimuz), [pixelgameart.org](http://www.pixelgameart.org).
 
 | Pack | Pris dans le pack | Devient dans le jeu |
 |------|-------------------|---------------------|
-| [GothicVania Patreon Collection](https://opengameart.org/content/gothicvania-patreons-collection) | Gothic Hero, Hell Hound, Ghost, Fire Skull (et Hell Beast, dans l'atlas mais pas encore utilisé) | le Pénitent ; la Bête (le chien), la Pleureuse (le spectre), le Corbeau et la Harpie (le crâne, recoloré cendre) |
-| [GothicVania Cemetery](https://opengameart.org/content/gothicvania-cemetery-pack) | héros du cimetière | le Chasseur ; la Fossoyeuse (recolorée terre) |
-| [GothicVania Church](https://ansimuz.itch.io/gothicvania-church-pack) | moine joueur, goule brûlante, sorcier | la Saignée (recolorée sang) ; le Damné ; le Porte-Cloche |
-| [GothicVania Town](https://opengameart.org/content/gothicvania-town) | homme au chapeau, barbu, vieillard | le Fiévreux, le Porte-Torche, le Pèlerin |
-| [GothicVania Swamp](https://opengameart.org/content/gotthicvania-swamp) | Thing, Ghost, Spider | le Noyé (recoloré), l'Ombre, la Gargouille |
+| [GothicVania Patreon Collection](https://opengameart.org/content/gothicvania-patreons-collection) | Gothic Hero, Hell Hound, Ghost, Fire Skull ; Hell Beast, Demon, Nightmare ; fonds Old Dark Castle et Night Town | le Pénitent ; la Bête (le chien), la Pleureuse (le spectre), le Corbeau et la Harpie (le crâne, recoloré cendre) ; les gardiens Bouc du Bûcher (Hell Beast), Trésorier des Ossuaires (Demon), Destrier du Batelier (Nightmare, crinière recolorée) ; les fonds de la Cité de Dis (5) et du Bois des Pendus (6) |
+| [GothicVania Cemetery](https://opengameart.org/content/gothicvania-cemetery-pack) | héros du cimetière, fantôme à auréole, fonds et tuiles | le Chasseur ; la Fossoyeuse (recolorée terre) ; la Veuve à la Lanterne ; fond et sol des Ossuaires (3) |
+| [GothicVania Church](https://ansimuz.itch.io/gothicvania-church-pack) | moine joueur, goule brûlante, sorcier, ange, fonds et tuiles | la Saignée (recolorée sang) ; le Damné ; le Porte-Cloche ; Sœur Ysolde l'Hérésiarque ; fond et sol de la Cathédrale (2) |
+| [GothicVania Town](https://opengameart.org/content/gothicvania-town) | homme au chapeau, barbu, vieillard, fonds et tuiles | le Fiévreux, le Porte-Torche, le Pèlerin ; fond et sol du Bourg (1) |
+| [GothicVania Swamp](https://opengameart.org/content/gotthicvania-swamp) | Thing, Ghost, Spider, fonds et tuiles | le Noyé (recoloré), l'Ombre, la Gargouille ; fond et sol du Fleuve Pourpre (4), arbres du Bois des Pendus (6) |
 
 **Non utilisé** : la musique des packs (Pascal Belisle) demande un crédit ; le jeu garde ses sons synthétisés.
 **Pour reconstruire l'atlas** : télécharger les cinq packs, les dézipper dans un dossier, puis
-`python3 outils/atlas.py <dossier>`.
+`python3 outils/atlas.py <dossier>`, puis `python3 outils/decors.py <dossier>` pour les fonds et les tuiles.

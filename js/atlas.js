@@ -37,7 +37,16 @@
     ombre: { flotte: 'fantome' }
   };
 
-  const A = (G.Atlas = { pret: false, actif: false, jeux: null, proceduraux: null });
+  // Gardiens (lot 13) : toujours dessinés quand l'atlas est là (ils n'ont pas de version faite en code)
+  const GARDIENS = {
+    bouc: { repos: 'bouc.repos', souffle: 'bouc.souffle', brasier: 'bouc.brasier', boule: 'bouc.boule' },
+    avare: { repos: 'demon.repos', attaque: 'demon.attaque', souffle: 'demon.souffle' },
+    destrier: { repos: 'cheval.repos', galop: 'cheval.galop' },
+    heresiarque: { repos: 'ange.repos', attaque: 'ange.attaque' },
+    veuve: { flotte: 'veuve' }
+  };
+
+  const A = (G.Atlas = { pret: false, actif: false, jeux: null, proceduraux: null, gardiens: null });
 
   function construire(img) {
     const D = G.ATLAS_DONNEES, cache = {};
@@ -48,7 +57,7 @@
       if (!f) throw new Error('atlas : image manquante ' + k);
       const c = U.toile(f[2], f[3]);
       c.getContext('2d').drawImage(img, f[0], f[1], f[2], f[3], 0, 0, f[2], f[3]);
-      return (cache[k] = G.Pixel.depuisImage(c, f[4], f[5], D.hd));
+      return (cache[k] = G.Pixel.depuisImage(c, f[4], f[5], (D.echelles && D.echelles[nom]) || D.hd));
     };
     const lire = v => {
       if (typeof v === 'string') return D.anims[v].map((_, i) => image(v, i));
@@ -66,7 +75,9 @@
     }
     const ennemis = {};
     for (const id in ENNEMIS) ennemis[id] = jeu(ENNEMIS[id]);
-    return { heros, ennemis };
+    const gardiens = {};
+    for (const id in GARDIENS) gardiens[id] = jeu(GARDIENS[id]);
+    return { heros, ennemis, gardiens };
   }
 
   // Met les sprites dessinés (oui) ou ceux faits en code (non) dans G.Sprites
@@ -84,7 +95,7 @@
     if (!G.ATLAS_DONNEES) return;
     const img = new Image();
     img.onload = () => {
-      try { A.jeux = construire(img); A.pret = true; } catch (e) { console.warn(e); return; }
+      try { A.jeux = construire(img); A.gardiens = A.jeux.gardiens; A.pret = true; } catch (e) { console.warn(e); return; }
       A.appliquer(G.Reglages.lire('spritesDessines'));
     };
     img.onerror = () => console.warn('atlas : assets/sprites.png introuvable, les sprites faits en code restent');

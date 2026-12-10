@@ -13,11 +13,14 @@
   // type : curseur (0..1 affiché en %), choix (boutons segmentés), bascule (oui/non), touches (tableau de remappage)
   const ONGLETS = [
     { id: 'jeu', nom: 'Jeu', lignes: [
+      { type: 'choix', cle: 'difficulte', nom: 'Difficulté', aide: 'Chasse facile : coups deux fois moins lourds, monstres et gardiens moins solides. Nuit sans fin : coups plus lourds, monstres plus durs. Vaut tout de suite, même en pleine partie.',
+        options: [['facile', 'Chasse facile'], ['normale', 'Ordinaire'], ['sansfin', 'Nuit sans fin']] },
       { type: 'choix', cle: 'aideSaut', nom: 'Aide au saut', aide: 'Temps de grâce au bord du vide (coyote time) et saut mémorisé.',
         options: [['stricte', 'Stricte'], ['normale', 'Normale'], ['genereuse', 'Généreuse']] },
       { type: 'choix', cle: 'sang', nom: 'Sang', aide: 'Quantité de sang projeté et collé au décor.',
         options: [['sobre', 'Sobre'], ['normal', 'Abondant'], ['carnage', 'Carnage']] },
       { type: 'bascule', cle: 'spritesDessines', nom: 'Sprites dessinés', aide: 'Oui : héros et monstres dessinés par Luis Zuno (GothicVania, domaine public). Non : les sprites faits en code, plus petits.' },
+      { type: 'bascule', cle: 'decorsDessines', nom: 'Décors dessinés', aide: 'Oui : les fonds des cercles sont tirés des décors GothicVania (Luis Zuno), recolorés. Non : les fonds faits en code.' },
       { type: 'bascule', cle: 'frappe', nom: 'Frappe classique', aide: 'Non (conseillé) : la ruée est ta seule attaque, et le bouton Frappe lance l’Art. Oui : la frappe d’avant revient.' },
       { type: 'bascule', cle: 'cinematiques', nom: 'Cinématiques', aide: 'Les courtes scènes avant les gardiens. Toujours passables d’un toucher.' },
       { type: 'bascule', cle: 'afficherDegats', nom: 'Chiffres de dégâts', aide: 'Affiche les dégâts infligés au-dessus des ennemis.' }

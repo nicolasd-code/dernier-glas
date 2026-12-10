@@ -46,7 +46,7 @@
     const k = 1 + 0.15 * (zone - 1); // v2 : sept cercles, la montée en niveau du héros suit
     const e = {
       type, D, x: x - D.w / 2, y: y - D.h, w: D.w, h: D.h, vx: 0, vy: 0, face: rng() < 0.5 ? -1 : 1,
-      vie: Math.round(D.vie * k * (elite ? 1.9 : 1)), vieMax: 0, deg: D.deg * (1 + 0.08 * (zone - 1)) * (elite ? 1.25 : 1),
+      vie: Math.round(D.vie * k * (elite ? 1.9 : 1) * (G.Reglages ? G.Reglages.difficulte().vieE : 1)), vieMax: 0, deg: D.deg * (1 + 0.08 * (zone - 1)) * (elite ? 1.25 : 1),
       etat: 'patrouille', t: rng() * 2, flash: 0, etourdi: 0, brise: 0, elite: !!elite, mort: false, sol: false,
       x0: x, y0: y, anim: rng() * 3, alerte: 0, touche: 0, aggro: false, phase: rng() * 6.28, cd: 1 + rng() * 1.5
     };

@@ -2,8 +2,9 @@
 
 > *Il n'y aura pas d'aube. Chasse quand même.*
 
-**Version 3.1.0 « Les Visages »** · jeu d'action-plateforme en pixel art, gothique et sanglant, jouable dans le
-navigateur (ordinateur, téléphone, manette). Le héros et les ennemis sont dessinés par Luis Zuno (GothicVania, domaine public) ; gardiens, décors et sons sont produits par le code.
+**Version 3.2.0 « Les Gardiens »** · jeu d'action-plateforme en pixel art, gothique et sanglant, jouable dans le
+navigateur (ordinateur, téléphone, manette). Le héros, les ennemis, cinq gardiens et les décors des six premiers
+cercles sont dessinés par Luis Zuno (GothicVania, domaine public) ; le reste, les effets et les sons sont produits par le code.
 
 ---
 
@@ -25,18 +26,18 @@ Tu es l'un des derniers chasseurs. Tu descends aussi, cercle après cercle, jusq
    sauvegardée, la cloche y rend les cœurs et les fioles.
 5. **Communier** à l'autel : dépenser ses échos pour monter en rang (Force, Vigueur, Célérité, Foi) et éveiller des
    talents. Le héros change d'apparence avec ce qu'il devient.
-6. **Affronter le gardien** (cercles 2 et 7) ou passer la porte, choisir une relique, descendre.
+6. **Affronter le gardien** du cercle (un par cercle, deux phases chacun), choisir une relique, descendre.
 
 ### Les sept cercles
 
 | # | Cercle | Péché | Sol | Gardien |
 |---|--------|-------|-----|---------|
-| 1 | Le Bourg Écarlate | la Crédulité | pavés moussus | — |
+| 1 | Le Bourg Écarlate | la Crédulité | pavés moussus | Maître Ansel, le Bouc du Bûcher |
 | 2 | La Cathédrale du Glas | la Dévotion | damier de marbre | Frère Aldric, le Sonneur Pendu |
-| 3 | Les Ossuaires | l'Avarice | crânes et os | — |
-| 4 | Le Fleuve Pourpre | la Colère | planches mouillées | — |
-| 5 | La Cité de Dis | l'Hérésie | fer riveté, coutures rougeoyantes | — |
-| 6 | Le Bois des Pendus | le Désespoir | mousse et racines | — |
+| 3 | Les Ossuaires | l'Avarice | crânes et os | Le Trésorier des Ossuaires |
+| 4 | Le Fleuve Pourpre | la Colère | planches mouillées | Le Destrier du Batelier |
+| 5 | La Cité de Dis | l'Hérésie | fer riveté, coutures rougeoyantes | Sœur Ysolde, l'Hérésiarque |
+| 6 | Le Bois des Pendus | le Désespoir | mousse et racines | La Veuve à la Lanterne |
 | 7 | La Gorge du Dieu | l'Orgueil | chair, veines et dents | L'Agonisant |
 
 La structure s'inspire de l'*Enfer* de Dante : une descente en spirale, un péché par cercle, et un monde qui devient
@@ -71,7 +72,9 @@ Base commune : **double saut** et **une ruée** en l'air. Chaque classe change u
 - **Stèles** gravées, **témoins** mourants qui parlent tant qu'on reste près d'eux, puis laissent une fiole.
 - **Cinématiques** avant les gardiens : caméra entre les deux personnages, zoom, bandes noires, bulles, premier choc.
   Toujours passables.
-- Tout ce qui a été lu ou entendu s'ajoute aux **Chroniques** (lore, bestiaire, inscriptions, témoins).
+- Tout ce qui a été lu ou entendu s'ajoute aux **Chroniques** (lore, bestiaire, inscriptions, témoins), avec **ta nuit
+  en chiffres** : temps, morts et morts face au gardien, cercle par cercle (gardé sur l'appareil, rien n'est envoyé).
+  L'écran de fin montre le même détail pour la partie.
 - **Coincé ?** Pause → « Je suis coincé : revenir à la dernière cloche ».
 
 ---
@@ -95,8 +98,9 @@ Toutes les touches se changent dans **Paramètres → Commandes**. Les touches s
 
 ### Paramètres
 
-- **Jeu** : aide au saut (stricte, normale, généreuse : *coyote time* et mémoire du saut), intensité du sang
-  (sobre, normal, carnage), cinématiques, chiffres de dégâts, frappe classique.
+- **Jeu** : **difficulté** (Chasse facile : coups deux fois moins lourds, monstres −20 %, gardiens −25 % ;
+  Ordinaire ; Nuit sans fin : coups ×1,5, monstres +30 %, gardiens +25 %), aide au saut (stricte, normale, généreuse : *coyote time* et mémoire du saut), intensité du sang
+  (sobre, normal, carnage), sprites dessinés, décors dessinés, cinématiques, chiffres de dégâts, frappe classique.
 - **Audio** : volume général, musique, effets sonores.
 - **Commandes** : remappage complet, deux touches par action.
 - **Accessibilité** : secousses de l'écran, éclairs et impact frames (à couper si la lumière clignotante te gêne),
@@ -141,7 +145,8 @@ js/
   recit.js            textes v1 : prologue, classes, cercles, bestiaire, reliques, fin
   recit-v2.js         textes v2 et v3 : stèles, témoins, sanctuaires, cinématiques, Fossoyeuse, verbes des classes
   niveaux.js          morceaux de niveau (ASCII) et plans de descente variés (zigzag, cascade, puits)
-  decor.js            ambiances, décors et sols procéduraux des sept cercles
+  decor.js            ambiances, fonds (dessinés ou procéduraux), tuiles et sols des sept cercles
+  decors-donnees.js   calques et tuiles des fonds dessinés (produit par outils/decors.py)
   monde.js            construction d'un cercle, tuiles, collisions, pièges du décor, pose des ex-voto
   explorateur.js      agent explorateur : vérifie qu'un cercle se termine, case par case
   effets.js           particules, sang, lumières, secousses, impact frames
@@ -150,7 +155,8 @@ js/
   joueur.js           le héros : physique, coyote time, ruée et ses verbes par classe, cœurs, fioles, dessin
   ennemis.js          bestiaire et IA
   combat.js           ruée qui frappe (chaîne, pogo, boucliers), Arts, projectiles, mises à mort, bain de sang
-  boss.js             les gardiens
+  boss.js             les gardiens : registre G.Boss.TYPES, le Sonneur et l'Agonisant
+  gardiens.js         les cinq gardiens des cercles 1, 3 à 6 (attaques, phases, projectiles)
   bulles.js           bulles de texte (DOM) accrochées au monde
   elements.js         zones calmes, autels, stèles, témoins, pièges, ex-voto
   cinematique.js      scènes d'entrée des gardiens
@@ -160,7 +166,9 @@ js/
   atlas.js            charge l'atlas de sprites dessinés, repli sur le procédural
   atlas-donnees.js    positions des images dans l'atlas (produit par outils/atlas.py)
 assets/sprites.png    planches GothicVania (Luis Zuno, domaine public) assemblées en atlas
-outils/               tests et outils de développement (Node + Playwright, atlas.py en Python)
+assets/fonds/         fonds GothicVania recolorés, un par calque et par cercle
+assets/tuiles.png     tuiles de sol et de roche des cercles 1 à 6
+outils/               tests et outils de développement (Node + Playwright, atlas.py et decors.py en Python)
 docs/ASSETS.md        sprites libres et gratuits repérés, et comment les intégrer
 PLAN.md               plan de développement par lots, méthode
 LORE.md               la bible du monde
@@ -212,11 +220,14 @@ Cul-de-sac, passage bouché par la roche et ex-voto inaccessible sont aussi sign
 node outils/essai-elements.js
 node outils/essai-ruee.js
 node outils/essai-manette.js
+node outils/essai-gardiens.js       # les sept gardiens, --captures pour des images
+node outils/essai-difficulte.js
 ```
 
 Essais dans le vrai jeu : zone calme, autel et RPG, sauvegarde et migrations, stèle, témoin, ex-voto, « Je suis
 coincé », impact frame, bain de sang, cinématique ; chaîne de ruées, hitbox en l'air, verbes des quatre classes, cœurs,
-riposte, fiole ; manette simulée dans les menus et la pause, taille des boutons tactiles.
+riposte, fiole ; manette simulée dans les menus et la pause, taille des boutons tactiles ; chaque gardien (bon
+gardien, plusieurs attaques, coups qui portent, seconde phase, mort, arène rouverte) ; difficulté et télémétrie.
 
 ```bash
 node outils/carte.js 3
@@ -228,7 +239,7 @@ Dessine la carte d'un cercle (`outils/captures/carte-3.png`) : zones calmes en v
 
 ## Version
 
-**3.1.0 « Les Visages »** : voir [CHANGELOG.md](CHANGELOG.md) pour le détail, et [PLAN.md](PLAN.md) pour la
+**3.2.0 « Les Gardiens »** : voir [CHANGELOG.md](CHANGELOG.md) pour le détail, et [PLAN.md](PLAN.md) pour la
 méthode et la suite.
 
 La numérotation suit [SemVer](https://semver.org/lang/fr/) : majeur quand la sauvegarde ou la structure du jeu change,
@@ -238,7 +249,7 @@ mineur pour du contenu ou un système ajouté, correctif pour une correction. La
 ## Crédits
 
 Conception, code, pixel art procédural, sons et textes : le projet *Le Dernier Glas*.
-**Sprites du héros et des ennemis** : packs *GothicVania* de **Luis Zuno (@ansimuz)**, domaine public
+**Sprites du héros, des ennemis et des gardiens, fonds et tuiles** : packs *GothicVania* de **Luis Zuno (@ansimuz)**, domaine public
 ([OpenGameArt](https://opengameart.org/content/gothicvania-patreons-collection), détail dans
 [docs/ASSETS.md](docs/ASSETS.md)). Merci à lui.
 Inspirations assumées : *Bloodborne* (riposte, ville gothique), *Hollow Knight* (exploration), *Ultrakill*

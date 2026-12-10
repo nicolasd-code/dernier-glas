@@ -12,7 +12,7 @@
   function enJeu(oui) { $('controles').hidden = !oui; $('hud').hidden = !oui; }
 
   G.Sprites.charger();
-  G.Atlas.charger(); // sprites dessinés (lot 12), avec repli sur ceux faits en code
+  G.Atlas.charger(); G.Decor.chargerDessines(); // sprites dessinés (lot 12), avec repli sur ceux faits en code
   // v3 : taille des boutons tactiles
   function tailleBoutons() { const t = G.Reglages.lire('tailleBoutons'); ['normale', 'grande', 'enorme'].forEach(n => document.body.classList.toggle('boutons-' + n, n === t)); }
   tailleBoutons();
@@ -230,7 +230,7 @@
         $('fin-texte').textContent = 'Le Dernier Glas';
         $('fin-texte').style.fontFamily = 'var(--f-titre)';
         const st = $('fin-stats');
-        st.innerHTML = '<dl style="display:contents"><dt>Classe</dt><dd>' + R.classes[jeu.classe].nom + '</dd><dt>Temps</dt><dd>' + G.util.temps(jeu.temps) + '</dd><dt>Rang</dt><dd>' + G.RPG.titre(jeu.J) + '</dd><dt>Échos de sang</dt><dd>' + G.util.format(jeu.echosTotal) + '</dd><dt>Mises à mort</dt><dd>' + jeu.tues + '</dd><dt>Plus long combo</dt><dd>×' + jeu.comboMax + '</dd><dt>Morts</dt><dd>' + jeu.morts + '</dd></dl>';
+        st.innerHTML = '<dl style="display:contents"><dt>Classe</dt><dd>' + R.classes[jeu.classe].nom + '</dd><dt>Temps</dt><dd>' + G.util.temps(jeu.temps) + '</dd><dt>Rang</dt><dd>' + G.RPG.titre(jeu.J) + '</dd><dt>Échos de sang</dt><dd>' + G.util.format(jeu.echosTotal) + '</dd><dt>Mises à mort</dt><dd>' + jeu.tues + '</dd><dt>Plus long combo</dt><dd>×' + jeu.comboMax + '</dd><dt>Morts</dt><dd>' + jeu.morts + '</dd><dt>Difficulté</dt><dd>' + G.Reglages.difficulte().nom + '</dd></dl>' + tableCercles(jeu.parCercle || {});
         st.hidden = false; $('fin-pied').hidden = true; $('b-fin-titre').hidden = false;
       };
     }
@@ -293,6 +293,13 @@
 
   // ---------------------------------------------------------------- chroniques
   let retourChroniques = 'titre';
+  // Lot 14 : le détail par cercle (temps, morts, dont morts face au gardien)
+  function tableCercles(pc) {
+    const zs = Object.keys(pc).sort((a, b) => a - b);
+    if (!zs.length) return '';
+    return '<table class="table-cercles"><tr><th>Cercle</th><th>Temps</th><th>Morts</th><th>Gardien</th></tr>' + zs.map(z =>
+      '<tr><td>' + (R.zones[z] ? R.zones[z].nom : z) + '</td><td>' + G.util.temps(pc[z].temps) + '</td><td>' + pc[z].morts + '</td><td>' + pc[z].gardien + '</td></tr>').join('') + '</table>';
+  }
   function ouvrirChroniques(retour) {
     retourChroniques = retour;
     const vus = jeu.vus.size ? jeu.vus : new Set(G.stock.lire('bestiaire', []));
@@ -309,6 +316,17 @@
     const rec = G.stock.lire('records', {});
     const lignes = Object.keys(rec).map(k => '<dt>' + R.classes[k].nom + '</dt><dd>' + G.util.temps(rec[k].temps) + ', ' + G.util.format(rec[k].echos) + ' échos, ' + rec[k].morts + ' morts</dd>');
     if (lignes.length) h += '<section><h3>Tes meilleures nuits</h3><dl>' + lignes.join('') + '</dl></section>';
+    const t = jeu.telemetrie(), zs = Object.keys(t.cercles).sort((a, b) => a - b);
+    if (zs.length) {
+      const pire = zs.reduce((m, z) => (t.cercles[z].morts > (m ? t.cercles[m].morts : -1) ? z : m), null);
+      h += '<section><h3>Ta nuit en chiffres</h3><p class="note-tele">Gardé sur cet appareil seulement. ' + t.fins + ' fin' + (t.fins > 1 ? 's' : '') + ' atteinte' + (t.fins > 1 ? 's' : '') +
+        (pire && t.cercles[pire].morts ? '. Le cercle qui te coûte le plus : ' + (R.zones[pire] ? R.zones[pire].nom : pire) : '') + '.</p>' +
+        '<table class="table-cercles"><tr><th>Cercle</th><th>Traversées</th><th>Meilleur</th><th>Moyenne</th><th>Morts</th><th>Gardien</th></tr>' + zs.map(z => {
+          const l = t.cercles[z];
+          return '<tr><td>' + (R.zones[z] ? R.zones[z].nom : z) + '</td><td>' + l.passages + '</td><td>' + (l.passages ? G.util.temps(l.meilleur) : '-') + '</td><td>' +
+            (l.passages ? G.util.temps(l.temps / l.passages) : '-') + '</td><td>' + l.morts + '</td><td>' + l.gardien + '</td></tr>';
+        }).join('') + '</table></section>';
+    }
     $('chroniques-corps').innerHTML = h;
     montrer('chroniques');
   }

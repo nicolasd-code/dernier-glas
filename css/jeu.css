@@ -89,6 +89,12 @@ h1 { display: grid; line-height: 0.82; color: var(--texte); text-shadow: 0 0 24p
 .fin-stats { display: grid; grid-template-columns: auto auto; gap: 4px 18px; font-variant-numeric: tabular-nums; text-align: left; }
 .fin-stats dt { color: var(--texte-2); }
 .fin-stats dd { margin: 0; font-weight: 800; color: var(--or-clair); }
+/* lot 14 : tableaux par cercle (écran de fin et Chroniques) */
+.table-cercles { grid-column: 1 / -1; border-collapse: collapse; margin-top: 10px; font-size: 0.85em; font-variant-numeric: tabular-nums; width: 100%; }
+.table-cercles th { color: var(--texte-2); font-weight: 600; text-align: left; padding: 2px 8px; border-bottom: 1px solid rgba(255,255,255,0.12); }
+.table-cercles td { padding: 2px 8px; color: var(--or-clair); }
+.table-cercles td:first-child { color: inherit; }
+.note-tele { color: var(--texte-2); margin: 0 0 6px; }
 
 /* classes */
 #classes { background: rgba(8, 5, 11, 0.9); align-content: start; gap: 14px; }
