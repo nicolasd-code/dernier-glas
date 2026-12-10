@@ -46,7 +46,8 @@
     cinematiques: { type: 'oui', defaut: true },
     afficherDegats: { type: 'oui', defaut: false },
     frappe: { type: 'oui', defaut: false },          // v3 : frappe classique ; sinon la ruée est la seule attaque
-    tailleBoutons: { type: 'choix', defaut: 'grande', choix: ['normale', 'grande', 'enorme'] } // v3 : boutons tactiles
+    tailleBoutons: { type: 'choix', defaut: 'grande', choix: ['normale', 'grande', 'enorme'] }, // v3 : boutons tactiles
+    spritesDessines: { type: 'oui', defaut: true }  // lot 12 : sprites GothicVania ; non = les sprites faits en code
   };
 
   // Valeurs concrètes derrière les choix (le code de jeu lit ces tables, jamais les chaînes elles-mêmes).

@@ -263,15 +263,18 @@
   // ---------------------------------------------------------------- dessin
   function image(e) {
     const S = G.Sprites, a = e.anim, s0 = S[e.type]; // s0 : le jeu d'images du type (variantes recolorées incluses)
+    // une animation (tableau) : l'image à la cadence c ; les sprites faits en code en ont 2, les dessinés davantage
+    // (à cadence égale en images, ils vont donc plus vite : c est multiplié par le nombre d'images / 2)
+    const anim = (v, c) => Array.isArray(v) ? v[Math.floor(a * c * Math.max(1, v.length / 2)) % v.length] : v;
     switch (e.D.ia || e.type) {
-      case 'fievreux': case 'torche': { const s = s0; if (e.etat === 'armer') return s.armer; if (e.etat === 'frappe') return s.frappe; return Math.abs(e.vx) > 5 ? s.marche[Math.floor(a * (Math.abs(e.vx) > 50 ? 9 : 5)) % 2] : s.repos; }
-      case 'bete': { const s = s0; if (e.etat === 'armer') return s.armer; if (!e.sol) return s.saut; return s.course[Math.floor(a * (Math.abs(e.vx) > 60 ? 12 : 5)) % 2]; }
-      case 'corbeau': return e.etat === 'pique' ? s0.pique : s0.vol[Math.floor(a * 10) % 2];
-      case 'pleureuse': return e.etat === 'armer' ? s0.lance : s0.flotte[Math.floor(a * 3) % 2];
-      case 'porteCloche': { const s = s0; if (e.etat === 'armer') return s.armer; if (e.etat === 'frappe' || e.etat === 'repos') return s.frappe; return Math.abs(e.vx) > 5 ? s.marche[Math.floor(a * 4) % 2] : s.repos; }
-      case 'pelerin': return e.etat === 'meche' ? s0.meche : s0.course[Math.floor(a * 8) % 2];
-      case 'gargouille': return e.etat === 'armer' ? s0.crache : s0.repos;
-      case 'ombre': return s0.flotte[Math.floor(a * 6) % 2];
+      case 'fievreux': case 'torche': { const s = s0; if (e.etat === 'armer') return s.armer; if (e.etat === 'frappe') return s.frappe; return Math.abs(e.vx) > 5 ? anim(s.marche, Math.abs(e.vx) > 50 ? 9 : 5) : s.repos; }
+      case 'bete': { const s = s0; if (e.etat === 'armer') return s.armer; if (!e.sol) return s.saut; return anim(s.course, Math.abs(e.vx) > 60 ? 12 : 5); }
+      case 'corbeau': return e.etat === 'pique' ? s0.pique : anim(s0.vol, 10);
+      case 'pleureuse': return e.etat === 'armer' ? s0.lance : anim(s0.flotte, 3);
+      case 'porteCloche': { const s = s0; if (e.etat === 'armer') return s.armer; if (e.etat === 'frappe' || e.etat === 'repos') return s.frappe; return Math.abs(e.vx) > 5 ? anim(s.marche, 4) : s.repos; }
+      case 'pelerin': return e.etat === 'meche' ? s0.meche : anim(s0.course, 8);
+      case 'gargouille': return e.etat === 'armer' ? s0.crache : anim(s0.repos, 3);
+      case 'ombre': return anim(s0.flotte, 6);
     }
     return null;
   }
@@ -283,7 +286,8 @@
     if (couche === 0) {
       if (e.D.fantome) ctx.globalAlpha = 0.82;
       if (e.elite) { ctx.globalAlpha = 0.5; G.Pixel.dessiner(ctx, img, x - 1, y, e.face, 1); G.Pixel.dessiner(ctx, img, x + 1, y, e.face, 1); ctx.globalAlpha = e.D.fantome ? 0.82 : 1; }
-      const blanc = e.flash > 0 || (e.type === 'pelerin' && e.etat === 'meche' && Math.floor(e.t * 14) % 2 === 0);
+      // les sprites dessinés n'ont pas de pose d'élan marquée : ils clignotent en blanc pendant qu'ils arment
+      const blanc = e.flash > 0 || (e.type === 'pelerin' && e.etat === 'meche' && Math.floor(e.t * 14) % 2 === 0) || (img.hd && e.etat === 'armer' && Math.floor(e.anim * 12) % 2 === 0);
       G.Pixel.dessiner(ctx, img, x, y, e.face, blanc ? 1 : 0);
       ctx.globalAlpha = 1;
     } else {

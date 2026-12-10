@@ -12,6 +12,7 @@
   function enJeu(oui) { $('controles').hidden = !oui; $('hud').hidden = !oui; }
 
   G.Sprites.charger();
+  G.Atlas.charger(); // sprites dessinés (lot 12), avec repli sur ceux faits en code
   // v3 : taille des boutons tactiles
   function tailleBoutons() { const t = G.Reglages.lire('tailleBoutons'); ['normale', 'grande', 'enorme'].forEach(n => document.body.classList.toggle('boutons-' + n, n === t)); }
   tailleBoutons();
@@ -97,7 +98,7 @@
       b.type = 'button'; b.className = 'carte-classe';
       // v3 : mêmes chiffres pour toutes les classes ; la carte montre les sauts et ruées en l'air, et le verbe signature
       const barre = n => '<span class="barre">' + [1, 2, 3].map(i => '<i class="' + (i <= n ? 'on' : '') + '"></i>').join('') + '</span>';
-      b.innerHTML = '<canvas width="96" height="40" aria-hidden="true"></canvas>' +
+      b.innerHTML = '<canvas width="192" height="80" aria-hidden="true"></canvas>' +
         '<div><h3>' + C.nom + '</h3><p class="epithete">' + C.titre + '</p></div>' +
         '<div style="display:grid;gap:8px;align-content:start"><p class="lore">' + C.recit + '</p>' +
         '<div class="stats"><span>Sauts</span>' + barre(C.stats.sauts) + '<span>Ruées</span>' + barre(C.stats.ruees) + (C.stats.longue ? ' <small>× 2 de long</small>' : '') + '<span>Signature</span><b class="verbe">' + C.verbe + '</b></div>' +
@@ -117,11 +118,12 @@
     apT = t / 1000;
     for (const a of apercus) {
       const g = a.c.getContext('2d'); g.imageSmoothingEnabled = false;
+      g.setTransform(2, 0, 0, 2, 0, 0); // toile deux fois plus fine : les sprites dessinés y gardent leur détail
       g.clearRect(0, 0, 96, 40);
       const F = G.Sprites.heros[a.id];
       const cyc = apT % 3.2;
       let img, lame = null;
-      if (cyc < 1.6) img = F['course' + (Math.floor(apT * 11) % 4)];
+      if (cyc < 1.6) img = F.course ? F.course[Math.floor(apT * 14) % F.course.length] : F['course' + (Math.floor(apT * 11) % 4)];
       else if (cyc < 2.2) { const k = (cyc - 1.6) / 0.6; img = k < 0.3 ? F.armer : F.frappe; if (a.id !== 'saignee') lame = G.Sprites.lames[a.id].cote[Math.min(2, Math.floor(k * 3))]; else img = F.tir; }
       else img = Math.floor(apT * 2) % 2 ? F.repos0 : F.repos1;
       G.Pixel.dessiner(g, img, 40, 38, 1, 0);

@@ -189,8 +189,7 @@
     for (const t of E.traines) {
       const k = t.t / t.t0;
       ctx.globalAlpha = 0.65 * k * k;
-      const s = G.Pixel.teinte(t.spr, t.col), img = t.face < 0 ? s.g : s.d, ax = t.face < 0 ? s.axg : s.ax;
-      ctx.drawImage(img, Math.round(t.x - cx) - ax, Math.round(t.y - cy) - s.h + 1);
+      G.Pixel.dessiner(ctx, G.Pixel.teinte(t.spr, t.col), t.x - cx, t.y - cy, t.face, 0);
     }
     ctx.globalAlpha = 1;
     // entailles : une lame de lumière qui fend l'ennemi, épaisse puis fine

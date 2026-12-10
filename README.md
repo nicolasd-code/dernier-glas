@@ -2,8 +2,8 @@
 
 > *Il n'y aura pas d'aube. Chasse quand même.*
 
-**Version 3.0.0 « La Ruée »** · jeu d'action-plateforme en pixel art, gothique et sanglant, jouable dans le
-navigateur (ordinateur, téléphone, manette). Aucun fichier image ni son : tout est dessiné et synthétisé par le code.
+**Version 3.1.0 « Les Visages »** · jeu d'action-plateforme en pixel art, gothique et sanglant, jouable dans le
+navigateur (ordinateur, téléphone, manette). Le héros et les ennemis sont dessinés par Luis Zuno (GothicVania, domaine public) ; gardiens, décors et sons sont produits par le code.
 
 ---
 
@@ -157,7 +157,10 @@ js/
   jeu.js              boucle (pas fixe 1/120 s), caméra, rendu, cœurs, sauvegarde, arènes des gardiens, mode construction
   parametres.js       écran Paramètres (onglets générés depuis les données)
   interface.js        menus et liaisons DOM, démarrage
-outils/               tests et outils de développement (Node + Playwright)
+  atlas.js            charge l'atlas de sprites dessinés, repli sur le procédural
+  atlas-donnees.js    positions des images dans l'atlas (produit par outils/atlas.py)
+assets/sprites.png    planches GothicVania (Luis Zuno, domaine public) assemblées en atlas
+outils/               tests et outils de développement (Node + Playwright, atlas.py en Python)
 docs/ASSETS.md        sprites libres et gratuits repérés, et comment les intégrer
 PLAN.md               plan de développement par lots, méthode
 LORE.md               la bible du monde
@@ -225,7 +228,7 @@ Dessine la carte d'un cercle (`outils/captures/carte-3.png`) : zones calmes en v
 
 ## Version
 
-**3.0.0 « La Ruée »** : voir [CHANGELOG.md](CHANGELOG.md) pour le détail, et [PLAN.md](PLAN.md) pour la
+**3.1.0 « Les Visages »** : voir [CHANGELOG.md](CHANGELOG.md) pour le détail, et [PLAN.md](PLAN.md) pour la
 méthode et la suite.
 
 La numérotation suit [SemVer](https://semver.org/lang/fr/) : majeur quand la sauvegarde ou la structure du jeu change,
@@ -235,6 +238,9 @@ mineur pour du contenu ou un système ajouté, correctif pour une correction. La
 ## Crédits
 
 Conception, code, pixel art procédural, sons et textes : le projet *Le Dernier Glas*.
+**Sprites du héros et des ennemis** : packs *GothicVania* de **Luis Zuno (@ansimuz)**, domaine public
+([OpenGameArt](https://opengameart.org/content/gothicvania-patreons-collection), détail dans
+[docs/ASSETS.md](docs/ASSETS.md)). Merci à lui.
 Inspirations assumées : *Bloodborne* (riposte, ville gothique), *Hollow Knight* (exploration), *Ultrakill*
 (style, soin par le sang, nervosité), *Blasphemous* (iconographie), et la *Divine Comédie* de Dante (structure).
 Polices : Grenze Gotisch, Alegreya Sans, IM Fell English (Google Fonts, licence OFL).

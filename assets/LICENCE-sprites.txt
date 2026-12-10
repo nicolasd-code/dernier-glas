@@ -1,0 +1,15 @@
+Images de sprites.png : packs GothicVania (Patreon Collection, Cemetery, Church, Town, Swamp)
+
+Artwork created by Luis Zuno @ansimuz
+
+License for Everyone.
+
+Public domain and free to use on whatever you want, personal or commercial. Credit is not required but appreciated.
+
+Feeling Grateful?
+You can support my work at https://www.patreon.com/ansimuz
+Get more Free Assets like these at: http://www.pixelgameart.org
+
+---
+Assemblage en atlas, recolorations (terre, sang, cendre, noyé) et retournements : outils/atlas.py du projet
+« Le Dernier Glas ». La musique des packs n'est pas incluse.

@@ -11,6 +11,10 @@
   const ecran = document.getElementById('ecran');
   const sctx = ecran.getContext('2d', { alpha: false });
   let buf, bctx, lum, lctx, vignette, sil, sctxSil;
+  // Le tampon de rendu a deux fois plus de pixels que la vue (lot 12) : tout le jeu y est dessiné à l'échelle 2
+  // (setTransform), donc à l'identique, mais les sprites dessinés (atlas, G.Pixel.dessiner avec s.hd) y gardent
+  // toute leur finesse : un personnage de 40 pixels d'image occupe 20 pixels de jeu, la taille de sa boîte.
+  const HD = 2;
   let VW = 384, VH = G.VUE_H, echelle = 3, portrait = false;
   let fonds = null, fondsCle = '';
 
@@ -38,9 +42,9 @@
     if (portrait) { VW = G.VUE_W_PORTRAIT; echelle = ecran.width / VW; VH = Math.round(ecran.height / echelle); }
     else { VH = G.VUE_H; echelle = ecran.height / VH; VW = Math.ceil(ecran.width / echelle); }
     document.documentElement.style.setProperty('--zone-jeu', ah + 'px');
-    buf = U.toile(VW + 2, VH + 2); bctx = buf.getContext('2d'); bctx.imageSmoothingEnabled = false;
+    buf = U.toile((VW + 2) * HD, (VH + 2) * HD); bctx = buf.getContext('2d'); bctx.imageSmoothingEnabled = false;
     lum = U.toile(VW + 2, VH + 2); lctx = lum.getContext('2d');
-    sil = U.toile(VW + 2, VH + 2); sctxSil = sil.getContext('2d'); sctxSil.imageSmoothingEnabled = false; // silhouettes des impact frames
+    sil = U.toile((VW + 2) * HD, (VH + 2) * HD); sctxSil = sil.getContext('2d'); sctxSil.imageSmoothingEnabled = false; // silhouettes des impact frames
     vignette = U.toile(VW + 2, VH + 2);
     const vg = vignette.getContext('2d'), gr = vg.createRadialGradient(VW / 2, VH / 2, VH * 0.35, VW / 2, VH / 2, VW * 0.62);
     gr.addColorStop(0, 'rgba(0,0,0,0)'); gr.addColorStop(1, 'rgba(0,0,0,0.55)');
@@ -438,7 +442,7 @@
     if (FX.secousse > 0) { const k = FX.secousse * 0.55; sx = (Math.random() * 2 - 1) * k; sy = (Math.random() * 2 - 1) * k; }
     const camX = jeu.cam.x + sx, camY = jeu.cam.y + sy;
     const cx = Math.floor(camX), cy = Math.floor(camY), fx = camX - cx, fy = camY - cy;
-    const g = bctx;
+    const g = bctx; g.setTransform(HD, 0, 0, HD, 0, 0); g.imageSmoothingEnabled = false;
     // Roche partout, puis le fond (ciel, silhouettes, brume) seulement à travers les morceaux visibles :
     // la grille est pleine de roche hors des morceaux, il ne faut pas voir le ciel à travers les murs.
     g.fillStyle = fonds.roche; g.fillRect(0, 0, VW + 2, VH + 2);
@@ -573,10 +577,10 @@
     if (z > 1.001) {
       const f = G.Cinematique.focus(), sw = (VW + 2) / z, sh = (VH + 2) / z;
       blit.sx = U.clamp(f.x - camX - sw / 2, 0, VW + 2 - sw); blit.sy = U.clamp(f.y - camY - sh / 2, 0, VH + 2 - sh); blit.z = z;
-      sctx.drawImage(buf, blit.sx, blit.sy, sw, sh, 0, 0, (VW + 2) * echelle, (VH + 2) * echelle);
+      sctx.drawImage(buf, blit.sx * HD, blit.sy * HD, sw * HD, sh * HD, 0, 0, (VW + 2) * echelle, (VH + 2) * echelle);
     } else {
       blit.sx = fx; blit.sy = fy; blit.z = 1;
-      sctx.drawImage(buf, 0, 0, VW + 2, VH + 2, -fx * echelle, -fy * echelle, (VW + 2) * echelle, (VH + 2) * echelle);
+      sctx.drawImage(buf, 0, 0, (VW + 2) * HD, (VH + 2) * HD, -fx * echelle, -fy * echelle, (VW + 2) * echelle, (VH + 2) * echelle);
     }
     const bandes = G.Cinematique.bandes();
     if (bandes > 0) cadreCinema(bandes);
@@ -604,6 +608,7 @@
   // dans une toile à part, puis « peintes » en blanc (source-in) : ça marche pour tout sprite, sans version dédiée.
   function impactFrame(g, cx, cy) {
     const s = sctxSil;
+    s.setTransform(HD, 0, 0, HD, 0, 0); s.imageSmoothingEnabled = false;
     s.globalCompositeOperation = 'source-over';
     s.clearRect(0, 0, VW + 2, VH + 2);
     for (const c of FX.impactCibles) {
@@ -614,7 +619,7 @@
     s.globalCompositeOperation = 'source-in'; s.fillStyle = '#ffffff'; s.fillRect(0, 0, VW + 2, VH + 2);
     s.globalCompositeOperation = 'source-over';
     g.fillStyle = '#000000'; g.fillRect(0, 0, VW + 2, VH + 2);
-    g.drawImage(sil, 0, 0);
+    g.drawImage(sil, 0, 0, VW + 2, VH + 2);
     for (const e of FX.entailles) { g.strokeStyle = '#ff2030'; g.lineWidth = 3; g.beginPath(); g.moveTo(Math.round(e.x0 - cx), Math.round(e.y0 - cy)); g.lineTo(Math.round(e.x1 - cx), Math.round(e.y1 - cy)); g.stroke(); }
   }
 
@@ -791,7 +796,7 @@
     if (jeu.zone !== 1) jeu.zone = 1;
     assurerFonds();
     titre.x += dt * 14;
-    const g = bctx;
+    const g = bctx; g.setTransform(HD, 0, 0, HD, 0, 0); g.imageSmoothingEnabled = false;
     g.drawImage(fonds.ciel, 0, 0);
     for (const c of fonds.couches) {
       const larg = c.c.width;
@@ -805,7 +810,7 @@
     if (FX.ambianceType !== 'pluie') FX.preparerAmbiance(1, VW, VH);
     FX.dessinerAmbiance(g, dt, VW + 2, VH + 2, 0, 0, 0);
     g.drawImage(vignette, 0, 0);
-    sctx.drawImage(buf, 0, 0, VW + 2, VH + 2, 0, 0, (VW + 2) * echelle, (VH + 2) * echelle);
+    sctx.drawImage(buf, 0, 0, (VW + 2) * HD, (VH + 2) * HD, 0, 0, (VW + 2) * echelle, (VH + 2) * echelle);
   }
 
   jeu.demarrer = function () {

@@ -1,0 +1,94 @@
+/*
+ * Le Dernier Glas : sprites dessinés (lot 12). Charge assets/sprites.png (fabriquée par outils/atlas.py à partir des
+ * planches GothicVania de Luis Zuno, domaine public) et remplace les jeux d'images des héros et des monstres.
+ *
+ *  - Repli : tant que l'image n'est pas chargée, si elle manque, ou si le joueur coupe « Sprites dessinés » dans les
+ *    Paramètres, les sprites faits en code (sprites.js) restent. Le jeu marche toujours sans le dossier assets/.
+ *  - Les images sont deux fois plus fines que le jeu (hd = 2) : voir G.Pixel.dessinerHD et le tampon de jeu.js.
+ *  - Les tables HEROS et ENNEMIS disent quelle image de l'atlas joue quelle pose : [animation, image] pour une
+ *    image, 'animation' seule pour toute l'animation (un tableau). Ajouter un monstre : une ligne ici, une ligne dans
+ *    outils/atlas.py (ANIMS).
+ */
+(function (G) {
+  'use strict';
+  const U = G.util;
+
+  const HEROS = {
+    // Pénitent : le chevalier à la cape rouge
+    penitent: { repos: 'gh.idle', course: 'gh.run', saut: ['gh.jump', 1], chute: ['gh.jump', 3], mur: ['gh.climb', 2], ruee: ['gh.jattack', 0], traversee: ['gh.attack', 2], armer: ['gh.attack', 1], frappe: ['gh.attack', 2], frappeHaut: ['gh.jattack', 2], frappeBas: ['gh.jattack', 4], blesse: ['gh.hurt', 1], boire: ['gh.crouch', 1], atterrit: ['gh.crouch', 0], tir: ['gh.attack', 3] },
+    // Chasseur : l'homme à la faux ; Fossoyeuse : le même, couleur de terre et de mousse
+    chasseur: { repos: 'ch.idle', course: 'ch.run', saut: ['ch.jump', 0], chute: ['ch.jump', 2], mur: ['ch.jump', 3], ruee: ['ch.attack', 1], traversee: ['ch.attack', 2], armer: ['ch.attack', 0], frappe: ['ch.attack', 2], frappeHaut: ['ch.attack', 3], frappeBas: ['ch.jump', 3], blesse: ['ch.hurt', 0], boire: ['ch.crouch', 0], atterrit: ['ch.crouch', 0], tir: ['ch.attack', 3] },
+    fossoyeuse: { repos: 'ch2.idle', course: 'ch2.run', saut: ['ch2.jump', 0], chute: ['ch2.jump', 2], mur: ['ch2.jump', 3], ruee: ['ch2.attack', 1], traversee: ['ch2.attack', 2], armer: ['ch2.attack', 0], frappe: ['ch2.attack', 2], frappeHaut: ['ch2.attack', 3], frappeBas: ['ch2.jump', 3], blesse: ['ch2.hurt', 0], boire: ['ch2.crouch', 0], atterrit: ['ch2.crouch', 0], tir: ['ch2.attack', 3] },
+    // Saignée : la combattante au sang (le chi du moine, recoloré en sang)
+    saignee: { repos: 'mo.idle', course: 'mo.walk', saut: ['mo.jump', 0], chute: ['mo.fall', 0], mur: ['mo.fall', 1], ruee: ['mo.flying-kick', 0], traversee: ['mo.flying-kick', 1], armer: ['mo.punch', 1], frappe: ['mo.punch', 3], frappeHaut: ['mo.kick', 2], frappeBas: ['mo.crouch-kick', 2], blesse: ['mo.hurt', 0], boire: ['mo.crouch', 0], atterrit: ['mo.crouch', 1], tir: ['mo.punch', 3] }
+  };
+  const ENNEMIS = {
+    fievreux: { repos: ['ville.chapeauRepos', 0], marche: 'ville.chapeau', armer: ['ville.chapeauRepos', 2], frappe: ['ville.chapeau', 3] },
+    torche: { repos: ['ville.barbuRepos', 0], marche: 'ville.barbu', armer: ['ville.barbuRepos', 2], frappe: ['ville.barbu', 3] },
+    noye: { repos: ['chose2', 0], marche: 'chose2', armer: ['chose2', 1], frappe: ['chose2', 3] },
+    damne: { repos: ['goule2', 0], marche: 'goule2', armer: ['goule2', 3], frappe: ['goule2', 8] },
+    bete: { course: 'chien.run', saut: ['chien.jump', 2], armer: ['chien.idle', 0] },
+    corbeau: { vol: 'crane', pique: ['crane', 0] },
+    harpie: { vol: 'crane2', pique: ['crane2', 0] },
+    pleureuse: { flotte: 'spectre', lance: ['spectre.cri', 2] },
+    porteCloche: { repos: ['sorcier', 0], marche: ['sorcier', [0, 1, 2, 3, 4]], armer: ['sorcier', 7], frappe: ['sorcier', 10] },
+    pelerin: { course: 'ville.vieux', meche: ['ville.vieux', 0] },
+    gargouille: { repos: 'araignee', crache: ['araignee', 2] },
+    ombre: { flotte: 'fantome' }
+  };
+
+  const A = (G.Atlas = { pret: false, actif: false, jeux: null, proceduraux: null });
+
+  function construire(img) {
+    const D = G.ATLAS_DONNEES, cache = {};
+    const image = (nom, i) => {
+      const k = nom + ':' + i;
+      if (cache[k]) return cache[k];
+      const f = D.anims[nom] && D.anims[nom][i];
+      if (!f) throw new Error('atlas : image manquante ' + k);
+      const c = U.toile(f[2], f[3]);
+      c.getContext('2d').drawImage(img, f[0], f[1], f[2], f[3], 0, 0, f[2], f[3]);
+      return (cache[k] = G.Pixel.depuisImage(c, f[4], f[5], D.hd));
+    };
+    const lire = v => {
+      if (typeof v === 'string') return D.anims[v].map((_, i) => image(v, i));
+      if (Array.isArray(v[1])) return v[1].map(i => image(v[0], i));
+      return image(v[0], v[1]);
+    };
+    const jeu = t => { const o = {}; for (const k in t) o[k] = lire(t[k]); return o; };
+    const heros = {};
+    for (const id in HEROS) {
+      const F = jeu(HEROS[id]);
+      // les noms des poses fixes du jeu procédural (aperçus, anciennes formules) restent valables
+      F.repos0 = F.repos[0]; F.repos1 = F.repos[Math.min(1, F.repos.length - 1)];
+      for (let k = 0; k < 4; k++) F['course' + k] = F.course[Math.floor(k * F.course.length / 4)];
+      heros[id] = F;
+    }
+    const ennemis = {};
+    for (const id in ENNEMIS) ennemis[id] = jeu(ENNEMIS[id]);
+    return { heros, ennemis };
+  }
+
+  // Met les sprites dessinés (oui) ou ceux faits en code (non) dans G.Sprites
+  A.appliquer = function (oui) {
+    const S = G.Sprites;
+    if (!A.proceduraux) { A.proceduraux = { heros: S.heros }; for (const id in ENNEMIS) A.proceduraux[id] = S[id]; }
+    const src = oui && A.jeux ? Object.assign({ heros: A.jeux.heros }, A.jeux.ennemis) : A.proceduraux;
+    S.heros = src.heros;
+    for (const id in ENNEMIS) S[id] = src[id];
+    A.actif = !!(oui && A.jeux);
+    S.version = (S.version || 0) + 1; // les variantes du héros (évolution) sont refaites
+  };
+
+  A.charger = function () {
+    if (!G.ATLAS_DONNEES) return;
+    const img = new Image();
+    img.onload = () => {
+      try { A.jeux = construire(img); A.pret = true; } catch (e) { console.warn(e); return; }
+      A.appliquer(G.Reglages.lire('spritesDessines'));
+    };
+    img.onerror = () => console.warn('atlas : assets/sprites.png introuvable, les sprites faits en code restent');
+    img.src = 'assets/sprites.png';
+    G.Reglages.ecouter(cle => { if (cle === 'spritesDessines') A.appliquer(G.Reglages.lire('spritesDessines')); });
+  };
+})(window.G);

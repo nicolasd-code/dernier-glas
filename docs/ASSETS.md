@@ -1,8 +1,9 @@
 # Sprites libres de droits et gratuits
 
-Le jeu n'utilise **aucune image externe** aujourd'hui : tous les sprites sont dessinés en code (`js/sprites.js`).
-Cette page recense des planches **gratuites** repérées pour un éventuel remplacement (lot 7 du [plan](../PLAN.md)),
-et explique comment les intégrer sans casser le jeu.
+Depuis la version 3.1.0, le héros et la plupart des ennemis utilisent les planches **GothicVania** de Luis Zuno
+(domaine public), voir « Utilisés dans le jeu » plus bas. Les gardiens, les décors et les effets restent dessinés en
+code (`js/sprites.js`), et le jeu retombe sur les sprites procéduraux si l'image manque ou si le réglage
+**Sprites dessinés** est coupé. Cette page recense aussi d'autres planches **gratuites** repérées.
 
 > **Toujours relire la licence sur la page avant de télécharger.** Les auteurs changent parfois leurs conditions, et
 > « gratuit » ne veut pas toujours dire « libre ». Les indications ci-dessous sont celles affichées lors de la
@@ -44,15 +45,35 @@ la licence n'était pas claire.
 **Écartés** : le *Pixel Monsters Mega Pack* (blacis) est indiqué CC0 mais contient des éléments générés par IA ;
 le *Gothic Enemies Pack* (Toy Master) est payant.
 
-## Comment les intégrer (lot 7)
+## Comment les intégrer (fait au lot 12)
 
 1. **Une famille à la fois** : remplacer tous les ennemis d'un cercle, ou le héros entier, jamais un sprite isolé
    (sinon les styles se mélangent).
-2. **Même échelle** : le jeu affiche 192 pixels de haut ; un héros fait environ 26 px. Réduire ou choisir des planches
-   de cette taille (16 à 32 px). Ne pas agrandir avec lissage.
+2. **Même échelle** : les planches GothicVania (héros de 40 à 50 px) sont affichées à **demi-taille dans un rendu
+   deux fois plus fin** (le jeu dessine en 2× : 20 unités de monde, tout le détail conservé). Les réduire de moitié
+   les rendait illisibles. Ne jamais agrandir avec lissage.
 3. **Même palette** : recolorer la planche avec les rampes de `js/pixel.js` (`G.Pixel.variante` le fait déjà pour les
    sprites procéduraux ; le chargeur d'atlas fera la même chose sur une image).
-4. **Chargeur avec repli** : `js/atlas.js` (à écrire) lira `assets/<famille>.json` + `.png` et produira les mêmes
-   objets que `G.Pixel.construire` (`{ d, g, w, h, ax }`). Si le fichier manque, le sprite procédural reste : le jeu
-   marche toujours, même sans les images.
+4. **Chargeur avec repli** : `outils/atlas.py` assemble les planches en un seul atlas (`assets/sprites.png` +
+   `js/atlas-donnees.js`) ; `js/atlas.js` le charge et produit les mêmes objets que `G.Pixel.construire`. Si l'image
+   manque, le sprite procédural reste : le jeu marche toujours, même sans les images.
 5. **Créditer** ici, dans une section « Utilisés dans le jeu », avec l'auteur, la licence et le lien, même pour du CC0.
+
+## Utilisés dans le jeu
+
+Toutes les images de `assets/sprites.png` viennent des packs **GothicVania** de **Luis Zuno (@ansimuz)**. Licence
+des fichiers : *« Public domain and free to use on whatever you want, personal or commercial. Credit is not required
+but appreciated. »* Le texte est recopié dans [`assets/LICENCE-sprites.txt`](../assets/LICENCE-sprites.txt).
+Merci à lui : [patreon.com/ansimuz](https://www.patreon.com/ansimuz), [pixelgameart.org](http://www.pixelgameart.org).
+
+| Pack | Pris dans le pack | Devient dans le jeu |
+|------|-------------------|---------------------|
+| [GothicVania Patreon Collection](https://opengameart.org/content/gothicvania-patreons-collection) | Gothic Hero, Hell Hound, Ghost, Fire Skull (et Hell Beast, dans l'atlas mais pas encore utilisé) | le Pénitent ; la Bête (le chien), la Pleureuse (le spectre), le Corbeau et la Harpie (le crâne, recoloré cendre) |
+| [GothicVania Cemetery](https://opengameart.org/content/gothicvania-cemetery-pack) | héros du cimetière | le Chasseur ; la Fossoyeuse (recolorée terre) |
+| [GothicVania Church](https://ansimuz.itch.io/gothicvania-church-pack) | moine joueur, goule brûlante, sorcier | la Saignée (recolorée sang) ; le Damné ; le Porte-Cloche |
+| [GothicVania Town](https://opengameart.org/content/gothicvania-town) | homme au chapeau, barbu, vieillard | le Fiévreux, le Porte-Torche, le Pèlerin |
+| [GothicVania Swamp](https://opengameart.org/content/gotthicvania-swamp) | Thing, Ghost, Spider | le Noyé (recoloré), l'Ombre, la Gargouille |
+
+**Non utilisé** : la musique des packs (Pascal Belisle) demande un crédit ; le jeu garde ses sons synthétisés.
+**Pour reconstruire l'atlas** : télécharger les cinq packs, les dézipper dans un dossier, puis
+`python3 outils/atlas.py <dossier>`.

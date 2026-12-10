@@ -8,8 +8,8 @@
   const G = (window.G = window.G || {});
 
   // Version du jeu (gestion sémantique : MAJEUR.MINEUR.CORRECTIF). À changer avec CHANGELOG.md.
-  G.VERSION = '3.0.0';
-  G.VERSION_NOM = 'La Ruée';
+  G.VERSION = '3.1.0';
+  G.VERSION_NOM = 'Les Visages';
 
   G.T = 16;          // taille d'une tuile
   G.VUE_H = 192;     // hauteur de la vue en pixels de jeu (paysage)

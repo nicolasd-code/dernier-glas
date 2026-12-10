@@ -120,12 +120,28 @@
   // Dessine un sprite, pied en (x, y) (coordonnées de la vue). face : 1 droite, -1 gauche.
   // mode : 0 normal, 1 blanc, 2 émissif seul.
   function dessiner(ctx, s, x, y, face, mode) {
+    if (s.hd) return dessinerHD(ctx, s, x, y, face, mode);
     let img;
     if (mode === 2) { img = face < 0 ? s.eg : s.ed; if (!img) return; }
     else if (mode === 1) img = face < 0 ? s.bg : s.bd;
     else img = face < 0 ? s.g : s.d;
     const ax = face < 0 ? s.axg : s.ax;
     ctx.drawImage(img, Math.round(x) - ax, Math.round(y) - s.h + 1);
+  }
+
+  // ---- Sprites dessinés (lot 12) : une image de l'atlas, plus fine que le jeu (s.hd pixels d'image par pixel de jeu).
+  // ax : point d'appui horizontal, ay : ligne des pieds, en pixels de l'image. Le tampon du jeu est à l'échelle 2 :
+  // la position est arrondie au pixel de ce tampon, pas au pixel de jeu, pour un mouvement aussi fin que le dessin.
+  function depuisImage(c, ax, ay, hd) {
+    const blanc = src => { const b = U.toile(src.width, src.height), g = b.getContext('2d'); g.drawImage(src, 0, 0); g.globalCompositeOperation = 'source-in'; g.fillStyle = '#ffffff'; g.fillRect(0, 0, b.width, b.height); return b; };
+    const g = miroir(c);
+    return { d: c, g, bd: blanc(c), bg: blanc(g), ed: null, eg: null, w: c.width, h: c.height, ax, axg: c.width - ax, ay, hd };
+  }
+  function dessinerHD(ctx, s, x, y, face, mode) {
+    if (mode === 2) return; // pas de partie lumineuse séparée
+    const img = mode === 1 ? (face < 0 ? s.bg : s.bd) : (face < 0 ? s.g : s.d);
+    const ax = face < 0 ? s.axg : s.ax, k = s.hd;
+    ctx.drawImage(img, Math.round(x * 2 - ax * 2 / k) / 2, Math.round((y + 1) * 2 - s.ay * 2 / k) / 2, s.w / k, s.h / k);
   }
 
   // Une image peinte pixel par pixel (décor) : renvoie une petite API de dessin sur ImageData.
@@ -236,19 +252,25 @@
     if (!m) { m = {}; TEINTES.set(s, m); }
     if (m[col]) return m[col];
     const f = src => { const c = U.toile(src.width, src.height), g = c.getContext('2d'); g.drawImage(src, 0, 0); g.globalCompositeOperation = 'source-in'; g.fillStyle = col; g.fillRect(0, 0, c.width, c.height); return c; };
-    return (m[col] = { d: f(s.bd), g: f(s.bg), ax: s.ax, axg: s.axg, h: s.h });
+    return (m[col] = { d: f(s.bd), g: f(s.bg), ax: s.ax, axg: s.axg, h: s.h, w: s.w, ay: s.ay, hd: s.hd });
   }
 
   // Variante recolorée d'un sprite, ou d'un jeu de sprites (objet ou tableau, en profondeur) : nouvelles rampes de
   // matières, mêmes formes. Sert aux ennemis des cercles 4 à 7 (Noyé, Damné, Harpie) sans redessiner de pixels.
   function variante(src, rampes, contour) {
     if (!src) return src;
-    if (src.lignes) return construire(src.lignes, Object.assign({}, src.opts, { rampes: Object.assign({}, src.opts && src.opts.rampes, rampes), contour: contour || (src.opts && src.opts.contour) }));
+    if (src.hd) { // sprite dessiné : pas de rampes, on le voile de la couleur moyenne des nouvelles matières
+      const r = Object.values(rampes || {})[0], col = r ? r[1] : '#ffffff';
+      const c = U.toile(src.w, src.h), g = c.getContext('2d');
+      g.drawImage(src.d, 0, 0); g.globalCompositeOperation = 'source-atop'; g.globalAlpha = 0.32; g.fillStyle = col; g.fillRect(0, 0, src.w, src.h);
+      return depuisImage(c, src.ax, src.ay, src.hd);
+    }
     if (Array.isArray(src)) return src.map(s => variante(s, rampes, contour));
+    if (src.lignes) return construire(src.lignes, Object.assign({}, src.opts, { rampes: Object.assign({}, src.opts && src.opts.rampes, rampes), contour: contour || (src.opts && src.opts.contour) }));
     const out = {};
     for (const k in src) out[k] = typeof src[k] === 'object' ? variante(src[k], rampes, contour) : src[k];
     return out;
   }
 
-  G.Pixel = { variante, teinte, CONTOUR, RAMPES, FIXES, EMISSIFS, construire, dessiner, miroir, Peinture, texte, largeur };
+  G.Pixel = { variante, teinte, depuisImage, CONTOUR, RAMPES, FIXES, EMISSIFS, construire, dessiner, miroir, Peinture, texte, largeur };
 })(window.G);

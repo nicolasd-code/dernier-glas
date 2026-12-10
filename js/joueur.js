@@ -478,9 +478,12 @@
     if (!J.sol) return J.vy < 0 ? F.saut : F.chute;
     if (J.atterrit > 0) return F.atterrit;
     if (Math.abs(J.vx) > 25) {
-      const k = Math.floor(J.animT / (0.3 / Math.max(0.8, Math.abs(J.vx) / 120) / 4)) % 4;
-      return F['course' + k];
+      // les sprites dessinés ont toute une animation (F.course), ceux faits en code quatre poses
+      const n = F.course ? F.course.length : 4;
+      const k = Math.floor(J.animT / (0.3 / Math.max(0.8, Math.abs(J.vx) / 120) / n)) % n;
+      return F.course ? F.course[k] : F['course' + k];
     }
+    if (F.repos) return F.repos[Math.floor(J.animT / 0.16) % F.repos.length];
     return Math.floor(J.animT / 0.55) % 2 ? F.repos1 : F.repos0;
   }
 

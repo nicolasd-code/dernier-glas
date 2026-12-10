@@ -131,10 +131,13 @@
     const d = J.profil.rang >= 4 ? dominant(J) : null;
     J.apparence = d;
     if (!d) return;
-    const cle = J.classe + ':' + d;
-    if (!cache[cle]) cache[cle] = G.Pixel.variante(G.Sprites.heros[J.classe], ATTRIBUTS[d].rampes);
   }
-  function images(J) { return J.apparence ? cache[J.classe + ':' + J.apparence] : G.Sprites.heros[J.classe]; }
+  // la variante est faite à la demande (et refaite si les sprites changent : G.Sprites.version, voir atlas.js)
+  function images(J) {
+    if (!J.apparence) return G.Sprites.heros[J.classe];
+    const cle = J.classe + ':' + J.apparence + ':' + (G.Sprites.version || 0);
+    return cache[cle] || (cache[cle] = G.Pixel.variante(G.Sprites.heros[J.classe], ATTRIBUTS[J.apparence].rampes));
+  }
   function couleur(J) { return J.apparence ? ATTRIBUTS[J.apparence].couleur : null; }
 
   G.RPG = { ATTRIBUTS, ORDRE, PALIERS, MAX_POINTS, cout, profilVide, initialiser, appliquerTout, acheter, a, multDegats, multArt, multRecus, esquive, dominant, titre, majApparence, images, couleur };

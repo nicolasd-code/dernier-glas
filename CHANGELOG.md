@@ -2,6 +2,25 @@
 
 Format inspiré de [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/), numérotation [SemVer](https://semver.org/lang/fr/).
 
+## [3.1.0] « Les Visages » : 2026-12-10
+
+### Ajouté
+- **Sprites dessinés** : le héros et douze ennemis utilisent les planches GothicVania de Luis Zuno (domaine public),
+  assemblées en un atlas (`assets/sprites.png`) par `outils/atlas.py`. Une silhouette par classe (Pénitent, Chasseur,
+  Fossoyeuse recolorée terre, Saignée recolorée sang), animations de course, saut, chute, mur, ruée, frappe, soin.
+- **Rendu deux fois plus fin** : le jeu dessine à 2× ; les planches gardent tout leur détail à la taille du jeu.
+- Réglage **Sprites dessinés** (Affichage) pour revenir aux sprites procéduraux ; repli automatique si l'image manque.
+- **Descendre d'une planche** en maintenant *bas* (en plus de bas + saut), et une ruée vers le bas les traverse ;
+  une bulle l'explique la première fois.
+
+### Modifié
+- Règles de mouvement des classes (correctif 3.0.1) : double saut et une ruée pour tous ; double ruée (Chasseur),
+  grande ruée deux fois plus longue (Saignée), la ruée rend les sauts (Pénitent), triple saut et le saut rend la ruée
+  (Fossoyeuse).
+- Les ennemis volants et les pleureuses ne vous repèrent plus à travers les murs, et lâchent la poursuite après 2,5 s
+  sans vous voir (correctif 3.0.2).
+- Les gardiens, les décors et les effets restent procéduraux.
+
 ## [3.0.0] « La Ruée » : 2026-12-10
 
 Version majeure : le combat, la vie et le format de sauvegarde changent (les sauvegardes 2.x sont migrées).

@@ -183,12 +183,15 @@ Le joueur restait coincé : un passage trop haut, un coffre impossible à ouvrir
 
 ## 5. Lots suivants (proposés)
 
-### Lot 12 : sprites externes (optionnel, sans casser le style procédural)
+### Lot 12 : sprites externes : FAIT (3.1.0)
 
-- **But** : remplacer un sprite procédural par une planche libre de droits (voir [docs/ASSETS.md](docs/ASSETS.md)).
-- **Comment** : chargeur d'atlas (`js/atlas.js`) qui produit les mêmes objets que `G.Pixel.construire`
-  (`{d, g, w, h, ax}`), avec **repli** automatique sur le sprite procédural si l'image manque.
-- **Risque** : mélange de styles. Parade : recoloration à l'import, une famille entière à la fois.
+- **Fait** : héros (4 classes) et 12 ennemis en planches GothicVania (Luis Zuno, domaine public), voir
+  [docs/ASSETS.md](docs/ASSETS.md). `outils/atlas.py` assemble l'atlas (recolorations, retournements, ancrage au sol),
+  `js/atlas.js` le charge et produit les mêmes objets que `G.Pixel.construire`, avec **repli** sur le procédural.
+- **Choix d'échelle** : réduire les planches de moitié les rendait illisibles ; le jeu dessine donc à 2× et affiche
+  les planches à demi-taille dans ce rendu fin (hitbox inchangée).
+- **Reste à faire** : gardiens (l'Hell Beast du pack est prêt pour un gardien), décors en tuiles GothicVania,
+  héroïnes dessinées pour la Saignée et la Fossoyeuse (elles empruntent aujourd'hui des silhouettes recolorées).
 
 ### Lot 13 : gardiens des cercles 1, 3 à 6
 
