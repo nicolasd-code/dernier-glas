@@ -323,9 +323,9 @@ ses répliques changent.
 
 Ordre conseillé : 17 (l'élan, le cœur du jeu) → 18 (musique, dès que le joueur a choisi ses morceaux) → 19 (ton) →
 20 (fin). Risques : lisibilité à ×5 (caméra et annonces), traversée des murs (sous-pas), nausée (dézoom et secousses
-réglables), téléphones lents (mesurer avant le lot 22), poids et licences des musiques.
+réglables), téléphones lents (mesurer avant le lot 21), poids et licences des musiques.
 
-### Lot 22 : performance et diffusion
+### Lot 21 : performance et diffusion
 
 - Mesure sur téléphone d'entrée de gamme ; application web installable (manifeste, service worker).
 
