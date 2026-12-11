@@ -179,7 +179,7 @@
     const J = jeu.J;
     const [ex, ey] = [e.x + e.w / 2, e.y + e.h / 2];
     // bouclier du Porte-Cloche : de face, il pare (sauf coup d'en haut, Art ou ennemi brisé)
-    if (e.D.bouclier && !opts.art && !opts.pietine && opts.vertical !== 'bas' && e.etourdi <= 0 && e.etat !== 'repos' && e.etat !== 'frappe' && !G.RPG.a(J, 'briseGarde') && !J.D.briseGarde) {
+    if (e.D.bouclier && !opts.art && !opts.pietine && opts.vertical !== 'bas' && e.etourdi <= 0 && e.etat !== 'repos' && e.etat !== 'frappe' && !G.RPG.a(J, 'briseGarde') && !J.D.briseGarde && G.Joueur.palier(J) < 3) { // lot 17 : dès le palier 3, la vitesse brise la garde
       const deFace = (J.x + J.w / 2 - ex) * e.face > 0;
       if (deFace) {
         FX.etincelles(ex + e.face * 8, ey, 10, '#ffd27a'); G.Son.jouer('bouclier'); FX.arreter(0.04); FX.secouer(2);
@@ -234,10 +234,8 @@
     // style de la mise à mort : piège > ruée > en l'air > au sol
     G.Style.ajouter(jeu, e.piegeT > 0 ? 'piege' : J.rueeT > 0 ? 'tueRuee' : !J.sol ? 'tueAerien' : 'tue', ex, ey);
     bainDeSang(jeu, e, ex, ey);
-    // lot 15 : Frénésie (chaque mise à mort rapproche de +30 % de vitesse) ; le sang éclabousse le héros s'il est près
-    J.frenesie = Math.min(1, J.frenesie + 0.22); J.frenesieT = 1.8;
-    if (J.frenesie >= 1 && !J.frenesieAnnonce) { J.frenesieAnnonce = true; FX.texte('FRÉNÉSIE', J.x + J.w / 2, J.y - 12, '#ff4d58', 0.9); }
-    if (J.frenesie < 0.5) J.frenesieAnnonce = false;
+    // lot 17 : chaque mise à mort nourrit l'élan ; lot 15 : le sang éclabousse le héros s'il est près
+    G.Joueur.gagnerElan(J, G.Joueur.ELAN.TUE);
     if (U.dist2(ex, ey, J.x + J.w / 2, J.y + J.h / 2) < 70 * 70) J.sang = Math.min(1, J.sang + (e.elite ? 0.3 : 0.14));
     if (e.type === 'pelerin') { exploser(jeu, e); return; }
     if (J.envers) { J.ames++; FX.ames(ex, ey, 10, '#9ff6ff'); if (J.ames >= J.mods.ames) jeu.remonter(); }

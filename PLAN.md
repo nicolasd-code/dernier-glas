@@ -251,7 +251,14 @@ ses répliques changent.
 - à pleine vitesse, ce qui bloquait cède : boucliers, portes friables, ennemis légers ;
 - si un passage ne se franchit qu'à petite vitesse, c'est un défaut de niveau, signalé par l'agent explorateur.
 
-### Lot 17 : l'élan
+### Lot 17 : l'élan : FAIT EN PARTIE (3.5.0)
+
+Fait : jauge à cinq paliers (gain continu, pertes, annonces, traînée), vitesse ×5, dégâts ×3, boucliers et contact
+dès le palier 3, rebond mural réglable (saut ou ruée), ruée qui garde la vitesse, caméra qui regarde plus loin,
+musique qui suit, jauge dans le HUD, `essai-elan.js`. Reste : le **dézoom** (le tampon de rendu est à taille fixe :
+à faire avec le lot 22), et **le monde à ×5** (couloirs, paires de murs, chapelets d'ennemis, explorateur aux
+nouvelles vitesses), à reprendre après le lot 18 quand on aura joué l'élan.
+
 
 - **Jauge d'élan, cinq paliers** (×1 à ×5 de la vitesse de base ; **sept en Frénésie**, voir la Gnôle au lot 18) : on accélère en continu tant qu'on avance sans
   heurt (course, ruée, sauts, rebond sur les têtes) ; chaque mise à mort et chaque rebond mural en ajoutent. Noms

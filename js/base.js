@@ -8,7 +8,7 @@
   const G = (window.G = window.G || {});
 
   // Version du jeu (gestion sémantique : MAJEUR.MINEUR.CORRECTIF). À changer avec CHANGELOG.md.
-  G.VERSION = '3.4.0';
+  G.VERSION = '3.5.0';
   G.VERSION_NOM = 'La Grille';
 
   G.T = 16;          // taille d'une tuile

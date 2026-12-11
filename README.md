@@ -2,7 +2,7 @@
 
 > *Il n'y aura pas d'aube. Chasse quand même.*
 
-**Version 3.4.0 « La Grille »** · jeu d'action-plateforme en pixel art, gothique et sanglant, jouable dans le
+**Version 3.5.0 « L'Élan »** · jeu d'action-plateforme en pixel art, gothique et sanglant, jouable dans le
 navigateur (ordinateur, téléphone, manette). Le Chasseur, les ennemis, cinq gardiens et les décors des six premiers
 cercles sont dessinés par Luis Zuno (GothicVania, domaine public), les trois autres classes par LuizMelo (CC0) ; le reste, les effets, les sons et la musique
 (du rock : guitares saturées, basse, batterie, tout synthétisé) sont produits par le code.
@@ -96,7 +96,12 @@ Base commune : **double saut** et **une ruée** en l'air. Chaque classe change u
 | Pause / passer une cinématique | Échap ou P | Start | bouton pause / toucher |
 | Menus | Tab, Entrée, Échap | croix ou stick, A valider, B retour | toucher |
 
-Toutes les touches se changent dans **Paramètres → Commandes**. Les touches sont lues par position physique
+**Élan** (3.5) : foncer remplit la jauge sous la Ferveur, de ×1 à ×5 de vitesse, et les coups frappent d'autant plus
+fort (×3 au palier 5). Un mur heurté lancé laisse un quart de seconde pour **sauter ou ruer** et repartir dans l'autre
+sens sans rien perdre. S'arrêter, faire demi-tour lancé ou rater un rebond fait retomber l'élan.
+
+Toutes les touches se changent dans **Paramètres → Commandes** (les boutons de la souris et la molette aussi ;
+préréglage « Clavier + souris » : clic gauche Ruée, clic droit Art, clic molette Fiole). Les touches sont lues par position physique
 (`KeyboardEvent.code`) : ZQSD sur AZERTY et WASD sur QWERTY sont le même réglage. Pour retrouver l'ancienne
 **frappe** au corps à corps (bouton Frappe, Art en le maintenant), activer **Paramètres → Jeu → Frappe classique**.
 
@@ -104,10 +109,10 @@ Toutes les touches se changent dans **Paramètres → Commandes**. Les touches s
 
 - **Jeu** : **difficulté** (Chasse facile : coups deux fois moins lourds, monstres −20 %, gardiens −25 % ;
   Ordinaire ; Nuit sans fin : coups ×1,5, monstres +30 %, gardiens +25 %), **vitesse du jeu** (normale, nerveuse
-  +15 % par défaut, frénétique +30 %), aide au saut (stricte, normale, généreuse : *coyote time* et mémoire du saut), intensité du sang
+  +15 % par défaut, frénétique +30 %), aide au saut (stricte, normale, généreuse : *coyote time* et mémoire du saut), **rebond sur les murs** (fenêtre courte, normale, large), intensité du sang
   (sobre, abondant, carnage par défaut, déluge), sprites dessinés, décors dessinés, cinématiques, chiffres de dégâts, frappe classique.
 - **Audio** : volume général, musique, effets sonores, **style de musique** (rock par défaut, ou l'orgue d'avant).
-- **Commandes** : remappage complet, deux touches par action.
+- **Commandes** : remappage complet, deux touches par action, boutons de souris et molette compris.
 - **Accessibilité** : secousses de l'écran, éclairs et impact frames (à couper si la lumière clignotante te gêne),
   vibrations, **taille des boutons tactiles** (normaux, grands par défaut, énormes).
 
@@ -228,13 +233,15 @@ node outils/essai-manette.js
 node outils/essai-gardiens.js       # les sept gardiens, --captures pour des images
 node outils/essai-difficulte.js
 node outils/essai-cachot.js        # la scène du cachot (début de partie)
+node outils/essai-elan.js          # l'élan : accélération, dégâts, rebond mural, murs à pleine vitesse
 ```
 
 Essais dans le vrai jeu : zone calme, autel et RPG, sauvegarde et migrations, stèle, témoin, ex-voto, « Je suis
 coincé », impact frame, bain de sang, cinématique ; chaîne de ruées, hitbox en l'air, verbes des quatre classes, cœurs,
 riposte, fiole ; manette simulée dans les menus et la pause, taille des boutons tactiles ; chaque gardien (bon
 gardien, plusieurs attaques, coups qui portent, seconde phase, mort, arène rouverte) ; difficulté et télémétrie ;
-scène du cachot (jouée, passée, grille infranchissable, répliques des quatre classes).
+scène du cachot (jouée, passée, grille infranchissable, répliques des quatre classes) ; élan (courbe d'accélération,
+retombée, dégâts par palier, rebond mural réussi et manqué, murs à pleine vitesse, contact, boucliers).
 
 ```bash
 node outils/carte.js 3
@@ -246,7 +253,7 @@ Dessine la carte d'un cercle (`outils/captures/carte-3.png`) : zones calmes en v
 
 ## Version
 
-**3.4.0 « La Grille »** : voir [CHANGELOG.md](CHANGELOG.md) pour le détail, et [PLAN.md](PLAN.md) pour la
+**3.5.0 « L'Élan »** : voir [CHANGELOG.md](CHANGELOG.md) pour le détail, et [PLAN.md](PLAN.md) pour la
 méthode et la suite.
 
 La numérotation suit [SemVer](https://semver.org/lang/fr/) : majeur quand la sauvegarde ou la structure du jeu change,

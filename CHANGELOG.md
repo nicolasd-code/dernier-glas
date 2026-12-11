@@ -2,6 +2,38 @@
 
 Format inspiré de [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/), numérotation [SemVer](https://semver.org/lang/fr/).
 
+## [3.5.0] « L'Élan » : 2026-12-11
+
+Premier lot de la version 4, sous la règle d'or du joueur : « Si ça ne marche pas, as-tu essayé en allant cinq fois
+plus vite ? »
+
+### Ajouté
+- **Jauge d'élan** (cinq paliers, sous la Ferveur) : elle monte en continu tant qu'on fonce dans la direction tenue,
+  au sol comme en l'air (palier 5 en neuf secondes de course pure), et plus vite avec les mises à mort, les ruées,
+  les rebonds sur les têtes et les rebonds muraux. La vitesse suit : **×5 au palier 5**. Chaque palier s'annonce
+  (ÉLAN, FURIE, BOLIDE, CINQ FOIS PLUS VITE), la traînée apparaît au palier 3 et change de couleur, les lignes de
+  vitesse au palier 4.
+- **Plus vite = plus fort** : dégâts × (1 + 0,5 par palier au-dessus du premier), soit ×3 au palier 5. Dès le
+  palier 3, la vitesse brise les boucliers et les monstres ordinaires **éclatent au contact** ; au palier 5, les
+  élites aussi.
+- **Rebond mural** : un mur heurté lancé (ou en ruée) fige le héros contre lui une fraction de seconde ; Saut ou Ruée
+  pendant ce temps le renvoie dans l'autre sens avec tout son élan, plus un bonus (éclair, étincelles, micro-arrêt,
+  « clang »). Fenêtre manquée : rebond mou et un palier de perdu. Réglable dans Paramètres → Jeu, « Rebond sur les
+  murs » (0,18 / 0,26 / 0,4 s) ; plus longue pour le Pénitent, dont le ricochet nourrit aussi l'élan.
+- `outils/essai-elan.js` : courbe d'accélération, retombée à l'arrêt, dégâts par palier, rebond réussi (saut et
+  ruée) et manqué, pas de traversée de mur à pleine vitesse, contact qui fait éclater, bouclier brisé.
+- **Commandes à la souris** : les boutons de la souris (gauche, droit, milieu, latéraux) et la molette se remappent
+  comme des touches ; préréglage « Clavier + souris » dans Paramètres → Commandes (clic gauche Ruée, clic droit Art,
+  clic molette Fiole).
+
+### Modifié
+- On **perd l'élan** en restant planté au sol, en faisant demi-tour lancé, en ratant un rebond mural ; un coup reçu
+  coûte un palier, pas tout. La ruée ne casse plus la vitesse (on garde au moins la vitesse de course) et va plus vite
+  avec l'élan.
+- La caméra regarde plus loin devant à haute vitesse ; la musique s'emballe avec l'élan.
+- La Frénésie du lot 15 (+30 % de vitesse en tuant vite) est remplacée par l'élan ; elle reviendra avec la Gnôle
+  (lot 18).
+
 ## [3.4.0] « La Grille » : 2026-12-11
 
 Réponse au playtest de la 3.3 : « pourquoi des ennemis humains marchent à l'envers ? », « la deuxième et la troisième

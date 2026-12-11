@@ -43,6 +43,7 @@
     secousses: { type: 'nombre', defaut: 1, min: 0, max: 1 },
     sang: { type: 'choix', defaut: 'carnage', choix: ['sobre', 'normal', 'carnage', 'deluge'] }, // lot 15 : carnage par défaut
     aideSaut: { type: 'choix', defaut: 'normale', choix: ['stricte', 'normale', 'genereuse'] },
+    fenetreRebond: { type: 'choix', defaut: 'normale', choix: ['courte', 'normale', 'large'] }, // lot 17 : l'élan
     difficulte: { type: 'choix', defaut: 'normale', choix: ['facile', 'normale', 'sansfin'] }, // lot 14
     vitesse: { type: 'choix', defaut: 'nerveuse', choix: ['normale', 'nerveuse', 'frenetique'] }, // lot 15
     flashs: { type: 'oui', defaut: true },          // éclairs plein écran et impact frames (désactivable : photosensibilité)
@@ -122,6 +123,8 @@
     difficulte: () => DIFFICULTE[valeurs.difficulte] || DIFFICULTE.normale,
     vitesse: () => VITESSE[valeurs.vitesse] || 1,
     aideSaut: () => AIDE_SAUT[valeurs.aideSaut],
+    // Lot 17 : temps (s) pour rebondir sur un mur heurté à pleine vitesse sans perdre l'élan
+    fenetreRebond: () => ({ courte: 0.18, normale: 0.26, large: 0.4 })[valeurs.fenetreRebond] || 0.26,
     // Assigne une touche à une action (emplacement 0 ou 1). Une touche ne sert qu'à une action : on la retire ailleurs.
     assigner(action, emplacement, code) {
       const t = validerTouches(valeurs.touches);
@@ -131,7 +134,7 @@
       R.ecrire('touches', t);
     },
     reinitialiserTouches() { R.ecrire('touches', TOUCHES_DEFAUT); },
-    // Lot 17 : préréglage clavier + souris (deuxième case) : clic gauche ruée, clic droit Art, clic molette fiole
+    // Souris : préréglage clavier + souris (deuxième case) : clic gauche ruée, clic droit Art, clic molette fiole
     toucheSouris() { R.assigner('ruee', 1, 'Souris0'); R.assigner('art', 1, 'Souris2'); R.assigner('fiole', 1, 'Souris1'); },
     reinitialiserTout() { G.stock.ecrire('reglages', {}); charger(); for (const cle in valeurs) prevenir(cle); },
     // Nom lisible d'une touche (« Espace », « Q »...). La disposition réelle est demandée au navigateur si possible.

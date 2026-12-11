@@ -227,9 +227,22 @@
   };
 
   // Zone d'attaque d'un ennemi : touche le héros
+  // Lot 17 : lancé dès le palier 3 d'élan, le héros fait éclater au contact les ennemis ordinaires (les élites au palier 5).
   function coup(e, jeu, x, y, w, h, k) {
     const J = jeu.J;
-    if (U.chevauche(x, y, w, h, J.x, J.y, J.w, J.h)) G.Joueur.blesser(J, e.deg * (k || 1), e.x + e.w / 2, jeu);
+    if (!U.chevauche(x, y, w, h, J.x, J.y, J.w, J.h)) return;
+    if (eclate(e, J)) {
+      const dx = Math.sign(J.vx) || J.face;
+      G.Effets.texte('ÉCLATÉ', e.x + e.w / 2, e.y - 6, G.Joueur.COUL_PALIERS[G.Joueur.palier(J)], 0.6);
+      G.Combat.tuer(jeu, e, dx);
+      return;
+    }
+    G.Joueur.blesser(J, e.deg * (k || 1), e.x + e.w / 2, jeu);
+  }
+  function eclate(e, J) {
+    const p = G.Joueur.palier(J);
+    if (e.mort || p < 3 || (e.elite && p < 5) || e.D.fixe) return false;
+    return Math.abs(J.vx) >= G.Joueur.vitBase(J) * 2.2 || J.rueeT > 0;
   }
 
   // ---------------------------------------------------------------- mise à jour commune

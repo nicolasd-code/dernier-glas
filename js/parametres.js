@@ -19,6 +19,8 @@
         options: [['normale', 'Normale'], ['nerveuse', 'Nerveuse'], ['frenetique', 'Frénétique']] },
       { type: 'choix', cle: 'aideSaut', nom: 'Aide au saut', aide: 'Temps de grâce au bord du vide (coyote time) et saut mémorisé.',
         options: [['stricte', 'Stricte'], ['normale', 'Normale'], ['genereuse', 'Généreuse']] },
+      { type: 'choix', cle: 'fenetreRebond', nom: 'Rebond sur les murs', aide: 'Quand tu heurtes un mur lancé, tu as quelques dixièmes de seconde pour sauter ou ruer et repartir dans l’autre sens sans perdre ton élan. Courte : 0,18 s. Normale : 0,26 s. Large : 0,4 s.',
+        options: [['courte', 'Courte'], ['normale', 'Normale'], ['large', 'Large']] },
       { type: 'choix', cle: 'sang', nom: 'Sang', aide: 'Quantité de sang projeté et collé au décor.',
         options: [['sobre', 'Sobre'], ['normal', 'Abondant'], ['carnage', 'Carnage'], ['deluge', 'Déluge']] },
       { type: 'bascule', cle: 'spritesDessines', nom: 'Sprites dessinés', aide: 'Oui : héros et monstres dessinés par Luis Zuno (GothicVania, domaine public). Non : les sprites faits en code, plus petits.' },

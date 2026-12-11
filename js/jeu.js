@@ -519,13 +519,14 @@
     // intensité de la musique
     let n = 0;
     for (const e of jeu.ennemis) if (e.aggro && Math.abs(e.x - J.x) < 260 && Math.abs(e.y - J.y) < 160) n++;
-    G.Son.intensite(jeu.boss && !jeu.boss.mort ? 1 : Math.min(0.95, (n ? 0.3 : 0.05) + n * 0.15 + (J.envers ? 0.3 : 0) + J.frenesie * 0.35));
+    G.Son.intensite(jeu.boss && !jeu.boss.mort ? 1 : Math.min(0.95, (n ? 0.3 : 0.05) + n * 0.15 + (J.envers ? 0.3 : 0) + (J.elan - 1) / 4 * 0.35)); // lot 17 : la musique suit l'élan
     if (J.vie <= 1 && !J.mort) { jeu.coeurT = (jeu.coeurT || 0) - dt; if (jeu.coeurT <= 0) { jeu.coeurT = 0.9; G.Son.jouer('battement'); } }
   }
 
   function majCamera(dt) {
     const J = jeu.J, niv = jeu.niv, cam = jeu.cam;
-    cam.av = U.lerp(cam.av, J.face * 26 + J.vx * 0.12, 1 - Math.exp(-3 * dt));
+    // lot 17 : plus on va vite, plus la caméra regarde loin devant
+    cam.av = U.lerp(cam.av, U.clamp(J.face * 26 + J.vx * 0.16, -VW * 0.32, VW * 0.32), 1 - Math.exp(-(3 + J.elan) * dt));
     let tx = J.x + J.w / 2 + cam.av - VW / 2;
     cam.vy = U.lerp(cam.vy || 0, J.sol ? 0 : U.clamp(J.vy * 0.16, -30, 60), 1 - Math.exp(-4 * dt));
     let ty = J.y + J.h / 2 - VH * 0.56 + cam.vy;
@@ -844,6 +845,8 @@
       g.drawImage(fv.d, x0 + 42 + i * 7, y0 + h + 1);
     }
     g.globalAlpha = 1;
+    // lot 17 : jauge d'élan, un segment par palier, sous la Ferveur
+    jaugeElan(g, J, x0, y0 + h + 11);
     // échos
     const ex = VW - 30 - marges.d, txt = U.format(jeu.echos).replace(/ /g, ' ');
     G.Pixel.texte(g, txt, ex, y0, '#efe7d8', 'd');
@@ -864,6 +867,19 @@
     G.Style.dessiner(g, VW - 30 - marges.d, y0 + 40, jeu.t);
     // Envers
     if (J.envers) G.Pixel.texte(g, 'ÂMES ' + J.ames + '/' + J.mods.ames, VW / 2, y0, '#9ff6ff', 'c');
+  }
+
+  function jaugeElan(g, J, x, y) {
+    const P = G.Joueur, p = P.palier(J), n = J.elanMax, c = P.COUL_PALIERS[p] || '#ffffff';
+    const L = 7; // largeur d'un segment
+    g.fillStyle = '#0b0810'; g.fillRect(x - 1, y - 1, n * (L + 1) + 1, 5);
+    for (let i = 0; i < n; i++) {
+      const px = x + i * (L + 1), rempli = U.clamp(J.elan - 1 - i, 0, 1);
+      g.fillStyle = i >= 5 ? '#3a1a33' : '#2a2233'; g.fillRect(px, y, L, 3);
+      if (rempli > 0) { g.fillStyle = rempli >= 1 ? c : '#6a5f78'; g.fillRect(px, y, Math.max(1, Math.round(L * rempli)), 3); }
+    }
+    const pulse = p >= 5 && Math.sin(jeu.t * 14) > 0;
+    G.Pixel.texte(g, '×' + p, x + n * (L + 1) + 3, y - 2, pulse ? '#ffffff' : c);
   }
 
   // ---------------------------------------------------------------- boucle

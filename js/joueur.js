@@ -11,7 +11,10 @@
  *  - v3 : la vie se compte en CŒURS (5 au départ, par quarts pour les petits soins) ; un coup coûte 1 cœur, un gros
  *    coup 2 (voir coeursPerdus) ;
  *  - riposte : toucher un ennemi peu après avoir été blessé rend un demi-cœur (comme dans Bloodborne) ;
- *  - Ferveur : se remplit en frappant, se dépense en Art ; fioles de sang pour se soigner.
+ *  - Ferveur : se remplit en frappant, se dépense en Art ; fioles de sang pour se soigner ;
+ *  - v4 « L'Élan » (lot 17) : « si ça ne marche pas, as-tu essayé en allant 5 fois plus vite ? » La jauge d'élan
+ *    monte tant qu'on fonce (course, ruée, mises à mort, rebonds), de ×1 à ×5 de la vitesse ; plus vite = plus fort.
+ *    Un mur heurté lancé ouvre une fenêtre de rebond (Saut ou Ruée pour repartir avec tout l'élan). Voir ELAN.
  */
 (function (G) {
   'use strict';
@@ -62,8 +65,38 @@
   // L'Art coûte un quart de moins avec le talent « Art allégé » (Foi 6).
   const coutArt = J => (G.RPG.a(J, 'artAllege') ? Math.round(COUT_ART * 0.75) : COUT_ART);
   // Multiplicateur de dégâts du héros : reliques, rang (Force, Fureur) et Envers. Un seul endroit pour tous les coups.
-  const puissance = J => J.mods.degats * G.RPG.multDegats(J) * (J.envers ? 1.2 : 1);
+  const puissance = J => J.mods.degats * G.RPG.multDegats(J) * (J.envers ? 1.2 : 1) * (J.elan ? multVitesse(J) : 1);
   let idAttaque = 1;
+
+  // ---- lot 17 : l'élan. J.elan va de 1 à J.elanMax (5 ; 7 en Frénésie, lot 18). Le palier est sa partie entière.
+  const ELAN = {
+    COURSE: 0.42,     // gain par seconde quand on fonce dans la direction tenue (au sol comme en l'air)
+    RUEE: 0.08, TUE: 0.3, REBOND: 0.6, POGO: 0.2, RICOCHET: 0.3,
+    ARRET: 3.2,       // perte par seconde quand on reste (presque) à l'arrêt au sol plus de 0,3 s
+    DEMI_TOUR: 0.75,  // demi-tour au sol lancé
+    VIT: 1,           // vitesse × (1 + VIT × (élan − 1)) : ×5 au palier 5
+    ACC: 0.35, RUEE_V: 0.3, DEGATS: 0.5,
+    SEUIL_MUR: 1.6    // vitesse (× vitesse de base) au-dessus de laquelle un mur ouvre la fenêtre de rebond
+  };
+  const NOMS_PALIERS = { 2: 'ÉLAN', 3: 'FURIE', 4: 'BOLIDE', 5: 'CINQ FOIS PLUS VITE', 6: 'IVRE', 7: 'DÉLIRE' };
+  const COUL_PALIERS = { 1: '#8a7f98', 2: '#efe7d8', 3: '#ffd27a', 4: '#ff9a3c', 5: '#ff4d58', 6: '#ff5ad2', 7: '#ffffff' };
+  const palier = J => Math.floor(J.elan + 1e-6);
+  const vitBase = J => J.D.vitesse * J.rpg.vitesse;
+  const multElan = J => 1 + ELAN.VIT * (J.elan - 1);
+  const vRuee = J => K.RUEE_V * (J.D.rueeVit || 1) * (1 + ELAN.RUEE_V * (J.elan - 1));
+  function gagnerElan(J, v) {
+    const avant = palier(J);
+    J.elan = Math.min(J.elanMax, J.elan + v);
+    const p = palier(J);
+    if (p > avant && p >= 2) {
+      FX.texte(NOMS_PALIERS[p] || 'ÉLAN ' + p, J.x + J.w / 2, J.y - 12, COUL_PALIERS[p] || '#ffffff', 0.8);
+      FX.anneau(J.x + J.w / 2, J.y + J.h / 2, 3, 12 + p * 3, 0.22, COUL_PALIERS[p] || '#ffffff');
+      G.Son.jouer('echo', 10 + p * 2);
+    }
+  }
+  function perdreElan(J, v) { J.elan = Math.max(1, J.elan - v); }
+  // Multiplicateur de dégâts dû à la vitesse : × (1 + 0,5 par palier au-dessus du premier)
+  const multVitesse = J => 1 + ELAN.DEGATS * (palier(J) - 1);
 
   function creer(classe) {
     const D = CLASSES[classe];
@@ -73,6 +106,7 @@
       coyote: 0, sauts: D.sauts, ruees: 1 + D.ruees, ricochets: D.ricochet || 0, suspenduT: 0, etape: 0, chaineT: 0, chaineTouche: false, rueeT: 0, rueeCd: 0, rueeDx: 0, rueeDy: 0, verrou: 0, descendre: 0,
       attaque: null, attaqueCd: 0, combo: 0, comboT: 0, artT: 0, boireT: 0, ecrase: false,
       invuln: 0, blesseT: 0, mort: false, animT: 0, atterrit: 0, traineT: 0, pasT: 0, sang: 0, frenesie: 0, frenesieT: 0, empreinteT: 0,
+      elan: 1, elanMax: 5, arretT: 0, demiTour: false, rebondT: 0, rebondCote: 0, rebondV: 0, rebondRate: false,
       sur: { x: 0, y: 0 }, surT: 0, solAvant: false, glisse: false,
       mods: { degats: 1, sauts: 0, riposte: 1, rueeBlesse: 0, lumiere: 0, ferveur: 1, soin: 1, vol: D.vol || 0, ames: 8, combo: 1, ruees: 0 },
       reliques: [], envers: false, ames: 0, frappes: 0
@@ -81,7 +115,7 @@
     return J;
   }
 
-  function placer(J, x, y) { J.x = x - J.w / 2; J.y = y - J.h; J.vx = J.vy = 0; J.sur.x = J.x; J.sur.y = J.y; J.rueeT = 0; J.attaque = null; J.ecrase = false; }
+  function placer(J, x, y) { J.x = x - J.w / 2; J.y = y - J.h; J.vx = J.vy = 0; J.sur.x = J.x; J.sur.y = J.y; J.rueeT = 0; J.attaque = null; J.ecrase = false; J.elan = 1; J.rebondT = 0; J.arretT = 0; }
 
   // ---------------------------------------------------------------- commandes et physique
   function maj(J, dt, jeu) {
@@ -98,21 +132,44 @@
     // Aide au saut (réglable) : coyote = grâce après avoir quitté le bord ; tampon = saut demandé un peu trop tôt.
     const AIDE = G.Reglages.aideSaut();
 
-    // lot 15 : Frénésie (tuer vite rend plus rapide, jusqu'à +30 %) et sang collé au héros, qui goutte et marque le sol
-    if (J.frenesieT > 0) J.frenesieT -= dt; else J.frenesie = Math.max(0, J.frenesie - dt * 0.6);
+    // lot 15 : sang collé au héros, qui goutte et marque le sol (la Frénésie du lot 15 est remplacée par l'élan)
     if (J.sang > 0) {
       J.sang = Math.max(0, J.sang - dt * 0.012);
       if (Math.random() < dt * 9 * J.sang) G.Effets.particule(J.x + 1 + Math.random() * (J.w - 2), J.y + 6 + Math.random() * 10, (Math.random() - 0.5) * 10, 10, 1.2, Math.random() < 0.5 ? '#7a0a16' : '#a3121f', 1, G.Effets.GRAV | G.Effets.COLLE);
       J.empreinteT -= dt;
       if (J.sol && Math.abs(J.vx) > 40 && J.empreinteT <= 0 && J.sang > 0.15) { J.empreinteT = 0.16; G.Effets.particule(J.x + J.w / 2 - J.face * 2, J.y + J.h - 1, 0, 60, 0.2, '#5a0812', 1, G.Effets.GRAV | G.Effets.COLLE); }
     }
-    const vit = J.D.vitesse * J.rpg.vitesse * (1 + 0.3 * J.frenesie);
-    if (J.frenesie > 0.6 && Math.abs(J.vx) > 60 && J.rueeT <= 0) { J.traineT -= dt; if (J.traineT <= 0) { J.traineT = 0.05; G.Effets.traine(image(J), J.x + J.w / 2, J.y + J.h, J.face, 0.14, '#ff4d58'); } }
+    const base = vitBase(J), vit = base * multElan(J), pal = palier(J);
+    // traînée et lignes de vitesse : elles montent avec l'élan
+    if (pal >= 3 && Math.abs(J.vx) > base * 1.5 && J.rueeT <= 0) {
+      J.traineT -= dt;
+      if (J.traineT <= 0) { J.traineT = pal >= 5 ? 0.025 : 0.045; G.Effets.traine(image(J), J.x + J.w / 2, J.y + J.h, J.face, 0.12 + pal * 0.02, COUL_PALIERS[pal] || '#ff4d58'); }
+      if (pal >= 4 && Math.random() < dt * 30) FX.particule(J.x + J.w / 2 - Math.sign(J.vx) * 8, J.y + 2 + Math.random() * (J.h - 4), -J.vx * 0.3, 0, 0.12, Math.random() < 0.5 ? '#ffffff' : COUL_PALIERS[pal], 1, FX.EMIS);
+    }
     const fantome = G.RPG.a(J, 'rueeFantome');
     // aura de l'attribut dominant : le personnage montre ce qu'il est devenu
     const aura = G.RPG.couleur(J);
     if (aura && J.profil.rang >= 4 && Math.random() < 0.06 + J.profil.rang * 0.006) FX.particule(J.x + Math.random() * J.w, J.y + J.h - Math.random() * J.h, 0, -20, 0.6, aura, 1, FX.EMIS | FX.MONTE);
     const dir = E.droite ? 1 : E.gauche ? -1 : 0;
+
+    // ---- lot 17 : fenêtre de rebond mural (ouverte par un mur heurté lancé, voir plus bas)
+    let rebondRuee = 0;
+    if (J.rebondT > 0) {
+      J.rebondT -= dt;
+      if (E.recent('saut', AIDE.tampon) && J.boireT <= 0) {
+        E.consommer('saut');
+        const v = Math.min(Math.max(J.rebondV, vit), vit * 1.3) * 1.05;
+        J.vx = J.rebondCote * v; J.vy = J.sol ? -K.SAUT * 0.82 : -K.MUR_VY; J.sol = false; J.coyote = 0;
+        J.sautT = 0; J.face = J.rebondCote; J.verrou = 0.18;
+        reussirRebond(J);
+      } else if (E.recent('ruee', 0.12) && J.boireT <= 0) {
+        rebondRuee = J.rebondCote; J.rueeCd = 0; // la ruée part ci-dessous, dans l'autre sens
+      } else if (J.rebondT <= 0) {
+        // fenêtre manquée : rebond mou, un palier de perdu
+        J.vx = J.rebondCote * 60; perdreElan(J, 1);
+        FX.texte('RATÉ', J.x + J.w / 2, J.y - 8, '#8a7f98', 0.5);
+      }
+    }
 
     // ---- fiole
     if (J.boireT > 0) {
@@ -145,7 +202,7 @@
     } else { J.tenuFrappe = 0; J.artPris = false; }
 
     // ---- ruée
-    if (J.rueeT <= 0 && E.recent('ruee', 0.12) && J.rueeCd <= 0 && J.boireT <= 0 && (J.sol || J.ruees > 0)) {
+    if (J.rueeT <= 0 && E.recent('ruee', 0.12) && J.rueeCd <= 0 && J.boireT <= 0 && (J.sol || J.ruees > 0 || rebondRuee)) {
       E.consommer('ruee');
       let dx = E.x, dy = E.y;
       const m = Math.hypot(dx, dy);
@@ -156,6 +213,12 @@
         if (Math.abs(dx) < 0.01) dx = 0; if (Math.abs(dy) < 0.01) dy = 0;
       }
       if (J.sol && dy > 0) dy = 0, dx = dx || J.face;
+      // rebond par la ruée : elle repart toujours à l'opposé du mur (en diagonale vers le haut si on le demande)
+      if (rebondRuee) {
+        if (dy < 0) { dx = rebondRuee * Math.SQRT1_2; dy = -Math.SQRT1_2; } else { dx = rebondRuee; dy = 0; }
+        J.ruees = Math.max(J.ruees, 1);
+        reussirRebond(J);
+      } else gagnerElan(J, ELAN.RUEE);
       if (dx) J.face = dx > 0 ? 1 : -1;
       // chaîne : une ruée lancée peu après une ruée qui a touché passe à l'étape suivante (Coupure → Revers → Estoc)
       J.etape = J.chaineT > 0 && J.chaineTouche ? J.etape % 3 + 1 : 1;
@@ -193,7 +256,8 @@
     if (J.rueeT > 0) {
       J.rueeT -= dt;
       if (J.rueeDy > 0.5) J.descendre = Math.max(J.descendre, 0.05); // une ruée vers le bas traverse les planches
-      J.vx = J.rueeDx * K.RUEE_V * (J.D.rueeVit || 1); J.vy = J.rueeDy * K.RUEE_V * (J.D.rueeVit || 1);
+      const vr = vRuee(J);
+      J.vx = J.rueeDx * vr; J.vy = J.rueeDy * vr;
       J.traineT -= dt;
       if (J.coupeT > 0) J.coupeT -= dt;
       if (J.traineT <= 0) { J.traineT = 0.018; FX.traine(image(J), J.x + J.w / 2, J.y + J.h, J.face, 0.24, couleurRuee(J)); }
@@ -203,7 +267,9 @@
       if (J.rueeT > 0 && J.rueeDy > 0.5 && G.Monde.pics(niv, { x: J.x - 2, y: J.y + 4, w: J.w + 4, h: J.h + 6 })) { J.rueeT = 0; rebondir(J); FX.etincelles(J.x + J.w / 2, J.y + J.h + 2, 8, '#ffffff'); G.Son.jouer('bouclier'); }
       if (J.rueeT <= 0 && J.rebond) J.rebond = false; // rebond (pogo, pics) : on garde l'élan vers le haut
       else if (J.rueeT <= 0) {
-        J.vx *= 0.65; J.vy = J.rueeDy < 0 ? J.vy * 0.45 : J.vy * 0.3;
+        // lot 17 : la ruée ne casse pas l'élan, on garde au moins la vitesse de course
+        J.vx = Math.sign(J.vx) * Math.max(Math.abs(J.vx) * 0.65, Math.min(Math.abs(J.vx), vit));
+        J.vy = J.rueeDy < 0 ? J.vy * 0.45 : J.vy * 0.3;
         // la chaîne reste ouverte un instant si la ruée a touché
         J.chaineT = J.chaineTouche ? K.CHAINE : 0;
       }
@@ -214,11 +280,18 @@
       // ---- horizontal
       const lent = J.boireT > 0 ? 0.4 : J.attaque && J.sol && J.classe === 'penitent' ? 0.35 : 1;
       const cible = dir * vit * lent;
+      const kAcc = 1 + ELAN.ACC * (J.elan - 1);
       let acc;
-      if (J.verrou > 0) acc = K.ACC_AIR * 0.35;
-      else if (J.sol) acc = dir ? (Math.sign(J.vx) !== dir && J.vx ? K.FREIN_SOL : K.ACC_SOL) : K.FREIN_SOL;
-      else acc = dir ? K.ACC_AIR : K.FREIN_AIR;
+      if (J.verrou > 0) acc = K.ACC_AIR * 0.35 * kAcc;
+      else if (J.sol) acc = dir ? (Math.sign(J.vx) !== dir && J.vx ? K.FREIN_SOL * kAcc : K.ACC_SOL * kAcc) : K.FREIN_SOL;
+      else acc = dir ? K.ACC_AIR * kAcc : K.FREIN_AIR;
+      // lot 17 : demi-tour au sol lancé = élan perdu (une fois par demi-tour)
+      if (J.sol && dir && J.vx && Math.sign(J.vx) !== dir && Math.abs(J.vx) > base * 1.5) {
+        if (!J.demiTour) { J.demiTour = true; perdreElan(J, ELAN.DEMI_TOUR); FX.poussiere(J.x + J.w / 2, J.y + J.h, 6, Math.sign(J.vx)); }
+      } else if (!dir || Math.sign(J.vx) === dir) J.demiTour = false;
       J.vx = U.approche(J.vx, cible, acc * dt);
+      // lot 17 : foncer dans la direction tenue fait monter l'élan
+      if (dir && Math.sign(J.vx) === dir && Math.abs(J.vx) >= Math.abs(cible) * 0.85 && lent === 1 && J.rebondT <= 0) gagnerElan(J, ELAN.COURSE * dt);
       if (dir && !J.attaque && J.verrou <= 0) J.face = dir;
 
       // ---- descendre d'une plateforme (planche) : bas + saut, ou simplement rester appuyé vers le bas un instant
@@ -283,9 +356,12 @@
     }
     if ((J.murG && J.vx < 0) || (J.murD && J.vx > 0)) {
       // ricochet du Pénitent : une ruée dans un mur repart dans l'autre sens, rendue (deux fois avant de toucher le sol)
-      if (J.rueeT > 0 && J.D.ricochet && J.rueeDx && J.ricochets > 0) ricocher(J);
+      if (J.rueeT > 0 && J.D.ricochet && J.rueeDx && J.ricochets > 0) { ricocher(J); gagnerElan(J, ELAN.RICOCHET); }
+      // lot 17 : mur heurté lancé (ou en ruée) : la fenêtre de rebond s'ouvre
+      else if (J.rebondT <= 0 && (Math.abs(J.vx) >= base * ELAN.SEUIL_MUR || (J.rueeT > 0 && J.rueeDx))) ouvrirRebond(J);
       else if (J.rueeT <= 0) J.vx = 0;
     }
+    if (J.rebondT > 0) { J.vx = 0; if (!J.sol && J.vy > 30) J.vy = 30; } // collé au mur le temps de la fenêtre
     if (!J.sol && J.D.pietine && J.vy > 40 && J.rueeT <= 0 && !J.ecrase) pietiner(J, jeu);
     if (J.sol) {
       J.coyote = AIDE.coyote; J.sauts = sautsMax(J); J.ruees = rueesMax(J); J.ricochets = J.D.ricochet || 0;
@@ -301,6 +377,12 @@
       // on vient de quitter le sol sans sauter (marche dans le vide) : la grâce commence maintenant
       J.coyote = AIDE.coyote;
     }
+
+    // ---- lot 17 : rester planté au sol fait retomber l'élan
+    if (J.sol && Math.abs(J.vx) < base * 0.4 && J.rueeT <= 0 && J.rebondT <= 0) {
+      J.arretT += dt;
+      if (J.arretT > 0.3) perdreElan(J, ELAN.ARRET * dt);
+    } else J.arretT = 0;
 
     // ---- dangers
     if (J.y > niv.pxH + 30) { blesser(J, 15, J.x, jeu, 'vide'); return; }
@@ -355,11 +437,34 @@
   function ricocher(J) {
     J.ricochets--;
     J.rueeDx = -J.rueeDx; J.face = J.rueeDx > 0 ? 1 : -1;
-    J.rueeT = K.RUEE_T; J.vx = J.rueeDx * K.RUEE_V; J.rueeTouches = new Set();
+    J.rueeT = K.RUEE_T; J.vx = J.rueeDx * vRuee(J); J.rueeTouches = new Set();
     J.invuln = Math.max(J.invuln, J.rueeT + 0.06);
     const x = J.rueeDx > 0 ? J.x : J.x + J.w, y = J.y + J.h / 2;
     FX.etincelles(x, y, 12, '#f3d48e'); FX.anneau(x, y, 2, 16, 0.18, '#f3d48e'); FX.lumiere(x, y, 40, 0.9, 0.15, '#f3d48e');
     FX.secouer(3); G.Son.jouer('bouclier'); E.vibre(20);
+  }
+
+  // Lot 17 : rebond mural. Le mur heurté lancé fige le héros contre lui une fraction de seconde (réglable,
+  // plus longue pour le Pénitent) ; Saut ou Ruée pendant ce temps le renvoie dans l'autre sens avec tout l'élan.
+  function ouvrirRebond(J) {
+    J.rebondCote = J.vx > 0 ? -1 : 1;
+    J.rebondV = Math.abs(J.vx);
+    J.rebondT = G.Reglages.fenetreRebond() * (J.classe === 'penitent' ? 1.3 : 1);
+    J.rueeT = 0; J.vx = 0; J.rueeCd = 0;
+    recharger(J);
+    const x = J.rebondCote > 0 ? J.x : J.x + J.w, y = J.y + J.h / 2;
+    FX.etincelles(x, y, 6, '#ffffff'); FX.poussiere(x, y, 4, J.rebondCote);
+    G.Son.jouer('atterrit');
+  }
+  function reussirRebond(J) {
+    J.rebondT = 0;
+    gagnerElan(J, ELAN.REBOND);
+    const x = J.rebondCote > 0 ? J.x : J.x + J.w, y = J.y + J.h / 2, c = COUL_PALIERS[palier(J)] || '#ffffff';
+    FX.etincelles(x, y, 14, '#ffffff'); FX.anneau(x, y, 2, 18, 0.18, c); FX.lumiere(x, y, 44, 0.9, 0.12, c);
+    FX.arreter(0.05); FX.secouer(3);
+    FX.texte('REBOND', J.x + J.w / 2, J.y - 8, c, 0.5);
+    G.Son.jouer('bouclier'); E.vibre(25);
+    J.rebonds = (J.rebonds || 0) + 1;
   }
 
   // Piétinement (Fossoyeuse) : retomber sur un ennemi l'étourdit, rebondit et rend tous les sauts et ruées
@@ -411,7 +516,7 @@
   }
 
   function rebondir(J) {
-    J.vy = -K.REBOND; recharger(J); J.ecrase = false; J.rebond = true;
+    J.vy = -K.REBOND; recharger(J); J.ecrase = false; J.rebond = true; gagnerElan(J, ELAN.POGO);
     if (J.attaque) J.attaque.fin = true;
     J.coyote = 0;
   }
@@ -434,6 +539,7 @@
     J.riposte = Math.min(RIPOSTE * J.mods.riposte, d);
     J.riposteT = 1.5;
     J.blesseT = 0.28; J.invuln = 1.0; J.boireT = 0; J.combo = 0;
+    perdreElan(J, 1); J.rebondT = 0; // lot 17 : un coup coûte un palier, pas tout
     G.Style.blesse();
     if (!(J.D.superArmure && J.attaque) || danger) { J.attaque = null; J.ecrase = false; }
     const k = sx < J.x + J.w / 2 ? 1 : -1;
@@ -517,5 +623,5 @@
     }
   }
 
-  G.Joueur = { COEURS, FIOLE, quart, coeursPerdus, couleurRuee, K, CLASSES, COUT_ART, coutArt, puissance, creer, placer, maj, blesser, soigner, aTouche, rebondir, recharger, sautsMax, rueesMax, frappeClassique, image, dessiner, nouvelId: () => idAttaque++ };
+  G.Joueur = { ELAN, NOMS_PALIERS, COUL_PALIERS, palier, vitBase, multElan, multVitesse, gagnerElan, perdreElan, COEURS, FIOLE, quart, coeursPerdus, couleurRuee, K, CLASSES, COUT_ART, coutArt, puissance, creer, placer, maj, blesser, soigner, aTouche, rebondir, recharger, sautsMax, rueesMax, frappeClassique, image, dessiner, nouvelId: () => idAttaque++ };
 })(window.G);
