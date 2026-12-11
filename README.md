@@ -2,9 +2,9 @@
 
 > *Il n'y aura pas d'aube. Chasse quand même.*
 
-**Version 3.3.0 « Le Sang et le Rock »** · jeu d'action-plateforme en pixel art, gothique et sanglant, jouable dans le
-navigateur (ordinateur, téléphone, manette). Le héros, les ennemis, cinq gardiens et les décors des six premiers
-cercles sont dessinés par Luis Zuno (GothicVania, domaine public) ; le reste, les effets, les sons et la musique
+**Version 3.4.0 « La Grille »** · jeu d'action-plateforme en pixel art, gothique et sanglant, jouable dans le
+navigateur (ordinateur, téléphone, manette). Le Chasseur, les ennemis, cinq gardiens et les décors des six premiers
+cercles sont dessinés par Luis Zuno (GothicVania, domaine public), les trois autres classes par LuizMelo (CC0) ; le reste, les effets, les sons et la musique
 (du rock : guitares saturées, basse, batterie, tout synthétisé) sont produits par le code.
 
 ---
@@ -170,7 +170,7 @@ js/
   interface.js        menus et liaisons DOM, démarrage
   atlas.js            charge l'atlas de sprites dessinés, repli sur le procédural
   atlas-donnees.js    positions des images dans l'atlas (produit par outils/atlas.py)
-assets/sprites.png    planches GothicVania (Luis Zuno, domaine public) assemblées en atlas
+assets/sprites.png    planches GothicVania (Luis Zuno, domaine public) et LuizMelo (CC0) assemblées en atlas
 assets/fonds/         fonds GothicVania recolorés, un par calque et par cercle
 assets/tuiles.png     tuiles de sol et de roche des cercles 1 à 6
 outils/               tests et outils de développement (Node + Playwright, atlas.py et decors.py en Python)
@@ -227,12 +227,14 @@ node outils/essai-ruee.js
 node outils/essai-manette.js
 node outils/essai-gardiens.js       # les sept gardiens, --captures pour des images
 node outils/essai-difficulte.js
+node outils/essai-cachot.js        # la scène du cachot (début de partie)
 ```
 
 Essais dans le vrai jeu : zone calme, autel et RPG, sauvegarde et migrations, stèle, témoin, ex-voto, « Je suis
 coincé », impact frame, bain de sang, cinématique ; chaîne de ruées, hitbox en l'air, verbes des quatre classes, cœurs,
 riposte, fiole ; manette simulée dans les menus et la pause, taille des boutons tactiles ; chaque gardien (bon
-gardien, plusieurs attaques, coups qui portent, seconde phase, mort, arène rouverte) ; difficulté et télémétrie.
+gardien, plusieurs attaques, coups qui portent, seconde phase, mort, arène rouverte) ; difficulté et télémétrie ;
+scène du cachot (jouée, passée, grille infranchissable, répliques des quatre classes).
 
 ```bash
 node outils/carte.js 3
@@ -244,7 +246,7 @@ Dessine la carte d'un cercle (`outils/captures/carte-3.png`) : zones calmes en v
 
 ## Version
 
-**3.3.0 « Le Sang et le Rock »** : voir [CHANGELOG.md](CHANGELOG.md) pour le détail, et [PLAN.md](PLAN.md) pour la
+**3.4.0 « La Grille »** : voir [CHANGELOG.md](CHANGELOG.md) pour le détail, et [PLAN.md](PLAN.md) pour la
 méthode et la suite.
 
 La numérotation suit [SemVer](https://semver.org/lang/fr/) : majeur quand la sauvegarde ou la structure du jeu change,
@@ -257,6 +259,8 @@ Conception, code, pixel art procédural, sons et textes : le projet *Le Dernier 
 **Sprites du héros, des ennemis et des gardiens, fonds et tuiles** : packs *GothicVania* de **Luis Zuno (@ansimuz)**, domaine public
 ([OpenGameArt](https://opengameart.org/content/gothicvania-patreons-collection), détail dans
 [docs/ASSETS.md](docs/ASSETS.md)). Merci à lui.
+**Sprites de la Saignée, du Pénitent et de la Fossoyeuse** : packs *Huntress*, *Hero Knight* et *Fantasy Warrior* de
+**LuizMelo**, CC0 ([itch.io](https://luizmelo.itch.io/)). Merci à lui aussi.
 Inspirations assumées : *Bloodborne* (riposte, ville gothique), *Hollow Knight* (exploration), *Ultrakill*
 (style, soin par le sang, nervosité), *Blasphemous* (iconographie), et la *Divine Comédie* de Dante (structure).
 Polices : Grenze Gotisch, Alegreya Sans, IM Fell English (Google Fonts, licence OFL).

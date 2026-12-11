@@ -335,10 +335,12 @@
   // ---------------------------------------------------------------- démarrage
   jeu.demarrer();
   ouvrirTitre();
-  // accès direct pour les essais : #essai-chasseur, #essai-saignee-3 ...
+  // accès direct pour les essais : #essai-chasseur, #essai-saignee-3 ... (sans la scène du cachot ; #cachot-penitent la joue)
   const m = /^#essai-(chasseur|saignee|penitent|fossoyeuse)(?:-(\d))?$/.exec(location.hash);
+  const mk = /^#cachot-(chasseur|saignee|penitent|fossoyeuse)$/.exec(location.hash);
+  if (mk) { G.stock.ecrire('prologueVu', true); lancer(() => jeu.nouvellePartie(mk[1])); }
   // mode construction : #construction-3-12345 (cercle, graine), le monde sans ennemis avec le quadrillage de l'explorateur
   const mc = /^#construction-(\d)(?:-(\d+))?$/.exec(location.hash);
   if (mc) { G.stock.ecrire('prologueVu', true); lancer(() => jeu.modeConstruction(+mc[1], +(mc[2] || 1))); }
-  if (m) { G.stock.ecrire('prologueVu', true); lancer(() => { jeu.nouvellePartie(m[1]); if (m[2] && +m[2] > 1) jeu.continuer({ version: 2, classe: m[1], zone: +m[2], graine: jeu.graine, reliques: [], echos: 2000 }); }); }
+  if (m) { G.stock.ecrire('prologueVu', true); lancer(() => { jeu.nouvellePartie(m[1], true); if (m[2] && +m[2] > 1) jeu.continuer({ version: 2, classe: m[1], zone: +m[2], graine: jeu.graine, reliques: [], echos: 2000 }); }); }
 })(window.G);

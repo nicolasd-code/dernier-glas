@@ -73,14 +73,17 @@
   }
 
   // ---------------------------------------------------------------- partie
-  jeu.nouvellePartie = function (classe) {
+  jeu.nouvellePartie = function (classe, sansCachot) {
     jeu.construction = null;
     jeu.classe = classe;
     jeu.J = G.Joueur.creer(classe);
     jeu.echos = 0; jeu.echosTotal = 0; jeu.tues = 0; jeu.morts = 0; jeu.temps = 0; jeu.comboMax = 0;
     jeu.exvoto = {}; jeu.parCercle = {};
     jeu.graine = (Math.random() * 1e9) | 0;
-    chargerZone(1);
+    chargerZone(1, null, true);
+    // lot 16 : le prologue (grille du cachot, l'ordre du Prieur), puis le titre du cercle
+    const titre = () => G.UI.titreZone(1);
+    if (sansCachot || !jeu.grille || !G.Cinematique.jouer(jeu, 'cachot', { nom: G.Recit.cachot.nom, point: { x: jeu.grille.x, y: jeu.grille.sol - 30 } }, titre)) titre();
   };
 
   // ---------------------------------------------------------------- sauvegarde
@@ -163,7 +166,8 @@
   };
 
   // reprise : point de retour sauvegardé ({x, y}) pour reprendre une partie là où on l'a laissée
-  function chargerZone(zone, reprise) {
+  // sansTitre : le titre du cercle attend (le prologue l'affiche à la fin)
+  function chargerZone(zone, reprise, sansTitre) {
     jeu.zone = zone;
     FX.vider(); FX.oublierTaches();
     jeu.niv = G.Monde.construire(zone, jeu.graine + zone * 7919);
@@ -182,6 +186,7 @@
     jeu.point = reprise && reprise.x < niv.pxW && reprise.y < niv.pxH ? { x: reprise.x, y: reprise.y } : { x: depart.x, y: depart.y };
     // une cloche déjà sonnée avant la reprise reste allumée
     for (const c of jeu.cloches) if (c.x === jeu.point.x && c.y === jeu.point.y) c.allumee = true;
+    jeu.grille = zone === 1 ? grilleDuCachot(niv) : null;
     jeu.J.envers = false; jeu.enversUtilise = 0;
     jeu.J.vie = Math.max(jeu.J.vie, Math.ceil(jeu.J.vieMax / 2));
     G.Bulles.viderTout();
@@ -194,7 +199,65 @@
     G.Son.musique(zone);
     sauver();
     jeu.etat = 'jeu';
-    G.UI.titreZone(zone);
+    if (!sansTitre) G.UI.titreZone(zone);
+  }
+
+  // Lot 16 : la grille du cachot d'où l'Ordre a tiré le héros, au bout de la rue de départ du premier cercle, du côté
+  // opposé à la descente. Elle reste fermée : un mur pour le joueur.
+  function grilleDuCachot(niv) {
+    const m = niv.morceaux.find(o => o.id === 'depart');
+    if (!m) return null;
+    const autre = niv.morceaux.find(o => o !== m);
+    const cote = autre && autre.x0 < m.x0 ? -1 : 1; // +1 : la façade à gauche, la rue part à droite
+    return { cote, x: cote > 0 ? m.x0 * T + 30 : (m.x0 + m.w) * T - 30, sol: (m.oy + m.sg) * T, ouv: 0, pretre: 0, hampe: 0 };
+  }
+
+  function dessinerGrille(g, cx, cy, A) {
+    const Gr = jeu.grille, d = Gr.cote, P = A.pierre;
+    const sol = Gr.sol - cy, bord = Math.round(Gr.x - cx);
+    if (bord < -60 || bord > VW + 60) return;
+    // façade de la prison de l'Ordre : du bord de la rue jusqu'au mur du monde
+    const x0 = d > 0 ? bord - 64 : bord, l = 64, haut = 92;
+    g.fillStyle = P.joint; g.fillRect(x0, sol - haut, l, haut);
+    g.fillStyle = P.fond;
+    for (let r = 0; r < haut / 6; r++) for (let c = -1; c < l / 12 + 1; c++) {
+      const bx = x0 + c * 12 + (r % 2) * 6, by = sol - haut + r * 6;
+      g.fillRect(Math.max(x0, bx + 1), by + 1, Math.min(11, x0 + l - bx - 1), 5);
+    }
+    g.fillStyle = P.cap; g.fillRect(x0, sol - haut, l, 2);
+    g.fillStyle = P.clair; g.fillRect(d > 0 ? bord - 2 : bord, sol - haut, 2, haut);
+    // embrasure en arc, noire ; le Prieur et sa lanterne au fond
+    const ex = d > 0 ? bord - 22 : bord + 2, ew = 20, eh = 34;
+    g.fillStyle = P.cap;
+    g.fillRect(ex - 2, sol - eh - 4, ew + 4, eh + 4);
+    g.fillStyle = '#050307';
+    for (let y = 0; y < eh; y++) {
+      const dy = eh - y, ret = dy > eh - 8 ? Math.round(8 - Math.sqrt(Math.max(0, 64 - Math.pow(dy - (eh - 8), 2)))) : 0;
+      g.fillRect(ex + ret, sol - dy, ew - ret * 2, 1);
+    }
+    if (Gr.pretre > 0) {
+      g.globalAlpha = Gr.pretre;
+      const px = ex + ew / 2, lx = px - d * 5; // la lanterne, tenue du côté de la rue
+      g.fillStyle = '#2e2234'; // capuche et robe
+      g.fillRect(px - 3, sol - 29, 6, 2); g.fillRect(px - 4, sol - 27, 8, 6); g.fillRect(px - 5, sol - 21, 10, 21); g.fillRect(px - 6, sol - 10, 12, 10);
+      g.fillStyle = '#4a3644'; g.fillRect(px - d * 4, sol - 26, 1, 26);   // le bord de la robe que la lanterne éclaire
+      g.fillStyle = '#120a12'; g.fillRect(px - 2, sol - 26, 4, 4);       // le creux de la capuche
+      g.fillStyle = '#d8b48a'; g.fillRect(px - 1 - d, sol - 24, 2, 2);   // le visage, à demi
+      g.fillStyle = '#ffd890'; g.fillRect(px - d, sol - 24, 1, 1);
+      g.fillStyle = '#7a6a5a'; g.fillRect(lx, sol - 19, 1, 2);           // l'anse
+      g.fillStyle = '#ffe2a0'; g.fillRect(lx - 1, sol - 17, 3, 4);
+      g.fillStyle = '#fff4d0'; g.fillRect(lx, sol - 16, 1, 2);
+      g.globalAlpha = 1;
+    }
+    // la hampe qui pousse le héros dehors
+    if (Gr.hampe > 0) { g.fillStyle = '#6a4a34'; g.fillRect(d > 0 ? ex + 4 : ex + ew - 4 - Math.round(30 * Gr.hampe), sol - 12, Math.round(30 * Gr.hampe), 2); }
+    // la herse : barreaux et traverses, qui remontent dans le mur
+    g.save(); g.beginPath(); g.rect(ex, sol - eh, ew, eh); g.clip();
+    const dy = Math.round(Gr.ouv * eh);
+    for (let b = 1; b < ew; b += 4) { g.fillStyle = '#2a2530'; g.fillRect(ex + b, sol - eh - dy, 2, eh); g.fillStyle = '#5a5466'; g.fillRect(ex + b, sol - eh - dy, 1, eh); }
+    g.fillStyle = '#3a3442'; g.fillRect(ex, sol - eh + 9 - dy, ew, 2); g.fillRect(ex, sol - eh + 22 - dy, ew, 2);
+    g.fillStyle = '#5a5466'; for (let b = 1; b < ew; b += 4) g.fillRect(ex + b, sol - 3 - dy, 2, 3); // pointes
+    g.restore();
   }
 
   function longueurPendule(niv, o) {
@@ -420,6 +483,12 @@
     jeu.retards = jeu.retards.filter(r => !r.fait);
     if (jeu.construction) majConstruction();
     G.Joueur.maj(J, dt, jeu);
+    // la grille du cachot ne se rouvre pas
+    const Gr = jeu.grille;
+    if (Gr && Math.abs(J.y + J.h - Gr.sol) < 100) {
+      if (Gr.cote > 0 && J.x < Gr.x) { J.x = Gr.x; if (J.vx < 0) J.vx = 0; }
+      if (Gr.cote < 0 && J.x + J.w > Gr.x) { J.x = Gr.x - J.w; if (J.vx > 0) J.vx = 0; }
+    }
     G.Combat.majAttaque(J, dt, jeu);
     // seuls les ennemis proches de l'écran vivent (les rangées se superposent : on borne aussi en hauteur)
     const actifX0 = jeu.cam.x - VW * 0.7, actifX1 = jeu.cam.x + VW * 1.7, actifY0 = jeu.cam.y - VH, actifY1 = jeu.cam.y + VH * 2;
@@ -528,6 +597,7 @@
     });
     // barreaux des arènes
     for (const a of jeu.arenes) if (a.fermee) for (const c of [a.m.x0, a.m.x0 + a.m.w - 1]) G.Pixel.dessiner(g, S().objets.barreaux, c * T + 8 - cx, a.sol - cy, 1, 0);
+    if (jeu.grille) dessinerGrille(g, cx, cy, A);
     // objets
     for (const l of jeu.lampes) G.Pixel.dessiner(g, spriteLampe(A), l.x - cx, l.y - cy, 1, 0);
     for (const c of jeu.cloches) G.Pixel.dessiner(g, c.allumee ? S().objets.clocheAllumee : S().objets.clocheEteinte, c.x - cx, c.y - cy, 1, 0);
@@ -564,6 +634,7 @@
     for (const p of jeu.projectiles) if (p.type !== 'onde' && p.type !== 'marque') trou(p.x, p.y, p.type === 'colonne' ? 48 : p.type === 'anneauGlas' ? 32 : 24, 0.7);
     for (const l of FX.lumieres) trou(l.x, l.y, l.r, l.k * l.t / l.t0);
     G.Elements.lumieres(jeu, trou);
+    if (jeu.grille && jeu.grille.pretre > 0) trou(jeu.grille.x - jeu.grille.cote * 12, jeu.grille.sol - 16, 64, jeu.grille.pretre);
     if (jeu.boss && !jeu.boss.mort) trou(jeu.boss.x + jeu.boss.w / 2, jeu.boss.y + jeu.boss.h / 2, 90, 0.6);
     L.globalAlpha = 1; L.globalCompositeOperation = 'source-over';
     g.drawImage(lum, 0, 0);
@@ -574,6 +645,7 @@
     for (const l of jeu.lampes) lueur(l.x, l.y - hautLampe, 32, A.lumiere, 0.5 + Math.sin(jeu.t * 11 + l.ph) * 0.08);
     for (const l of FX.lumieres) if (l.c) lueur(l.x, l.y, Math.min(64, l.r * 0.6) | 0, l.c, 0.8 * l.t / l.t0);
     for (const e of jeu.ennemis) if (e.D.lumiere) lueur(e.x + e.w / 2, e.y, 20, '#ff8a2a', 0.45);
+    if (jeu.grille && jeu.grille.pretre > 0) lueur(jeu.grille.x - jeu.grille.cote * 16, jeu.grille.sol - 15, 28, '#ffb060', 0.75 * jeu.grille.pretre);
     if (J.envers) lueur(J.x + J.w / 2, J.y + J.h / 2, 32, '#9ff6ff', 0.35);
     if (J.rueeT > 0) lueur(J.x + J.w / 2, J.y + J.h / 2, 32, G.Joueur.couleurRuee(J), 0.5);
     g.globalAlpha = 1; g.globalCompositeOperation = 'source-over';
@@ -803,7 +875,7 @@
     if (dt > 0.1) dt = 0.1;
     if (dt <= 0) return;
     G.Entree.lire();
-    if (G.Entree.prendre('pause', 0.2) && (jeu.etat === 'jeu')) G.UI.pause(true);
+    if (jeu.etat === 'jeu' && G.Entree.prendre('pause', 0.2)) G.UI.pause(true); // en cinématique, Échap passe la scène (cinematique.js)
     if (jeu.etat === 'jeu' || jeu.etat === 'mort' || jeu.etat === 'relique' || jeu.etat === 'fin' || jeu.etat === 'cine') {
       const vrai = dt;
       if (FX.impactT > 0) FX.impactT -= vrai; // en temps réel : l'image reste même pendant l'arrêt sur image

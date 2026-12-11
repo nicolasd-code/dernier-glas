@@ -497,7 +497,7 @@
   }
 
   function dessiner(J, ctx, cx, cy, emissif) {
-    if (J.mort) return;
+    if (J.mort || J.cache) return; // cache : encore dans le cachot (prologue)
     if (!emissif && J.invuln > 0 && J.rueeT <= 0 && Math.floor(J.invuln * 16) % 2) ctx.globalAlpha = 0.45;
     const img = image(J);
     G.Pixel.dessiner(ctx, img, J.x + J.w / 2 - cx, J.y + J.h - cy + 1, J.face, emissif ? 2 : 0);

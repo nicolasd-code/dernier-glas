@@ -2,6 +2,40 @@
 
 Format inspiré de [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/), numérotation [SemVer](https://semver.org/lang/fr/).
 
+## [3.4.0] « La Grille » : 2026-12-11
+
+Réponse au playtest de la 3.3 : « pourquoi des ennemis humains marchent à l'envers ? », « la deuxième et la troisième
+classe ont des sprites qui collent pas », « une petite animation d'intro où on te pousse hors de la grille ».
+
+### Ajouté
+- **Scène du cachot** au début de chaque nouvelle partie : la herse de la prison de l'Ordre se lève, on jette le
+  héros dans la rue d'un coup de hampe, la herse retombe, et le **Prieur Corvin**, lanterne à la main derrière les
+  barreaux, donne l'ordre : descendre jusqu'à ce qui saigne au fond, le faire taire, que la cloche puisse sonner. Le
+  héros répond selon sa classe (le Pénitent, sans langue, frappe sa cuirasse). Passable, désactivable comme les
+  autres cinématiques ; le titre du cercle vient ensuite. La grille reste au bout de la rue, fermée.
+- **Un mot par classe devant chaque gardien** : chaque héros a sa dernière réplique avant le choc (28 répliques,
+  `R.motifs`).
+- **Vrais sprites pour la Saignée, le Pénitent et la Fossoyeuse** (packs CC0 de LuizMelo) : la Saignée est une
+  chasseresse encapuchonnée à la lance, recolorée pourpre ; le Pénitent un chevalier en armure ; la Fossoyeuse une
+  guerrière blême à la cape. Les traînées de coup des planches sont retirées (le jeu dessine les siennes), chaque
+  héros a une pose à genoux pour les atterrissages et la scène du cachot. Le Chasseur ne change pas.
+- `outils/essai-cachot.js` : la scène jouée jusqu'au bout, passée pour chaque classe, la grille infranchissable,
+  les répliques de chaque classe. Accès direct : `index.html#cachot-<classe>`.
+
+### Modifié
+- **Crânes volants** plus sombres et plus rouges : ils ne sortent plus de l'ombre comme sous un projecteur
+  (corbeau rouge sang, harpie lie-de-vin).
+- Lore : le Pénitent porte l'épée de son ordre, la Fossoyeuse l'épée du seigneur qu'elle venait d'enterrer (comme
+  sur leurs nouveaux sprites).
+
+### Corrigé
+- **Échap ne passait pas les cinématiques** : la boucle de jeu prenait la touche Pause avant la scène. Échap (et
+  Start) passent de nouveau toute cinématique, comme Saut, Frappe et le toucher.
+- Les villageois du Bourg (Fiévreux, Porte-Bûcher, Pèlerin) marchaient à reculons : leurs planches regardent déjà
+  à droite, l'atlas les retournait à tort.
+- La Fossoyeuse n'est plus le Chasseur recoloré, et la Saignée et le Pénitent n'empruntent plus le moine torse nu et
+  l'épéiste blond des planches GothicVania (retirés de l'atlas).
+
 ## [3.3.0] « Le Sang et le Rock » : 2026-12-10
 
 Réponse au playtest de la 3.2 : « il faut DU ROCK, ça manque de SANG, il faut rendre tout ça ENCORE PLUS NERVEUX ».

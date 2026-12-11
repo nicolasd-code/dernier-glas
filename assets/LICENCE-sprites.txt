@@ -11,5 +11,12 @@ You can support my work at https://www.patreon.com/ansimuz
 Get more Free Assets like these at: http://www.pixelgameart.org
 
 ---
-Assemblage en atlas, recolorations (terre, sang, cendre, noyé) et retournements : outils/atlas.py du projet
+Images de la Saignée, du Pénitent et de la Fossoyeuse : packs Huntress, Hero Knight et Fantasy Warrior,
+de LuizMelo (https://luizmelo.itch.io/). Licence de chaque archive (License.txt) :
+
+This pack is Creative Commons Zero (CC-0).
+Can be used in commercial and non-commercial projects.
+
+---
+Assemblage en atlas, recolorations (pourpre de saignée, crânes rouge sang, noyé), traînées de coup retirées et retournements : outils/atlas.py du projet
 « Le Dernier Glas ». La musique des packs n'est pas incluse.

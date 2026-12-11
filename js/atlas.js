@@ -14,13 +14,13 @@
   const U = G.util;
 
   const HEROS = {
-    // Pénitent : le chevalier à la cape rouge
-    penitent: { repos: 'gh.idle', course: 'gh.run', saut: ['gh.jump', 1], chute: ['gh.jump', 3], mur: ['gh.climb', 2], ruee: ['gh.jattack', 0], traversee: ['gh.attack', 2], armer: ['gh.attack', 1], frappe: ['gh.attack', 2], frappeHaut: ['gh.jattack', 2], frappeBas: ['gh.jattack', 4], blesse: ['gh.hurt', 1], boire: ['gh.crouch', 1], atterrit: ['gh.crouch', 0], tir: ['gh.attack', 3] },
-    // Chasseur : l'homme à la faux ; Fossoyeuse : le même, couleur de terre et de mousse
+    // Chasseur : l'homme à la faux (GothicVania). Lot 16 : les trois autres ont enfin leur propre planche (LuizMelo,
+    // CC0) : la Saignée est la chasseresse encapuchonnée (recolorée pourpre), le Pénitent le chevalier en armure, la
+    // Fossoyeuse la guerrière blême à la cape. Les traînées de coup des planches sont retirées : le jeu dessine les siennes.
     chasseur: { repos: 'ch.idle', course: 'ch.run', saut: ['ch.jump', 0], chute: ['ch.jump', 2], mur: ['ch.jump', 3], ruee: ['ch.attack', 1], traversee: ['ch.attack', 2], armer: ['ch.attack', 0], frappe: ['ch.attack', 2], frappeHaut: ['ch.attack', 3], frappeBas: ['ch.jump', 3], blesse: ['ch.hurt', 0], boire: ['ch.crouch', 0], atterrit: ['ch.crouch', 0], tir: ['ch.attack', 3] },
-    fossoyeuse: { repos: 'ch2.idle', course: 'ch2.run', saut: ['ch2.jump', 0], chute: ['ch2.jump', 2], mur: ['ch2.jump', 3], ruee: ['ch2.attack', 1], traversee: ['ch2.attack', 2], armer: ['ch2.attack', 0], frappe: ['ch2.attack', 2], frappeHaut: ['ch2.attack', 3], frappeBas: ['ch2.jump', 3], blesse: ['ch2.hurt', 0], boire: ['ch2.crouch', 0], atterrit: ['ch2.crouch', 0], tir: ['ch2.attack', 3] },
-    // Saignée : la combattante au sang (le chi du moine, recoloré en sang)
-    saignee: { repos: 'mo.idle', course: 'mo.walk', saut: ['mo.jump', 0], chute: ['mo.fall', 0], mur: ['mo.fall', 1], ruee: ['mo.flying-kick', 0], traversee: ['mo.flying-kick', 1], armer: ['mo.punch', 1], frappe: ['mo.punch', 3], frappeHaut: ['mo.kick', 2], frappeBas: ['mo.crouch-kick', 2], blesse: ['mo.hurt', 0], boire: ['mo.crouch', 0], atterrit: ['mo.crouch', 1], tir: ['mo.punch', 3] }
+    saignee: { repos: 'sa.repos', course: 'sa.course', saut: ['sa.saut', 0], chute: ['sa.chute', 0], mur: ['sa.chute', 1], ruee: ['sa.coup3', 3], traversee: ['sa.coup3', 5], armer: ['sa.coup3', 1], frappe: ['sa.coup3', 4], frappeHaut: ['sa.coup2', 1], frappeBas: ['sa.coup1', 2], blesse: ['sa.blesse', 0], boire: ['sa.genou', 2], atterrit: ['sa.genou', 2], tir: ['sa.coup3', 4] },
+    penitent: { repos: 'pe.repos', course: 'pe.course', saut: ['pe.saut', 0], chute: ['pe.chute', 0], mur: ['pe.chute', 2], ruee: ['pe.coup2', 6], traversee: ['pe.coup1', 6], armer: ['pe.coup2', 0], frappe: ['pe.coup2', 6], frappeHaut: ['pe.coup1', 1], frappeBas: ['pe.chute', 1], blesse: ['pe.blesse', 0], boire: ['pe.genou', 6], atterrit: ['pe.genou', 6], tir: ['pe.coup2', 6] },
+    fossoyeuse: { repos: 'fo.repos', course: 'fo.course', saut: ['fo.saut', 0], chute: ['fo.chute', 0], mur: ['fo.chute', 2], ruee: ['fo.coup3', 3], traversee: ['fo.coup3', 2], armer: ['fo.coup3', 0], frappe: ['fo.coup3', 3], frappeHaut: ['fo.coup3', 1], frappeBas: ['fo.chute', 1], blesse: ['fo.blesse', 0], boire: ['fo.genou', 3], atterrit: ['fo.genou', 3], tir: ['fo.coup3', 3] }
   };
   const ENNEMIS = {
     fievreux: { repos: ['ville.chapeauRepos', 0], marche: 'ville.chapeau', armer: ['ville.chapeauRepos', 2], frappe: ['ville.chapeau', 3] },
@@ -85,7 +85,8 @@
     const S = G.Sprites;
     if (!A.proceduraux) { A.proceduraux = { heros: S.heros }; for (const id in ENNEMIS) A.proceduraux[id] = S[id]; }
     const src = oui && A.jeux ? Object.assign({ heros: A.jeux.heros }, A.jeux.ennemis) : A.proceduraux;
-    S.heros = src.heros;
+    // héros : les classes sans planche dessinée gardent leur sprite fait en code
+    S.heros = oui && A.jeux ? Object.assign({}, A.proceduraux.heros, A.jeux.heros) : A.proceduraux.heros;
     for (const id in ENNEMIS) S[id] = src[id];
     A.actif = !!(oui && A.jeux);
     S.version = (S.version || 0) + 1; // les variantes du héros (évolution) sont refaites

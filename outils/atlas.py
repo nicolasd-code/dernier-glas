@@ -8,6 +8,7 @@ Le Dernier Glas : fabrique l'atlas des sprites dessinés (lot 12) à partir des 
 Le dossier contient les archives d'OpenGameArt décompressées, chacune dans son sous-dossier (noms d'origine) :
   _gothicvania_patreon_collection/, gothicvania-cemetery-files_1/, gothicvania-town-files/,
   gothicvania_church_files/, gothicvania_swamp_files/
+et (lot 16) les packs itch.io de LuizMelo, CC0, décompressés tels quels : Huntress/, Hero Knight/, Fantasy Warrior/
 
 Produit :
   assets/sprites.png      toutes les images, rognées et rangées sur une seule planche
@@ -33,38 +34,40 @@ C = 'gothicvania-cemetery-files_1/gothicvania-cemetery-files/PNG/Sprites/'
 V = 'gothicvania-town-files/GothicVania-town-files/PNG/spritesheets/'
 E = 'gothicvania_church_files/gothicvania church files/SPRITES/'
 M = 'gothicvania_swamp_files/Gothicvania Swamp files/Sprites/'
+# Lot 16 : trois packs de LuizMelo (itch.io, CC0), décompressés dans le même dossier
+HU = 'Huntress/Sprites/'          # la Saignée
+HK = 'Hero Knight/Sprites/'       # le Pénitent
+FW = 'Fantasy Warrior/Sprites/'   # la Fossoyeuse
 
 # Recolorations : (teinte de départ min, max en degrés) -> teinte d'arrivée, facteur de saturation, de luminosité
-SANG = [((170, 260), 355, 1.1, 0.95)]                       # le bleu (chi du moine) devient du sang
-TERRE = [((240, 330), 95, 0.55, 0.85), ((330, 360), 30, 0.7, 0.9), ((0, 20), 30, 0.7, 0.9)]  # violet -> mousse, rouge -> terre
+SAIGNEE = [((35, 120), 352, 1.25, 0.8)]                    # capuche et tunique olive -> pourpre de saignée
 NOYE = [((60, 160), 185, 0.6, 0.8)]                         # vert -> bleu-gris de noyé
 NOYE_FEU = [((170, 220), 350, 1.0, 1.0)]                    # crinière bleue -> flammes de sang (le Fleuve Pourpre)
-CENDRE = [((0, 60), 280, 0.6, 0.9), ((330, 360), 280, 0.6, 0.9)]  # feu -> flammes violettes (crâne de harpie)
+# Lot 16 : les crânes volants sortaient de l'ombre comme sous un projecteur. Os -> brun sang, plus sombres
+CRANE_SOMBRE = [((0, 360), 356, 1.5, 0.5, 'os')]     # corbeau : os rouge sang
+CRANE2_SOMBRE = [((0, 360), 322, 1.4, 0.48, 'os')]   # harpie : lie-de-vin
 
 # nom : (fichier ou liste de fichiers, nombre d'images (planche) ou None (une image par fichier), tourné vers la gauche ?, recoloration)
 ANIMS = {
-    # Héros 1 : le chevalier à la cape (Pénitent)
-    'gh.idle': (P + 'Gothic-hero-Files/PNG/gothic-hero-idle.png', 4, False, None),
-    'gh.run': (P + 'Gothic-hero-Files/PNG/gothic-hero-run.png', 12, False, None),
-    'gh.jump': (P + 'Gothic-hero-Files/PNG/gothic-hero-jump.png', 5, False, None),
-    'gh.attack': (P + 'Gothic-hero-Files/PNG/gothic-hero-attack.png', 6, False, None),
-    'gh.jattack': (P + 'Gothic-hero-p2-Files/PNG/spritesheets/gothic-hero-jump-attack.png', 6, False, None),
-    'gh.climb': (P + 'Gothic-hero-p2-Files/PNG/spritesheets/gothic-hero-jump-climb.png', 7, False, None),
-    'gh.crouch': (P + 'Gothic-hero-p2-Files/PNG/spritesheets/gothic-hero-crouch.png', 3, False, None),
-    'gh.hurt': (P + 'Gothic-hero-p2-Files/PNG/spritesheets/gothic-hero-hurt.png', 3, False, None),
-    # Héros 2 : le chasseur à la faux (Chasseur), et sa version couleur de terre (Fossoyeuse)
-    **{pre + '.' + a: ([C + 'hero/hero-%s/hero-%s%s.png' % (a, a, '' if n == 1 else '-%d' % i) for i in range(1, n + 1)], None, False, rec)
-       for pre, rec in (('ch', None), ('ch2', TERRE))
+    # Le chasseur à la faux (Chasseur)
+    **{'ch.' + a: ([C + 'hero/hero-%s/hero-%s%s.png' % (a, a, '' if n == 1 else '-%d' % i) for i in range(1, n + 1)], None, False, None)
        for a, n in (('idle', 4), ('run', 6), ('jump', 4), ('attack', 5), ('crouch', 1), ('hurt', 1))},
-    # Héros 3 : le moine (Saignée), le chi devient du sang
-    **{'mo.' + a: ([E + 'player/sprites/%s%d.png' % (a, i) for i in range(1, n + 1)], None, False, SANG)
-       for a, n in (('idle', 4), ('walk', 6), ('jump', 2), ('fall', 2), ('punch', 6), ('kick', 5), ('flying-kick', 2), ('crouch', 2), ('crouch-kick', 5), ('hurt', 2))},
+    # Lot 16 : la Saignée (Huntress), le Pénitent (Hero Knight), la Fossoyeuse (Fantasy Warrior), de LuizMelo, CC0
+    **{'sa.' + a: (HU + f + '.png', n, False, SAIGNEE)
+       for a, f, n in (('repos', 'Idle', 8), ('course', 'Run', 8), ('saut', 'Jump', 2), ('chute', 'Fall', 2), ('coup1', 'Attack1', 5),
+                       ('coup2', 'Attack2', 5), ('coup3', 'Attack3', 7), ('blesse', 'Take hit', 3), ('genou', 'Death', 8))},
+    **{'pe.' + a: (HK + f + '.png', n, False, None)
+       for a, f, n in (('repos', 'Idle', 11), ('course', 'Run', 8), ('saut', 'Jump', 3), ('chute', 'Fall', 3), ('coup1', 'Attack1', 7),
+                       ('coup2', 'Attack2', 7), ('blesse', 'Take Hit', 4), ('genou', 'Death', 11))},
+    **{'fo.' + a: (FW + f + '.png', n, False, None)
+       for a, f, n in (('repos', 'Idle', 10), ('course', 'Run', 8), ('saut', 'Jump', 3), ('chute', 'Fall', 3), ('coup1', 'Attack1', 7),
+                       ('coup2', 'Attack2', 7), ('coup3', 'Attack3', 8), ('blesse', 'Take hit', 3), ('genou', 'Death', 7))},
     # Ennemis
-    'ville.chapeau': (V + 'hat-man-walk.png', 6, True, None),
-    'ville.chapeauRepos': (V + 'hat-man-idle.png', 4, True, None),
-    'ville.barbu': (V + 'bearded-walk.png', 6, True, None),
-    'ville.barbuRepos': (V + 'bearded-idle.png', 5, True, None),
-    'ville.vieux': (V + 'oldman-walk.png', 12, True, None),
+    'ville.chapeau': (V + 'hat-man-walk.png', 6, False, None),  # les villageois regardent à droite (lot 16 : ils marchaient à reculons)
+    'ville.chapeauRepos': (V + 'hat-man-idle.png', 4, False, None),
+    'ville.barbu': (V + 'bearded-walk.png', 6, False, None),
+    'ville.barbuRepos': (V + 'bearded-idle.png', 5, False, None),
+    'ville.vieux': (V + 'oldman-walk.png', 12, False, None),
     'goule': (E + 'burning-ghoul/spritesheet/v1/burning-ghoul.png', 8, True, None),
     'goule2': (E + 'burning-ghoul/spritesheet/v2/burning-ghoul.png', 16, True, None),
     'sorcier': (E + 'wizard/spritesheet/wizard.png', 15, True, None),
@@ -75,8 +78,8 @@ ANIMS = {
     'spectre.cri': (P + 'Ghost-Files/PNG/ghost-shriek.png', 4, False, None),
     'bete.idle': (P + 'Hell-Beast-Files/PNG/without-stroke/hell-beast-idle.png', 6, True, None),
     'bete.souffle': (P + 'Hell-Beast-Files/PNG/without-stroke/hell-beast-breath.png', 4, True, None),
-    'crane': (P + 'Fire-Skull-Files/PNG/fire-skull-no-fire.png', 4, True, None),
-    'crane2': (P + 'Fire-Skull-Files/PNG/fire-skull-no-fire.png', 4, True, CENDRE),
+    'crane': (P + 'Fire-Skull-Files/PNG/fire-skull-no-fire.png', 4, True, CRANE_SOMBRE),
+    'crane2': (P + 'Fire-Skull-Files/PNG/fire-skull-no-fire.png', 4, True, CRANE2_SOMBRE),
     'chose': ([M + 'Thing/walk thing/thing%d.png' % i for i in range(1, 5)], None, True, None),
     'chose2': ([M + 'Thing/walk thing/thing%d.png' % i for i in range(1, 5)], None, True, NOYE),
     'fantome': ([M + 'Ghost/Flying/Ghost%d.png' % i for i in range(1, 5)], None, True, None),
@@ -101,9 +104,47 @@ ECHELLES = {'veuve': 1}
 # Animations réduites de moitié avant d'entrer dans l'atlas (formes simples, trop grandes pour leur rôle)
 REDUITES = {'crane', 'crane2'}
 # Animations en l'air : le point d'appui suit le bas de chaque image (pas de sol commun)
-EN_L_AIR = {'gh.jump', 'gh.jattack', 'gh.climb', 'gh.hurt', 'ch.jump', 'ch2.jump', 'mo.jump', 'mo.fall', 'mo.flying-kick',
+EN_L_AIR = {'ch.jump', 'sa.saut', 'sa.chute', 'pe.saut', 'pe.chute', 'fo.saut', 'fo.chute',
             'crane', 'crane2', 'spectre', 'spectre.cri', 'fantome', 'bouc.boule', 'demon.repos', 'demon.attaque',
             'demon.souffle', 'ange.repos', 'ange.attaque', 'veuve'}
+
+# Héros des packs LuizMelo : toutes les planches d'un même personnage partagent le même cadre, donc le même point
+# d'appui (celui du repos) : sans ça le héros glisse d'un pixel ou deux à chaque changement de pose. Les coups, joués
+# comme images fixes, gardent ce sol mais se centrent chacun sur leurs jambes (le chevalier avance d'un pas en frappant)
+ANCRES = {'sa.': 'sa.repos', 'pe.': 'pe.repos', 'fo.': 'fo.repos'}
+# Les coups de ces planches portent leurs propres traînées (croissants blancs, éclairs cyan) : le jeu dessine déjà
+# les siennes. On retire ces couleurs, puis les miettes détachées du corps.
+NETTOYER = {'sa.': [], 'pe.': [], 'fo.': [(45, 255, 243)]}
+
+
+def nettoyer(im, couleurs):
+    """Retire les couleurs données puis les îlots de moins de 25 pixels détachés du corps (étincelles, traînées)."""
+    im = im.copy()
+    px = im.load()
+    W, H = im.size
+    if couleurs:
+        for y in range(H):
+            for x in range(W):
+                if px[x, y][3] and px[x, y][:3] in couleurs:
+                    px[x, y] = (0, 0, 0, 0)
+    vu = set()
+    for y in range(H):
+        for x in range(W):
+            if px[x, y][3] == 0 or (x, y) in vu:
+                continue
+            ile, pile = [], [(x, y)]
+            vu.add((x, y))
+            while pile:
+                a, b = pile.pop()
+                ile.append((a, b))
+                for c, d in ((a + 1, b), (a - 1, b), (a, b + 1), (a, b - 1), (a + 1, b + 1), (a - 1, b - 1), (a + 1, b - 1), (a - 1, b + 1)):
+                    if 0 <= c < W and 0 <= d < H and (c, d) not in vu and px[c, d][3]:
+                        vu.add((c, d))
+                        pile.append((c, d))
+            if len(ile) < 25:
+                for a, b in ile:
+                    px[a, b] = (0, 0, 0, 0)
+    return im
 
 
 def recolorer(im, regles):
@@ -117,10 +158,15 @@ def recolorer(im, regles):
             if a == 0:
                 continue
             h, s, v = colorsys.rgb_to_hsv(r / 255, g / 255, b / 255)
-            if s < 0.18:
-                continue
             deg = h * 360
-            for (lo, hi), vers, ks, kv in regles:
+            for (lo, hi), vers, ks, kv, *mode in regles:
+                if mode:  # 'os' : tout le sprite, gris compris, prend une teinte de sang et s'assombrit
+                    s2 = max(s, 0.35) * ks
+                    r2, g2, b2 = colorsys.hsv_to_rgb((vers % 360) / 360, min(1, s2), min(1, v * kv))
+                    px[x, y] = (round(r2 * 255), round(g2 * 255), round(b2 * 255), a)
+                    break
+                if s < 0.18:
+                    break
                 if lo <= deg < hi:
                     r2, g2, b2 = colorsys.hsv_to_rgb((vers % 360) / 360, min(1, s * ks), min(1, v * kv))
                     px[x, y] = (round(r2 * 255), round(g2 * 255), round(b2 * 255), a)
@@ -180,16 +226,25 @@ def main():
         sys.exit(1)
     racine = sys.argv[1]
     morceaux = []  # (nom, index, image rognée, ax, ay)
+    jeux = {}
     for nom, (src, n, gauche, rec) in ANIMS.items():
         fr = images(src, n, racine)
         if gauche:
             fr = [f.transpose(Image.FLIP_LEFT_RIGHT) for f in fr]
         fr = [recolorer(f, rec) for f in fr]
+        pre = nom.split('.')[0] + '.'
+        if pre in NETTOYER:
+            fr = [nettoyer(f, NETTOYER[pre]) for f in fr]
         if nom in REDUITES:
             fr = [reduire(f) for f in fr]
-        ax, ay = appui(fr)
+        jeux[nom] = fr
+    for nom, fr in jeux.items():
+        ref = ANCRES.get(nom.split('.')[0] + '.')
+        ax, ay = appui(jeux[ref] if ref else fr)
         for i, f in enumerate(fr):
             b = f.getbbox() or (0, 0, 1, 1)
+            if ref and '.coup' in nom:  # un coup sert d'image fixe : le corps reste centré sur le héros
+                ax = appui([f])[0]
             morceaux.append((nom, i, f.crop(b), ax - b[0], (b[3] if nom in EN_L_AIR else ay) - b[1]))
     # rangement en étagères, les plus hautes d'abord
     L = 1024
@@ -213,7 +268,7 @@ def main():
     os.makedirs(os.path.join(RACINE, 'assets'), exist_ok=True)
     planche.save(os.path.join(RACINE, 'assets', 'sprites.png'), optimize=True)
     with open(os.path.join(RACINE, 'js', 'atlas-donnees.js'), 'w', encoding='utf-8') as f:
-        f.write('/* Généré par outils/atlas.py : ne pas modifier à la main. Images : GothicVania, Luis Zuno (@ansimuz), domaine public. */\n')
+        f.write('/* Généré par outils/atlas.py : ne pas modifier à la main. Images : GothicVania, Luis Zuno (@ansimuz), domaine public ; Huntress, Hero Knight, Fantasy Warrior, LuizMelo, CC0. */\n')
         f.write('window.G = window.G || {};\nG.ATLAS_DONNEES = ' + json.dumps({'hd': HD, 'echelles': ECHELLES, 'anims': anims}, separators=(',', ':')) + ';\n')
     print('atlas : %d images, planche %d × %d' % (len(morceaux), L, H))
 

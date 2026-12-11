@@ -1,8 +1,8 @@
 # Sprites libres de droits et gratuits
 
-Depuis la version 3.1.0, le héros et la plupart des ennemis utilisent les planches **GothicVania** de Luis Zuno
+Depuis la version 3.1.0, le Chasseur et la plupart des ennemis utilisent les planches **GothicVania** de Luis Zuno
 (domaine public), voir « Utilisés dans le jeu » plus bas ; depuis la 3.2.0, cinq gardiens et les fonds et tuiles des
-cercles 1 à 6 aussi. Le Sonneur, l'Agonisant, le cercle 7 et les effets restent dessinés en code (`js/sprites.js`,
+cercles 1 à 6 aussi ; depuis la 3.4.0, les trois autres classes ont des planches **CC0 de LuizMelo**. Le Sonneur, l'Agonisant, le cercle 7 et les effets restent dessinés en code (`js/sprites.js`,
 `js/decor.js`), et le jeu retombe sur le procédural si une image manque ou si les réglages **Sprites dessinés** ou
 **Décors dessinés** sont coupés. Cette page recense aussi d'autres planches **gratuites** repérées.
 
@@ -32,7 +32,23 @@ la licence n'était pas claire.
 | Knight spritesheet (marqueeplier) | chevalier, dont une version sombre `dark_knight.png` | à vérifier | [OpenGameArt](https://opengameart.org/content/knight-spritesheet) |
 | The Knight free sprite | chevalier animé | à vérifier | [OpenGameArt](https://opengameart.org/content/the-knight-free-sprite) |
 
-### Héroïnes : pistes pour la Saignée et la Fossoyeuse
+### Utilisés pour la Saignée, le Pénitent et la Fossoyeuse (3.4.0)
+
+Trois packs de **LuizMelo** sur itch.io, **CC0** (« This pack is Creative Commons Zero (CC-0). Can be used in
+commercial and non-commercial projects. », fichier `License.txt` de chaque archive). Téléchargés par le bouton
+gratuit des pages, décompressés tels quels à côté des planches GothicVania, puis passés dans `outils/atlas.py`
+(recoloration, traînées de coup retirées, point d'appui commun).
+
+| Classe | Pack | Ce qui en est tiré | Lien |
+|--------|------|--------------------|------|
+| La Saignée | Huntress | chasseresse encapuchonnée à la lance, recolorée pourpre (repos, course, saut, chute, coups, blessure, genou) | [itch.io](https://luizmelo.itch.io/huntress) |
+| Le Pénitent | Hero Knight | chevalier en armure à l'épée | [itch.io](https://luizmelo.itch.io/hero-knight) |
+| La Fossoyeuse | Fantasy Warrior | guerrière blême à la cape et à l'épée courbe | [itch.io](https://luizmelo.itch.io/fantasy-warrior) |
+
+Écartés après comparaison (CC0 aussi, téléchargés) : Huntress 2 (archère elfe), Hero Knight 2, Martial Hero 3,
+Medieval Warrior 1 à 3 (trop « médiéval clair » pour Vœlmor). Les packs payants du même auteur ne sont pas utilisés.
+
+### Héroïnes : autres pistes
 
 Repérées en décembre 2026, pas encore téléchargées (OpenGameArt refuse les téléchargements automatiques : il faut
 les récupérer à la main). Relire la licence avant tout usage.
@@ -83,9 +99,9 @@ Merci à lui : [patreon.com/ansimuz](https://www.patreon.com/ansimuz), [pixelgam
 
 | Pack | Pris dans le pack | Devient dans le jeu |
 |------|-------------------|---------------------|
-| [GothicVania Patreon Collection](https://opengameart.org/content/gothicvania-patreons-collection) | Gothic Hero, Hell Hound, Ghost, Fire Skull ; Hell Beast, Demon, Nightmare ; fonds Old Dark Castle et Night Town | le Pénitent ; la Bête (le chien), la Pleureuse (le spectre), le Corbeau et la Harpie (le crâne, recoloré cendre) ; les gardiens Bouc du Bûcher (Hell Beast), Trésorier des Ossuaires (Demon), Destrier du Batelier (Nightmare, crinière recolorée) ; les fonds de la Cité de Dis (5) et du Bois des Pendus (6) |
-| [GothicVania Cemetery](https://opengameart.org/content/gothicvania-cemetery-pack) | héros du cimetière, fantôme à auréole, fonds et tuiles | le Chasseur ; la Fossoyeuse (recolorée terre) ; la Veuve à la Lanterne ; fond et sol des Ossuaires (3) |
-| [GothicVania Church](https://ansimuz.itch.io/gothicvania-church-pack) | moine joueur, goule brûlante, sorcier, ange, fonds et tuiles | la Saignée (recolorée sang) ; le Damné ; le Porte-Cloche ; Sœur Ysolde l'Hérésiarque ; fond et sol de la Cathédrale (2) |
+| [GothicVania Patreon Collection](https://opengameart.org/content/gothicvania-patreons-collection) | Gothic Hero, Hell Hound, Ghost, Fire Skull ; Hell Beast, Demon, Nightmare ; fonds Old Dark Castle et Night Town | la Bête (le chien), la Pleureuse (le spectre), le Corbeau et la Harpie (le crâne, assombri en rouge sang et lie-de-vin) ; les gardiens Bouc du Bûcher (Hell Beast), Trésorier des Ossuaires (Demon), Destrier du Batelier (Nightmare, crinière recolorée) ; les fonds de la Cité de Dis (5) et du Bois des Pendus (6) |
+| [GothicVania Cemetery](https://opengameart.org/content/gothicvania-cemetery-pack) | héros du cimetière, fantôme à auréole, fonds et tuiles | le Chasseur ; la Veuve à la Lanterne ; fond et sol des Ossuaires (3) |
+| [GothicVania Church](https://ansimuz.itch.io/gothicvania-church-pack) | moine joueur, goule brûlante, sorcier, ange, fonds et tuiles | le Damné ; le Porte-Cloche ; Sœur Ysolde l'Hérésiarque ; fond et sol de la Cathédrale (2) |
 | [GothicVania Town](https://opengameart.org/content/gothicvania-town) | homme au chapeau, barbu, vieillard, fonds et tuiles | le Fiévreux, le Porte-Torche, le Pèlerin ; fond et sol du Bourg (1) |
 | [GothicVania Swamp](https://opengameart.org/content/gotthicvania-swamp) | Thing, Ghost, Spider, fonds et tuiles | le Noyé (recoloré), l'Ombre, la Gargouille ; fond et sol du Fleuve Pourpre (4), arbres du Bois des Pendus (6) |
 

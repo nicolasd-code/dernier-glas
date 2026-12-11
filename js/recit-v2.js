@@ -98,10 +98,76 @@
     ]
   };
 
+  // Lot 16 : la scène du cachot (début de partie). Le Prieur Corvin, dernier des prêtres de l'Ordre restés en haut, sort le héros du cachot
+  // (il n'a jamais bu : le Sang Clair ne le commande pas), le jette dans la rue et lui donne l'ordre à travers la grille.
+  // Il sait ce qui attend celui qui remontera (LORE.md, « la fin ») : relire ses répliques après la fin.
+  R.cachot = {
+    nom: 'Le Prieur Corvin',
+    ordre: [
+      'Debout. Tu n’as jamais bu le Sang Clair : il ne te commande pas. C’est pour ça que tu respires encore.',
+      'La cloche s’est tue. Descends sous la ville, cercle après cercle, jusqu’à ce qui saigne au fond.',
+      'Fais-le taire. Il faut que la cloche puisse sonner de nouveau.'
+    ],
+    heros: {
+      chasseur: 'Et après ? Tu me feras pendre, comme tu m’as fait pendre ma sœur ?',
+      saignee: 'Des malades, en bas ? Je m’en occuperai. À ma façon.',
+      penitent: '(il frappe deux fois sa cuirasse du poing : il n’a plus de langue pour jurer)',
+      fossoyeuse: 'J’ai enterré tout un village. Je peux bien enterrer un dieu.'
+    },
+    adieu: 'Cette grille ne se rouvrira pas. Ne remonte que pour sonner.'
+  };
+
+  // Lot 16 : le dernier mot du héros devant chaque gardien, selon sa classe (dit juste avant le choc). Le Pénitent
+  // n'a plus de langue : il répond par un geste.
+  R.motifs = {
+    bouc: {
+      chasseur: 'J’ai pendu des hommes pour moins qu’une fiole.',
+      saignee: 'Ton remède, je l’ai vu ouvrir des ventres. Montre-moi le tien.',
+      penitent: '(il lève son épée vers le bûcher, et attend)',
+      fossoyeuse: 'Ceux que tu as guéris, c’est moi qui les ai enterrés.'
+    },
+    sonneur: {
+      chasseur: 'Ma sœur aussi parlait de la cloche, à la fin.',
+      saignee: 'Ta gorge est broyée depuis des jours. Tu devrais te taire.',
+      penitent: '(il pose la main sur la corde, puis la retire)',
+      fossoyeuse: 'Je t’ai creusé un trou au cimetière, Aldric. Il est encore vide.'
+    },
+    avare: {
+      chasseur: 'L’Ordre m’a payé chaque pendaison. Garde ta monnaie.',
+      saignee: 'Combien valait le sang de mes malades, dans ton livre ?',
+      penitent: '(il jette à ses pieds la bourse de son ordre)',
+      fossoyeuse: 'Mon village est dans tes comptes. Je viens le reprendre.'
+    },
+    destrier: {
+      chasseur: 'Pauvre bête. Ton maître ne reviendra pas.',
+      saignee: 'Même les chevaux ont bu. Cette ville n’a rien épargné.',
+      penitent: '(il touche l’encolure du cheval, une seule fois)',
+      fossoyeuse: 'Je ne creuse pas pour les chevaux. Pour toi, je ferai une exception.'
+    },
+    heresiarque: {
+      chasseur: 'L’Ordre m’a envoyé brûler des gens comme toi. J’aurais dû refuser.',
+      saignee: 'Tu avais raison. Ça ne t’a pas sauvée non plus.',
+      penitent: '(il incline la tête devant elle, puis tire l’épée)',
+      fossoyeuse: 'On t’a enterrée vivante. Moi, j’enterre les morts. Je vais finir le travail.'
+    },
+    veuve: {
+      chasseur: 'Moi aussi, j’ai coupé une corde, un jour. Trop tard.',
+      saignee: 'Je ne peux plus rien pour lui. Pour toi non plus.',
+      penitent: '(il secoue lentement la tête)',
+      fossoyeuse: 'Tous ceux que j’aimais sont sous terre. Je ne reste avec personne.'
+    },
+    agonisant: {
+      chasseur: 'J’ai pendu ma sœur pour toi. Tu vas me rendre ça.',
+      saignee: 'Mille ans de saignée. Il est temps que je referme.',
+      penitent: '(il lève son épée ; la lanterne tremble à peine)',
+      fossoyeuse: 'Un dieu, ça s’enterre comme le reste. Plus profond, c’est tout.'
+    }
+  };
+
   // Quatrième classe (v2)
   R.classes.fossoyeuse = {
     nom: 'La Fossoyeuse', titre: 'Gardienne des Ossuaires',
-    recit: 'Elle a enterré tout son village en une nuit, seule, à la lueur des bûchers. Quand les tombes se sont rouvertes, elle a gardé la pelle. Elle sait où frapper : elle les a vus de près.',
+    recit: 'Elle a enterré tout son village en une nuit, seule, à la lueur des bûchers. Quand les tombes se sont rouvertes, elle a pris l’épée du seigneur qu’elle venait d’enterrer. Elle sait où frapper : elle les a vus de près.',
     verbe: 'Le saut rend la ruée',
     armes: ['Triple saut, et chaque saut en l’air lui rend sa ruée', 'Piétinement : retomber sur un ennemi l’étourdit et rend tous les sauts. Elle saute de tête en tête', 'Exhumation (Art) : les morts jaillissent du sol tout autour d’elle et frappent. Chaque mise à mort rend de la Ferveur'],
     stats: { sauts: 3, ruees: 1 }

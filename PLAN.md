@@ -224,7 +224,18 @@ Le joueur restait coincé : un passage trop haut, un coffre impossible à ouvrir
   Frénésie, geysers de sang, héros ensanglanté (`G.Pixel.souillure`), Carnage par défaut et niveau Déluge.
 - **À écouter en vrai** : les riffs et les niveaux sonores sont réglés à la mesure (pics, spectres), pas à l'oreille.
 
-### Lot 16 : performance et diffusion
+### Lot 16 : la grille : FAIT (3.4.0)
+
+- Retour de playtest : des humains qui marchent à reculons, des sprites de classe qui ne collent pas, une intro qui
+  dise pourquoi on descend.
+- **Fait** : scène du cachot (`js/cinematique.js`, plans `ouverture`, `jet`, `fermeture`, `apparition`, `depart` ;
+  `jeu.grille` dessinée et infranchissable dans `js/jeu.js` ; textes `R.cachot`), un mot par classe devant chaque
+  gardien (`R.motifs`), sprites LuizMelo (CC0) pour trois classes dans `outils/atlas.py` (nettoyage des traînées,
+  point d'appui commun, poses à genoux), villageois remis à l'endroit, crânes assombris.
+- **Reste** : une pelle pour la Fossoyeuse et une lanterne pour le Pénitent (accessoires dessinés par-dessus les
+  sprites), une vraie chute pour le héros jeté dehors (planches de roulade).
+
+### Lot 17 : performance et diffusion
 
 - Mesure sur téléphone d'entrée de gamme ; application web installable (manifeste, service worker).
 

@@ -32,7 +32,7 @@
       },
       penitent: {
         nom: 'Le Pénitent', titre: 'Chevalier de la Lanterne',
-        recit: 'Il a juré de porter la masse de son ordre jusqu’au fond du dieu. Chaque pas lui arrache la peau des épaules. Il ne s’est jamais plaint. Il n’a plus de langue.',
+        recit: 'Il a juré de porter l’épée de son ordre jusqu’au fond du dieu. Chaque pas lui arrache la peau des épaules. Il ne s’est jamais plaint. Il n’a plus de langue.',
         verbe: 'La ruée rend les sauts',
         armes: ['Double saut, et chaque ruée en l’air lui rend tous ses sauts', 'Météore : une ruée vers le bas, en l’air, l’abat jusqu’au sol avec une onde de choc', 'Ricochet : une ruée dans un mur repart dans l’autre sens (deux fois avant de toucher le sol). Ses ruées brisent les boucliers', 'Sentence (Art) : des chaînes de lumière jaillissent du sol devant lui'],
         stats: { sauts: 2, ruees: 1 }
