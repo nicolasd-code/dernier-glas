@@ -235,7 +235,97 @@ Le joueur restait coincé : un passage trop haut, un coffre impossible à ouvrir
 - **Reste** : une pelle pour la Fossoyeuse et une lanterne pour le Pénitent (accessoires dessinés par-dessus les
   sprites), une vraie chute pour le héros jeté dehors (planches de roulade).
 
-### Lot 17 : performance et diffusion
+## 5 bis. Version 4 : « Cinq fois plus vite » (retours du playtest de la 3.4)
+
+> **Règle d'or du jeu : « Si ça ne marche pas, as-tu essayé en allant cinq fois plus vite ? »**
+
+Ce que le joueur a demandé : une accélération continue (plus on va vite, plus on frappe fort), quelques dixièmes de
+seconde pour rebondir sur un mur sans perdre son élan, une **vraie** musique rock (enregistrée, pas synthétisée), un
+héros **énervé** qui se rit de tout au lieu d'être triste, et une fin à deux voies : prendre la cloche, ou prendre
+de l'élan et tuer le dieu d'un **coup de boule**. L'intro au cachot marche visuellement : on n'y touche pas, seules
+ses répliques changent.
+
+**Ce que la règle d'or impose à tout le reste** (critère de recette de chaque lot) :
+- tout obstacle, ennemi ou gardien doit pouvoir se résoudre en allant plus vite ; la vitesse n'est jamais punie
+  pour elle-même (pas d'arrêt forcé, pas d'énigme lente, pas de piège invisible qu'on ne peut lire qu'à l'arrêt) ;
+- à pleine vitesse, ce qui bloquait cède : boucliers, portes friables, ennemis légers ;
+- si un passage ne se franchit qu'à petite vitesse, c'est un défaut de niveau, signalé par l'agent explorateur.
+
+### Lot 17 : l'élan
+
+- **Jauge d'élan, cinq paliers** (×1 à ×5 de la vitesse de base) : on accélère en continu tant qu'on avance sans
+  heurt (course, ruée, sauts, rebond sur les têtes) ; chaque mise à mort et chaque rebond mural en ajoutent. Noms
+  affichés à chaque palier, traînée et couleur qui montent, champ de vision qui s'élargit (la caméra regarde plus
+  loin devant et dézoome un peu). La Frénésie du lot 15 est absorbée dans l'élan.
+- **On perd l'élan** en s'arrêtant, en faisant demi-tour au sol, en heurtant un mur sans rebondir ; un coup reçu
+  coûte un palier, pas tout.
+- **Plus vite = plus fort** : dégâts × (1 + 0,5 par palier au-dessus du premier), soit ×3 à ×5 ; recul, impact frame
+  et sang suivent. Dès le palier 3, la ruée traverse les boucliers et les ennemis légers éclatent au contact ; au
+  palier 5, même les élites.
+- **Rebond mural** : toucher un mur au-dessus d'une vitesse seuil ouvre une fenêtre de 0,25 s (réglable dans les
+  Paramètres, en aide) ; Saut ou Ruée pendant la fenêtre renvoie dans l'autre sens avec tout l'élan, plus un bonus.
+  Fenêtre manquée : on rebondit mollement et on perd un palier. Signes : éclair, étincelles, micro-ralenti de 50 ms,
+  un « clang ». Le ricochet du Pénitent devient sa version améliorée (fenêtre plus longue, onde de choc).
+- **Technique** : physique en sous-pas pour ne pas traverser les murs à ×5, sons et secousses plafonnés pour ne pas
+  saturer, réglage pour réduire le dézoom (nausée).
+- **Le monde à ×5** : couloirs plus longs, paires de murs pour enchaîner les rebonds, ennemis alignés en « chapelets »,
+  obstacles annoncés plus tôt. L'agent explorateur rejoue chaque niveau avec les nouvelles vitesses.
+- **Essai** `outils/essai-elan.js` : courbe d'accélération, dégâts par palier, fenêtre de rebond, pas de traversée de
+  mur à ×5.
+
+### Lot 18 : la vraie musique rock
+
+- **Des morceaux enregistrés** (vraies guitares, basse, batterie), sous licence **CC0 ou CC-BY** seulement (crédits
+  dans le jeu et le README) ; ni non-commercial, ni sans-modification, ni généré par IA.
+- **Le joueur choisit à l'oreille** dans une présélection : je ne peux pas écouter, je mesure seulement (niveaux,
+  spectre). Pistes repérées en décembre 2026, licences à relire avant de télécharger :
+  - CC0 (OpenGameArt) : *Megasong*, *Metal Song – Energetic*, *Fight for Better Future [Rock/Metal]*,
+    *Once More [Metal]*, *Silver Bullet*, *Devoted Guard*, *Rock Music Pack* (Ragnar Random) ;
+  - CC-BY 4.0 : *Heavy Metal Riffs* (Tri-Tachyon, OpenGameArt), *Concerto, Classical Music Turned to METAL*
+    (DavidKBD, itch.io : du classique joué en métal, très « cathédrale »), *Journey Through Fury* (Amadan
+    Interactive, itch.io), le pack djent/doom *they're going down* (vérifier sa licence maison).
+- **Répartition** : un morceau par cercle, un pour les gardiens, un pour le titre, un pour chaque fin ; les sanctuaires
+  restent calmes (orgue ou guitare claire).
+- **La musique suit l'élan** : filtre fermé et volume bas au pas, morceau grand ouvert à ×5 ; fondu vers le morceau
+  de gardien quand l'arène se ferme.
+- **Technique** : fichiers OGG/MP3 dans `assets/musique/`, chargés au cercle (pas tous au démarrage), boucles sans
+  coupure, branchés sur la chaîne audio actuelle ; le rock synthétisé reste en repli si un fichier manque. Budget
+  d'environ 25 Mo.
+
+### Lot 19 : le ton, un héros qui se rit de tout
+
+- **Le monde est tragique, le héros ne l'est pas.** Il est énervé, insolent, il se moque des gardiens et du Prieur.
+  On oublie les drames personnels (« comme tu m'as fait pendre ma sœur » disparaît).
+- **À réécrire** : la présentation des quatre classes, la réponse au Prieur dans l'intro, les 28 mots devant les
+  gardiens, les répliques du héros dans les cinématiques. Les stèles et les témoins (les autres) restent sombres.
+- **Une voix par classe** : le Chasseur, ancien bourreau renvoyé de l'Ordre, qui trouve tout ça hilarant ; la
+  Saignée, chirurgienne qui adore son métier ; le Pénitent, sans langue, qui se moque par gestes (bâiller, applaudir,
+  hausser les épaules) ; la Fossoyeuse, pour qui plus il y a de morts, plus il y a de travail.
+- **Exemples de ton** : au Prieur, « Enfin. J'ai cru que tu allais me laisser pourrir là jusqu'à la fin du monde.
+  Ah. C'est la fin du monde. » ; au Bouc, « Un sou la fiole ? Je te la rends gratuitement. Par le nez. » ; à
+  l'Agonisant, « Mille ans d'agonie ? Je vais t'aider à conclure. »
+- **Cris en jeu** : de courtes répliques flottantes sur les gros moments (palier 5, rebond parfait, tuerie en
+  chaîne : « TROP LENT ! », « SUIVANT ! »), désactivables.
+- `LORE.md` : nouvelle règle d'écriture (le héros rit, le monde saigne) et nouvelles fiches des classes.
+
+### Lot 20 : la fin à deux voies
+
+- L'Agonisant vaincu, la dernière salle est longue : la cloche d'un côté, la tête du dieu de l'autre. Le choix se
+  fait **en jouant**, pas dans un menu :
+  - **Prendre la cloche** (Haut devant la cloche) : la fin actuelle, le héros devient le Sonneur ;
+  - **Le coup de boule** : reculer jusqu'au fond, prendre l'élan jusqu'au palier 5 et foncer tête la première dans
+    le front du dieu. En dessous du palier 5, le dieu encaisse (et le héros se moque de lui-même). Au palier 5 :
+    impact frame géante, le dieu éclate, la cloche se fend, première aube depuis mille ans, le héros éclate de rire.
+- La règle d'or devient la fin du jeu : pour tuer un dieu, il faut aller cinq fois plus vite.
+- Les Chroniques notent la fin obtenue ; écran de fin et musique propres à chaque fin.
+
+### Ordre et risques
+
+Ordre conseillé : 17 (l'élan, le cœur du jeu) → 18 (musique, dès que le joueur a choisi ses morceaux) → 19 (ton) →
+20 (fin). Risques : lisibilité à ×5 (caméra et annonces), traversée des murs (sous-pas), nausée (dézoom et secousses
+réglables), téléphones lents (mesurer avant le lot 22), poids et licences des musiques.
+
+### Lot 22 : performance et diffusion
 
 - Mesure sur téléphone d'entrée de gamme ; application web installable (manifeste, service worker).
 
