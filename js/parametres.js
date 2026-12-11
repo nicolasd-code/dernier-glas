@@ -65,14 +65,14 @@
     }
     // tableau de remappage
     const t = RG.lire('touches');
-    let h = '<p class="param-aide">Clique sur une case puis appuie sur la touche voulue. Échap annule. Une touche ne sert qu’à une action.</p>';
+    let h = '<p class="param-aide">Clique sur une case puis appuie sur la touche voulue, ou sur un bouton de la souris (clics, boutons latéraux, molette). Échap annule. Une touche ne sert qu’à une action.</p>';
     h += '<table class="touches"><thead><tr><th>Action</th><th>Touche 1</th><th>Touche 2</th></tr></thead><tbody>';
     for (const [action, nom] of RG.ACTIONS_LIBELLES) {
       h += '<tr><th scope="row">' + nom + '</th>' + [0, 1].map(i =>
         '<td><button type="button" class="touche" data-action="' + action + '" data-emplacement="' + i + '">' + RG.nomTouche(t[action][i]) + '</button></td>').join('') + '</tr>';
     }
     h += '</tbody></table>';
-    h += '<div class="actions"><button type="button" class="bouton petit" data-reinit-touches>Touches par défaut</button></div>';
+    h += '<div class="actions"><button type="button" class="bouton petit" data-reinit-touches>Touches par défaut</button> <button type="button" class="bouton petit" data-touches-souris>Clavier + souris</button></div>';
     h += '<p class="param-aide">Tactile : pouce gauche pour bouger, boutons à droite. Manette : A saut, B ou RB ruée (c’est l’attaque), X, Y ou RT Art (X frappe si « Frappe classique »), LB fiole, Start pause. Dans les menus : croix ou stick pour choisir, A valider, B retour.</p>';
     return h;
   }
@@ -112,6 +112,7 @@
       const bas = e.target.closest('.bascule');
       if (bas) { RG.ecrire(bas.dataset.cle, !RG.lire(bas.dataset.cle)); afficher(); G.Son.jouer('menu'); if (bas.dataset.cle === 'vibrations') G.Entree.vibre(30); return; }
       if (e.target.closest('[data-reinit-touches]')) { RG.reinitialiserTouches(); afficher(); return; }
+      if (e.target.closest('[data-touches-souris]')) { RG.toucheSouris(); afficher(); G.Son.jouer('menu'); return; }
       const t = e.target.closest('.touche');
       if (t) attendreTouche(t);
     });

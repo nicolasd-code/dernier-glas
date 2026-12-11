@@ -131,6 +131,8 @@
       R.ecrire('touches', t);
     },
     reinitialiserTouches() { R.ecrire('touches', TOUCHES_DEFAUT); },
+    // Lot 17 : préréglage clavier + souris (deuxième case) : clic gauche ruée, clic droit Art, clic molette fiole
+    toucheSouris() { R.assigner('ruee', 1, 'Souris0'); R.assigner('art', 1, 'Souris2'); R.assigner('fiole', 1, 'Souris1'); },
     reinitialiserTout() { G.stock.ecrire('reglages', {}); charger(); for (const cle in valeurs) prevenir(cle); },
     // Nom lisible d'une touche (« Espace », « Q »...). La disposition réelle est demandée au navigateur si possible.
     nomTouche(code) {
@@ -138,7 +140,9 @@
       const carte = R.carteClavier;
       if (carte && carte.get && carte.get(code)) return carte.get(code).toUpperCase();
       const noms = { Space: 'Espace', ShiftLeft: 'Maj gauche', ShiftRight: 'Maj droite', ControlLeft: 'Ctrl gauche', ControlRight: 'Ctrl droit',
-        AltLeft: 'Alt', Escape: 'Échap', Enter: 'Entrée', Tab: 'Tab', Backspace: 'Retour', ArrowLeft: '←', ArrowRight: '→', ArrowUp: '↑', ArrowDown: '↓' };
+        AltLeft: 'Alt', Escape: 'Échap', Enter: 'Entrée', Tab: 'Tab', Backspace: 'Retour', ArrowLeft: '←', ArrowRight: '→', ArrowUp: '↑', ArrowDown: '↓',
+        Souris0: 'Clic gauche', Souris1: 'Clic molette', Souris2: 'Clic droit', Souris3: 'Souris arrière', Souris4: 'Souris avant',
+        MoletteHaut: 'Molette ↑', MoletteBas: 'Molette ↓' };
       if (noms[code]) return noms[code];
       if (/^Key[A-Z]$/.test(code)) return code.slice(3);
       if (/^Digit\d$/.test(code)) return code.slice(5);

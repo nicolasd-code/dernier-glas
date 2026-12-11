@@ -1,7 +1,8 @@
 /*
  * Le Dernier Glas : commandes. Tactile d'abord (joystick flottant à gauche, boutons à droite qu'on peut glisser de
  * l'un à l'autre), puis clavier (ZQSD ou flèches) et manette.
- * Les touches du clavier viennent de G.Reglages (remappables dans Paramètres).
+ * Les touches du clavier viennent de G.Reglages (remappables dans Paramètres), et les boutons de la souris aussi
+ * (lot 17 : codes « Souris0 » à « Souris4 », « MoletteHaut », « MoletteBas », qu'on assigne comme une touche).
  * Le jeu lit : E.x, E.y (direction -1..1), E.tenu(action), E.prendre(action, fenêtre) (appui mis en mémoire tampon :
  * un saut demandé 120 ms trop tôt part quand même), E.relache(action).
  */
@@ -60,6 +61,55 @@
     const a = CLES[e.code]; if (!a) return;
     if (dirs[a] !== undefined) { dirs[a] = false; majClavier(); } else lacher(a, 'k');
   });
+  // ---------------------------------------------------------------- souris (boutons remappables comme des touches)
+  // En jeu seulement (ni menu ouvert, ni clic sur un bouton de l'interface) ; dans l'écran de remappage, le prochain
+  // clic ou cran de molette est capté comme une touche. Les clics simulés après un toucher sont ignorés.
+  let dernierToucher = -1e9;
+  addEventListener('pointerdown', e => {
+    if (e.pointerType !== 'mouse') { dernierToucher = performance.now(); return; }
+    // un bouton assigné : le joystick tactile (couche des commandes) ne doit pas le prendre pour un pouce
+    if (CLES['Souris' + e.button] && sourisEnJeu(e)) e.stopPropagation();
+  }, true);
+  const clicSimule = e => performance.now() - dernierToucher < 900 || (e.sourceCapabilities && e.sourceCapabilities.firesTouchEvents);
+  function sourisEnJeu(e) {
+    const j = G.Jeu;
+    if (!j || (j.etat !== 'jeu' && j.etat !== 'cine') || menuOuvert()) return false;
+    return !(e.target && e.target.closest && e.target.closest('button, a, input, select, label, [data-action], .ecran-menu'));
+  }
+  // capter un bouton de souris pendant le remappage, puis avaler le clic qui suit (il cliquerait une autre case)
+  function capter(code, e) {
+    e.preventDefault();
+    const f = E.capture; E.capture = null; f(code);
+    const avaler = c => { c.stopPropagation(); c.preventDefault(); };
+    addEventListener('click', avaler, { capture: true, once: true });
+    addEventListener('contextmenu', avaler, { capture: true, once: true });
+    setTimeout(() => { removeEventListener('click', avaler, true); removeEventListener('contextmenu', avaler, true); }, 600);
+  }
+  function appuiSouris(code, oui, src) {
+    const a = CLES[code]; if (!a) return false;
+    if (dirs[a] !== undefined) { dirs[a] = oui; majClavier(); } else if (oui) presser(a, src); else lacher(a, src);
+    return true;
+  }
+  addEventListener('mousedown', e => {
+    if (clicSimule(e)) return;
+    const code = 'Souris' + e.button;
+    if (E.capture) { capter(code, e); return; }
+    if (sourisEnJeu(e) && appuiSouris(code, true, 'm' + e.button)) e.preventDefault();
+  });
+  addEventListener('mouseup', e => { if (!clicSimule(e)) appuiSouris('Souris' + e.button, false, 'm' + e.button); });
+  addEventListener('contextmenu', e => { if (CLES.Souris2 && sourisEnJeu(e)) e.preventDefault(); });
+  let moletteT = 0;
+  addEventListener('wheel', e => {
+    if (!e.deltaY) return;
+    const code = e.deltaY < 0 ? 'MoletteHaut' : 'MoletteBas';
+    if (E.capture) { capter(code, e); return; }
+    if (!CLES[code] || !sourisEnJeu(e)) return;
+    e.preventDefault();
+    const t = performance.now(); if (t - moletteT < 90) return; // un cran à la fois
+    moletteT = t;
+    appuiSouris(code, true, 'w'); setTimeout(() => appuiSouris(code, false, 'w'), 60);
+  }, { passive: false });
+
   addEventListener('blur', () => { ACTIONS.forEach(a => { sources[a].clear(); tenu[a] = false; }); for (const k in dirs) dirs[k] = false; majClavier(); stick.id = null; stickX = stickY = 0; majStick(); });
 
   // ---------------------------------------------------------------- tactile
