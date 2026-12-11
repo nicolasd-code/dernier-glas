@@ -253,13 +253,14 @@ ses répliques changent.
 
 ### Lot 17 : l'élan
 
-- **Jauge d'élan, cinq paliers** (×1 à ×5 de la vitesse de base) : on accélère en continu tant qu'on avance sans
+- **Jauge d'élan, cinq paliers** (×1 à ×5 de la vitesse de base ; **sept en Frénésie**, voir la Gnôle au lot 18) : on accélère en continu tant qu'on avance sans
   heurt (course, ruée, sauts, rebond sur les têtes) ; chaque mise à mort et chaque rebond mural en ajoutent. Noms
   affichés à chaque palier, traînée et couleur qui montent, champ de vision qui s'élargit (la caméra regarde plus
-  loin devant et dézoome un peu). La Frénésie du lot 15 est absorbée dans l'élan.
+  loin devant et dézoome un peu). La Frénésie du lot 15 devient celle de la Gnôle (lot 18).
 - **On perd l'élan** en s'arrêtant, en faisant demi-tour au sol, en heurtant un mur sans rebondir ; un coup reçu
-  coûte un palier, pas tout.
-- **Plus vite = plus fort** : dégâts × (1 + 0,5 par palier au-dessus du premier), soit ×3 à ×5 ; recul, impact frame
+  coûte un palier, pas tout. Les verbes et les Arts ne coupent jamais l'élan (lot 18).
+- **Plus vite = plus fort** : dégâts × (1 + 0,5 par palier au-dessus du premier), soit ×3 au palier 5 et ×4 au
+  palier 7 ; recul, impact frame
   et sang suivent. Dès le palier 3, la ruée traverse les boucliers et les ennemis légers éclatent au contact ; au
   palier 5, même les élites.
 - **Rebond mural** : toucher un mur au-dessus d'une vitesse seuil ouvre une fenêtre de 0,25 s (réglable dans les
@@ -273,7 +274,33 @@ ses répliques changent.
 - **Essai** `outils/essai-elan.js` : courbe d'accélération, dégâts par palier, fenêtre de rebond, pas de traversée de
   mur à ×5.
 
-### Lot 18 : la vraie musique rock
+### Lot 18 : les verbes à pleine vitesse (Hurlement, Gnôle, résurrection)
+
+**Défaut constaté** : les Arts actuels (tromblon, Hémorragie, Sentence, Exhumation) se lancent à l'arrêt ou presque.
+Ils cassent l'élan, donc ils contredisent la règle d'or. Tout verbe doit se lancer **en pleine course** et devenir
+plus fort avec la vitesse.
+
+- **L'Art devient le Hurlement** : le héros hurle sans ralentir, une **onde de choc** part devant lui (et un peu
+  autour), d'autant plus large et violente que l'élan est haut. Elle renverse, étourdit, brise les boucliers et
+  les projectiles. Chaque classe garde sa touche dans l'onde :
+  - Chasseur : le tromblon part dans le cri, une gerbe de plombs portée par l'onde ;
+  - Saignée : l'onde fait éclater le sang des ennemis qu'elle traverse, et soigne ;
+  - Pénitent : l'onde rebondit sur les murs (deux fois), comme ses ricochets ;
+  - Fossoyeuse : les morts jaillissent du sol tout le long de la trajectoire de l'onde.
+  La Ferveur reste la ressource ; elle se remplit plus vite à haute vitesse.
+- **La Gnôle** (le bouton Fiole) : rien de magique, de l'alcool. Le héros boit **sans s'arrêter** (une gorgée
+  au vol, il s'essuie la bouche) et entre en **Frénésie** : la limite d'élan passe de 5 à **7 paliers** pendant
+  quelques secondes, l'écran se trouble et rougit sur les bords, la musique s'emballe. Elle rend aussi un peu de
+  vie. Lore : le héros n'a jamais bu le Sang Clair ; lui, il boit de la gnôle (le contraste avec les fidèles est
+  voulu). Les fioles de sang deviennent des flasques ; les ex-voto et les autels restent.
+- **La résurrection dans la flamme** : à la mort, plus d'écran d'échec ni de détour lent par l'Envers. Le héros
+  revient à la vie dans une colonne de flammes à la dernière cloche sonnée, en lâchant une réplique (liste au
+  lot 20), et repart aussitôt. Le compteur de morts, la télémétrie et la difficulté restent ; l'Envers disparaît
+  (ou devient un réglage, si on veut le garder).
+- **Essai** : chaque Art se lance à ×5 sans perte de vitesse, la Gnôle fait monter au palier 7, la mort ramène à la
+  cloche avec une réplique.
+
+### Lot 19 : la vraie musique rock
 
 - **Des morceaux enregistrés** (vraies guitares, basse, batterie), sous licence **CC0 ou CC-BY** seulement (crédits
   dans le jeu et le README) ; ni non-commercial, ni sans-modification, ni généré par IA.
@@ -292,7 +319,7 @@ ses répliques changent.
   coupure, branchés sur la chaîne audio actuelle ; le rock synthétisé reste en repli si un fichier manque. Budget
   d'environ 25 Mo.
 
-### Lot 19 : le ton, un héros qui se rit de tout
+### Lot 20 : le ton, un héros qui se rit de tout
 
 - **Le monde est tragique, le héros ne l'est pas.** Il est énervé, insolent, il se moque des gardiens et du Prieur.
   On oublie les drames personnels (« comme tu m'as fait pendre ma sœur » disparaît).
@@ -304,11 +331,17 @@ ses répliques changent.
 - **Exemples de ton** : au Prieur, « Enfin. J'ai cru que tu allais me laisser pourrir là jusqu'à la fin du monde.
   Ah. C'est la fin du monde. » ; au Bouc, « Un sou la fiole ? Je te la rends gratuitement. Par le nez. » ; à
   l'Agonisant, « Mille ans d'agonie ? Je vais t'aider à conclure. »
+- **Répliques de résurrection** (dans la flamme, à la cloche ; tirées au hasard, sans répéter les dernières) :
+  « Satan n'est qu'une petite bite. », « Encore une partie de poker gagnée. », « La mort ? Je l'ai fait cocue. »,
+  « Même l'Enfer m'a recraché. », « Le diable triche aux cartes. Moi aussi. », « Saint Pierre m'a refoulé à
+  l'entrée. », « Deuxième round, les mollassons. », « La Faucheuse m'a payé un verre. », « Viré du Paradis ET de
+  l'Enfer. Record. », « Je reviens, j'avais oublié mon élan. », « Mourir, c'est surfait. », « C'est tout ? J'ai
+  connu pire au réveil. » Une vingtaine en tout, quelques-unes propres à chaque classe (le Pénitent : un geste).
 - **Cris en jeu** : de courtes répliques flottantes sur les gros moments (palier 5, rebond parfait, tuerie en
   chaîne : « TROP LENT ! », « SUIVANT ! »), désactivables.
 - `LORE.md` : nouvelle règle d'écriture (le héros rit, le monde saigne) et nouvelles fiches des classes.
 
-### Lot 20 : la fin à deux voies
+### Lot 21 : la fin à deux voies
 
 - L'Agonisant vaincu, la dernière salle est longue : la cloche d'un côté, la tête du dieu de l'autre. Le choix se
   fait **en jouant**, pas dans un menu :
@@ -321,11 +354,11 @@ ses répliques changent.
 
 ### Ordre et risques
 
-Ordre conseillé : 17 (l'élan, le cœur du jeu) → 18 (musique, dès que le joueur a choisi ses morceaux) → 19 (ton) →
-20 (fin). Risques : lisibilité à ×5 (caméra et annonces), traversée des murs (sous-pas), nausée (dézoom et secousses
-réglables), téléphones lents (mesurer avant le lot 21), poids et licences des musiques.
+Ordre conseillé : 17 (l'élan, le cœur du jeu) → 18 (Hurlement, Gnôle, résurrection : tout doit suivre l'élan) →
+19 (musique, dès que le joueur a choisi ses morceaux) → 20 (ton et répliques) → 21 (fin). Risques : lisibilité à ×5 (caméra et annonces), traversée des murs (sous-pas), nausée (dézoom et secousses
+réglables), téléphones lents (mesurer avant le lot 22), poids et licences des musiques.
 
-### Lot 21 : performance et diffusion
+### Lot 22 : performance et diffusion
 
 - Mesure sur téléphone d'entrée de gamme ; application web installable (manifeste, service worker).
 
