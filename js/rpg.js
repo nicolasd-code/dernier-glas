@@ -4,7 +4,7 @@
  * BOUCLE : tuer → échos de sang → à l'autel d'un sanctuaire, « communier » : un rang de plus, un point dans l'un des
  * quatre attributs. C'est un choix, pas une montée automatique : dégâts, vie, vitesse ou soin.
  *   Force     : +8 % de dégâts par point.                      Paliers : Exécution, Brise-garde, Fureur
- *   Vigueur   : un cœur de plus tous les trois points (v3).     Paliers : Seconde peau, Fiole de plus, Double Envers
+ *   Vigueur   : un cœur de plus tous les trois points (v3).     Paliers : Seconde peau, Flasque de plus, Double ration
  *   Célérité  : +3 % de vitesse, ruée qui recharge 4 % plus vite. Paliers : Ruée aérienne, Saut de plus, Ruée fantôme
  *   Foi       : fioles +10 %, Ferveur +8 % par point.          Paliers : Fiole ardente, Art allégé, Art béni
  * Paliers à 3, 6 et 9 points : un talent qui change la manière de jouer, pas seulement un chiffre.
@@ -36,8 +36,8 @@
       rampes: { C: ['#6a5040', '#46342a', '#281c16'], R: ['#c29a5e', '#86643a', '#4f3a1f'] },
       talents: [
         { id: 'secondePeau', nom: 'Seconde peau', texte: 'Un coup sur quatre ne t’entame pas.' },
-        { id: 'fioleVigueur', nom: 'Fiole de plus', texte: 'Une fiole de sang de plus dans ta réserve.', appliquer: J => { J.fiolesMax++; J.fioles++; } },
-        { id: 'doubleEnvers', nom: 'Double Envers', texte: 'Tu peux revenir deux fois de l’Envers entre deux cloches.' }
+        { id: 'fioleVigueur', nom: 'Flasque de plus', texte: 'Une flasque de gnôle de plus dans ta réserve.', appliquer: J => { J.fiolesMax++; J.fioles++; } },
+        { id: 'doubleEnvers', nom: 'Double ration', texte: 'La Frénésie de la gnôle dure deux fois plus longtemps.' } // lot 18 : l'Envers n'existe plus, l'identifiant reste pour les sauvegardes
       ],
       point(J) { if (J.profil.points.vigueur % 3 === 0) { J.vieMax += 1; J.vie += 1; } }
     },
@@ -55,7 +55,7 @@
       nom: 'Foi', couleur: '#f3d48e', effet: 'Fioles +10 %, Ferveur +8 %',
       rampes: { C: ['#e8e0d0', '#b0a690', '#6a6250'], R: ['#f3d48e', '#e2b85c', '#9a7430'] },
       talents: [
-        { id: 'fioleArdente', nom: 'Fiole ardente', texte: 'Boire une fiole remplit aussi un tiers de Ferveur.' },
+        { id: 'fioleArdente', nom: 'Gnôle ardente', texte: 'Boire la gnôle remplit aussi un tiers de Ferveur.' },
         { id: 'artAllege', nom: 'Art allégé', texte: 'L’Art coûte un quart de Ferveur en moins.' },
         { id: 'artBeni', nom: 'Art béni', texte: 'Ton Art frappe 50 % plus fort.' }
       ],

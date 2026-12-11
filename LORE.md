@@ -36,19 +36,20 @@ sonner » se relit après la fin. La grille ne se rouvre jamais : dans le premie
 La mission du joueur est donc simple et dite dès la première minute : **descendre les sept cercles et faire taire ce
 qui saigne au fond**. Le reste (la communion, le prix) se découvre en route.
 
-## Pourquoi chacun descend
+## Pourquoi chacun descend (v4 : le héros rit, le monde saigne)
 
 Chaque chasseur répond au Prieur à sa façon, et a un dernier mot pour chaque gardien (`R.motifs`), dit juste avant le
-choc. Ces mots tracent un motif par classe :
+choc. Depuis la v4 (lot 20), aucun ne pleure : ils sont énervés, insolents, et la fin du monde les amuse.
 
-- **Le Chasseur** descend pour se venger de l'Ordre qui lui a fait pendre sa sœur (« Tu me feras pendre, comme tu
-  m'as fait pendre ma sœur ? »). Devant les gardiens, il parle de corde et de pendaisons.
-- **La Saignée** descend en soignante, à sa façon : achever, refermer (« Mille ans de saignée. Il est temps que je
-  referme. »).
-- **Le Pénitent** n'a plus de langue : il répond par des gestes (frapper sa cuirasse, jeter la bourse de son ordre,
-  incliner la tête devant l'Hérésiarque). Il expie.
-- **La Fossoyeuse** descend enterrer ce qui ne reste pas sous terre (« J'ai enterré tout un village. Je peux bien
-  enterrer un dieu. »).
+- **Le Chasseur**, bourreau viré par l'Ordre pour excès de zèle, trouve tout hilarant (« Enfin. J'ai cru que tu
+  allais me laisser pourrir là jusqu'à la fin du monde. Ah. C'est la fin du monde. »). Il parle de cordes et de nœuds
+  mal faits.
+- **La Saignée** adore son métier, et la ville entière est malade : elle n'a jamais été aussi heureuse (« Mille ans
+  de saignée, et personne n'a pensé à recoudre ? »).
+- **Le Pénitent** n'a plus de langue : il se moque par gestes (bâiller, applaudir, hausser les épaules, mimer).
+  Même ressuscité, il ne dit rien : il fait un doigt d'honneur vers le bas.
+- **La Fossoyeuse** est payée à la tombe : plus il y a de morts, plus il y a de travail (« Un dieu, ça se facture
+  combien ? »).
 
 ## Le fil rouge : la communion
 
@@ -95,21 +96,36 @@ reprendre la corde. Les cinématiques sont dans `R.cinematiques`, le bestiaire d
 
 ## Les chasseurs
 
-- **Le Chasseur**, ancien bourreau de l'Ordre. Il a pendu sa propre sœur quand elle a commencé à changer.
-- **La Saignée**, chirurgienne défroquée. Elle a goûté le sang des fiévreux qu'elle soignait ; elle n'a plus besoin de
-  scalpel.
-- **Le Pénitent**, chevalier de la Lanterne. Il a juré de porter l'épée de son ordre jusqu'au fond du dieu. Il n'a plus de langue.
-- **La Fossoyeuse**, gardienne des Ossuaires. Elle a enterré tout son village en une nuit, seule, à la lueur des
-  bûchers. Quand les tombes se sont rouvertes, elle a pris l'épée du seigneur qu'elle venait d'enterrer.
+- **Le Chasseur**, bourreau renvoyé de l'Ordre pour excès de zèle (des évêques, des barons, un âne). Sa scie-crochet
+  n'a jamais été nettoyée : ça porte malheur.
+- **La Saignée**, chirurgienne de l'hospice de Sainte-Vaële. L'Ordre lui avait interdit d'ouvrir les gens ; plus
+  personne ne lui interdit rien.
+- **Le Pénitent**, chevalier de la Lanterne. Il a juré de porter l'épée de son ordre jusqu'au fond du dieu. On lui a
+  coupé la langue ; il se moque avec les mains, et c'est pire.
+- **La Fossoyeuse**, payée à la tombe. Les morts se relèvent : elle les enterre deux fois, elle facture deux fois.
+  Elle a pris l'épée d'un seigneur qui n'en avait plus besoin.
 
-## L'Envers
+## Les deux fins (v4, lot 21)
 
-L'autre côté de la mort, un reflet froid et bleu du monde. On n'y reste pas : fauche assez d'âmes ou trouve une cloche,
-et tu remontes. Meurs encore, et c'est fini. Les ombres qui y rôdent sont ce qui reste de ceux qui n'ont pas remonté.
+L'Agonisant tombé, sa tête roule à un bout de l'arène, la cloche attend à l'autre.
+- **La cloche** : le héros la sonne et devient le Sonneur, chaque nuit, pour mille ans (la fin d'avant).
+- **Le coup de boule** : il prend son élan d'un mur à l'autre jusqu'à aller cinq fois plus vite, et fonce tête la
+  première dans le front du dieu. Le dieu éclate, la cloche se fend, le ciel pâlit pour la première fois depuis mille
+  ans, et le héros, une bosse énorme au front, éclate de rire. La règle d'or du jeu devient sa fin.
+
+## La flamme et la gnôle (v4)
+
+Le héros n'a jamais bu le Sang Clair. Lui, il boit de la gnôle : rien de saint, rien de magique, et c'est voulu, face
+aux fidèles qui ont tout donné pour une goutte. La gnôle le rend fou furieux (la Frénésie), pas meilleur.
+
+Quand il meurt, il ne descend pas : la dernière cloche qu'il a sonnée le recrache dans une colonne de flammes. La mort
+ne veut pas de lui, et il le lui rend bien : il se relève en se moquant d'elle, du diable et du dieu. (L'Envers, le
+reflet froid de la v2, n'existe plus.)
 
 ## Ton et style
 
 - Phrases courtes. Présent. Tutoiement du joueur.
 - Le macabre est concret (une corde tiède, des os qui comptent), jamais gratuit ni explicatif.
 - Les gardiens parlent peu ; un cri en capitales vaut une page.
-- Pas de nom propre moderne, pas d'humour qui casse l'ambiance.
+- Pas de nom propre moderne. v4 : le monde reste sinistre, mais le héros s'en moque. Son humour est cru, colérique,
+  jamais complice du monde : il casse l'ambiance exprès (répliques de résurrection, lot 20).

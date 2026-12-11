@@ -17,24 +17,24 @@
     ],
     classes: {
       chasseur: {
-        nom: 'Le Chasseur', titre: 'Ancien bourreau de l’Ordre',
-        recit: 'Il a pendu sa propre sœur quand elle a commencé à changer. Depuis, il ne dort plus. Sa scie-crochet n’a jamais été nettoyée. Elle ne le sera pas.',
+        nom: 'Le Chasseur', titre: 'Bourreau renvoyé de l’Ordre',
+        recit: 'L’Ordre l’a viré pour excès de zèle. Il a pendu des évêques, des barons, un âne. Il trouve que la fin du monde, c’est ce qui lui est arrivé de plus drôle. Sa scie-crochet n’a jamais été nettoyée : ça porte malheur.',
         verbe: 'Double ruée',
-        armes: ['Double saut, et surtout deux ruées en l’air au lieu d’une, qui se rechargent plus vite',  'Tromblon (Art) : tir à bout portant. Tirer sur un ennemi qui prend son élan le brise : le coup suivant est Viscéral'],
+        armes: ['Double saut, et surtout deux ruées en l’air au lieu d’une, qui se rechargent plus vite',  'Hurlement (Art) : il hurle en pleine course, l’onde de choc part devant lui et le tromblon tire dans le cri. Qui prenait son élan est brisé : le coup suivant est Viscéral'],
         stats: { sauts: 2, ruees: 2 }
       },
       saignee: {
         nom: 'La Saignée', titre: 'Chirurgienne défroquée',
-        recit: 'Elle opérait les fiévreux à l’hospice de Sainte-Vaële. Le jour où elle a goûté leur sang, elle a compris qu’elle n’avait plus besoin de scalpel.',
+        recit: 'Elle opérait à l’hospice de Sainte-Vaële, et elle adorait ça. Puis l’Ordre a interdit d’ouvrir les gens. Maintenant, toute la ville est malade, et plus personne ne lui interdit rien. Elle n’a jamais été aussi heureuse.',
         verbe: 'Grande ruée',
-        armes: ['Double saut', 'Grande ruée : sa ruée va deux fois plus loin', 'Suspension : chaque ruée qui touche la fige un instant en l’air. Elle ne redescend pas tant qu’elle touche', 'Hémorragie (Art) : le sang de tous les ennemis proches explose, et soigne'],
+        armes: ['Double saut', 'Grande ruée : sa ruée va deux fois plus loin', 'Suspension : chaque ruée qui touche la fige un instant en l’air. Elle ne redescend pas tant qu’elle touche', 'Hurlement (Art) : l’onde fait éclater le sang de tout ce qu’elle traverse, et la soigne'],
         stats: { sauts: 2, ruees: 1, longue: true }
       },
       penitent: {
         nom: 'Le Pénitent', titre: 'Chevalier de la Lanterne',
-        recit: 'Il a juré de porter l’épée de son ordre jusqu’au fond du dieu. Chaque pas lui arrache la peau des épaules. Il ne s’est jamais plaint. Il n’a plus de langue.',
+        recit: 'Il a juré de porter l’épée de son ordre jusqu’au fond du dieu. On lui a coupé la langue pour qu’il ne jure plus d’autre chose. Ça n’a rien changé : il se moque de tout le monde avec les mains, et c’est pire.',
         verbe: 'La ruée rend les sauts',
-        armes: ['Double saut, et chaque ruée en l’air lui rend tous ses sauts', 'Météore : une ruée vers le bas, en l’air, l’abat jusqu’au sol avec une onde de choc', 'Ricochet : une ruée dans un mur repart dans l’autre sens (deux fois avant de toucher le sol). Ses ruées brisent les boucliers', 'Sentence (Art) : des chaînes de lumière jaillissent du sol devant lui'],
+        armes: ['Double saut, et chaque ruée en l’air lui rend tous ses sauts', 'Météore : une ruée vers le bas, en l’air, l’abat jusqu’au sol avec une onde de choc', 'Ricochet : une ruée dans un mur repart dans l’autre sens (deux fois avant de toucher le sol). Ses ruées brisent les boucliers', 'Hurlement (Art) : son onde de choc rebondit deux fois sur les murs'],
         stats: { sauts: 2, ruees: 1 }
       }
     },
@@ -84,15 +84,30 @@
       'Chaque nuit. Pour mille ans.',
       'À Vœlmor, on dit que la cloche sonne à nouveau. Personne ne sait qui la tire.'
     ],
+    // Lot 21 : l'autre fin. Pour tuer un dieu, il suffisait d'aller cinq fois plus vite.
+    finBoule: [
+      'Tu recules jusqu’au mur. Tu cours. Tu rebondis. Tu cours encore, cinq fois plus vite.',
+      'Ton front rencontre celui du dieu. Le sien cède.',
+      'Tout en haut, la cloche se fend en deux. Plus personne ne la sonnera, et plus personne n’en aura besoin.',
+      'Au-dessus de Vœlmor, pour la première fois depuis mille ans, le ciel pâlit.',
+      'Tu as une bosse énorme. Tu éclates de rire.',
+      'Si ça ne marche pas, as-tu essayé en allant cinq fois plus vite ?'
+    ],
+    finale: {
+      rate: {
+        commun: ['AÏE.', 'Il a la tête dure, le vieux.', 'Pas assez vite. Encore.', 'Cinq fois plus vite, j’ai dit. Pas deux.', 'Ça, c’était pour m’échauffer.'],
+        penitent: ['(il se frotte le front, recule jusqu’au mur, et recommence)', '(il secoue la tête, étourdi, puis fait signe au dieu d’attendre)']
+      }
+    },
     reliques: [
       { id: 'croc', nom: 'Croc de la Bête', texte: '+25 % de dégâts.', mod: j => { j.mods.degats *= 1.25; } },
       { id: 'coeur', nom: 'Cœur du Pendu', texte: '+1 cœur, soigné.', mod: j => { j.vieMax += 1; j.vie += 1; } },
       { id: 'plume', nom: 'Plume charognarde', texte: 'Un saut de plus dans les airs.', mod: j => { j.mods.sauts += 1; } },
-      { id: 'fiole', nom: 'Fiole fêlée', texte: '+1 fiole de sang, et la réserve est pleine.', mod: j => { j.fiolesMax += 1; j.fioles = j.fiolesMax; } },
+      { id: 'fiole', nom: 'Flasque cabossée', texte: '+1 flasque de gnôle, et la réserve est pleine.', mod: j => { j.fiolesMax += 1; j.fioles = j.fiolesMax; } },
       { id: 'sangvif', nom: 'Sang vif', texte: 'La riposte rend un cœur entier au lieu d’un demi.', mod: j => { j.mods.riposte *= 2; } },
       { id: 'eperon', nom: 'Éperon d’os', texte: 'Les traversées en ruée font deux fois plus mal.', mod: j => { j.mods.rueeBlesse += 18; } },
       { id: 'lanterne', nom: 'Lanterne de Sainte-Vaële', texte: 'Lumière plus vaste. La Ferveur monte 40 % plus vite.', mod: j => { j.mods.lumiere += 30; j.mods.ferveur *= 1.4; } },
-      { id: 'chapelet', nom: 'Chapelet brisé', texte: 'Les fioles soignent 50 % de plus, et plus vite.', mod: j => { j.mods.soin *= 1.5; } },
+      { id: 'chapelet', nom: 'Chapelet brisé', texte: 'La gnôle soigne 50 % de plus, et descend plus vite.', mod: j => { j.mods.soin *= 1.5; } },
       { id: 'dent', nom: 'Dent du dieu', texte: 'Chaque mise à mort rend un quart de cœur.', mod: j => { j.mods.vol += 0.25; } },
       { id: 'glas', nom: 'Cloche de poche', texte: 'Dans l’Envers, il ne faut plus que 5 âmes pour remonter.', mod: j => { j.mods.ames = 5; } },
       { id: 'furie', nom: 'Furie du bourreau', texte: 'Les combos rapportent le double d’échos, et la Ferveur ne retombe pas.', mod: j => { j.mods.combo *= 2; } },

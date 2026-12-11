@@ -107,6 +107,10 @@
     bouclier(t) { [1200, 1810, 2630, 3400].forEach((f, i) => ton(t, 0.25 - i * 0.04, 'square', f, f * 0.99, 0.05)); souffle(t, 0.05, 'highpass', 6000, 4000, 1, 0.2); },
     elan(t) { ton(t, 0.22, 'sawtooth', 300, 700, 0.06); souffle(t, 0.2, 'bandpass', 800, 2000, 4, 0.08); },
     cri(t) { ton(t, 0.3, 'sawtooth', 700, 320, 0.07, 0.02, 0.3); ton(t, 0.3, 'square', 707, 300, 0.04, 0.02); },
+    // lot 18 : le cri (gorge saturée + souffle), la gnôle (glouglou et « ahh »), la flamme de la résurrection
+    hurlement(t) { ton(t, 0.5, 'sawtooth', 210, 120, 0.22, 0.01, 0.3); ton(t, 0.5, 'square', 214, 118, 0.1, 0.01); souffle(t, 0.45, 'bandpass', 900, 500, 1.5, 0.5, 0.01, 0.3); ton(t, 0.3, 'sine', 70, 35, 0.6); },
+    gnole(t) { for (let i = 0; i < 2; i++) souffle(t + i * 0.07, 0.06, 'lowpass', 500, 180, 5, 0.3); ton(t + 0.16, 0.35, 'sawtooth', 160, 110, 0.08, 0.02, 0.2); souffle(t + 0.16, 0.3, 'bandpass', 700, 400, 1, 0.12, 0.03); },
+    flamme(t) { souffle(t, 1.2, 'lowpass', 300, 2400, 0.7, 0.7, 0.05, 0.6); ton(t, 1, 'sine', 50, 90, 0.5, 0.05, 0.5); for (let i = 0; i < 6; i++) souffle(t + 0.1 + i * 0.12, 0.03, 'highpass', 3000, 2500, 1, 0.15); },
     fiole(t) { [1568, 2093, 2637].forEach((f, i) => ton(t + i * 0.06, 0.4, 'sine', f, f, 0.08, 0.004, 0.5)); },
     boire(t) { for (let i = 0; i < 3; i++) souffle(t + i * 0.1, 0.07, 'lowpass', 700, 200, 4, 0.3); ton(t + 0.32, 0.5, 'sine', 330, 660, 0.08, 0.02, 0.4); },
     echo(t, v) { ton(t, 0.12, 'sine', 900 + v * 40, 1400 + v * 40, 0.04); },

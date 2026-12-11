@@ -10,7 +10,7 @@
 
   const ecran = document.getElementById('ecran');
   const sctx = ecran.getContext('2d', { alpha: false });
-  let buf, bctx, lum, lctx, vignette, sil, sctxSil;
+  let buf, bctx, lum, lctx, vignette, voileRouge, sil, sctxSil;
   // Le tampon de rendu a deux fois plus de pixels que la vue (lot 12) : tout le jeu y est dessiné à l'échelle 2
   // (setTransform), donc à l'identique, mais les sprites dessinés (atlas, G.Pixel.dessiner avec s.hd) y gardent
   // toute leur finesse : un personnage de 40 pixels d'image occupe 20 pixels de jeu, la taille de sa boîte.
@@ -49,6 +49,11 @@
     const vg = vignette.getContext('2d'), gr = vg.createRadialGradient(VW / 2, VH / 2, VH * 0.35, VW / 2, VH / 2, VW * 0.62);
     gr.addColorStop(0, 'rgba(0,0,0,0)'); gr.addColorStop(1, 'rgba(0,0,0,0.55)');
     vg.fillStyle = gr; vg.fillRect(0, 0, VW + 2, VH + 2);
+    // lot 18 : bords rouges de la Frénésie
+    voileRouge = U.toile(VW + 2, VH + 2);
+    const vr = voileRouge.getContext('2d'), gr2 = vr.createRadialGradient(VW / 2, VH / 2, VH * 0.3, VW / 2, VH / 2, VW * 0.6);
+    gr2.addColorStop(0, 'rgba(120,0,20,0)'); gr2.addColorStop(1, 'rgba(170,12,32,0.85)');
+    vr.fillStyle = gr2; vr.fillRect(0, 0, VW + 2, VH + 2);
     sctx.imageSmoothingEnabled = false;
     fondsCle = '';
     FX.preparerAmbiance(jeu.zone, VW, VH);
@@ -171,7 +176,7 @@
     jeu.zone = zone;
     FX.vider(); FX.oublierTaches();
     jeu.niv = G.Monde.construire(zone, jeu.graine + zone * 7919);
-    jeu.projectiles = []; jeu.butins = []; jeu.retards = []; jeu.boss = null; jeu.arene = null;
+    jeu.projectiles = []; jeu.butins = []; jeu.retards = []; jeu.boss = null; jeu.arene = null; jeu.finale = null;
     jeu.cloches = []; jeu.lampes = []; jeu.pendules = []; jeu.portes = []; jeu.arenes = [];
     const niv = jeu.niv;
     let depart = null;
@@ -304,10 +309,13 @@
   };
 
   // ---------------------------------------------------------------- chute, Envers, mort
+  // Lot 18 : plus d'Envers ni d'écran d'échec. À la mort, le héros revient dans une colonne de flammes à la dernière
+  // cloche sonnée, lâche une réplique (R.resurrection) et repart aussitôt. L'ancien Envers reste dans le code, éteint
+  // (ENVERS = false), au cas où on en ferait un réglage.
+  const ENVERS = false;
   jeu.chute = function () {
     const J = jeu.J;
-    // une remontée de l'Envers entre deux cloches (deux avec le talent « Double Envers »)
-    if (!J.envers && jeu.enversUtilise < (G.RPG.a(J, 'doubleEnvers') ? 2 : 1)) {
+    if (ENVERS && !J.envers && jeu.enversUtilise < (G.RPG.a(J, 'doubleEnvers') ? 2 : 1)) {
       J.envers = true; jeu.enversUtilise++; J.ames = 0;
       J.vie = Math.ceil(J.vieMax / 2); J.riposte = 0; J.invuln = 1.6;
       FX.ralentir(0.25, 0.9); FX.flash('#9ff6ff', 0.6); FX.secouer(10);
@@ -337,7 +345,26 @@
     FX.ralentir(0.2, 1.0); FX.secouer(12); G.Son.jouer('tue'); G.Son.cloche(82, 0.3, 6); G.Entree.vibre([60, 40, 120]);
     jeu.combo = 0;
     jeu.etat = 'mort';
-    setTimeout(() => G.UI.mort(G.Recit.morts[Math.floor(Math.random() * G.Recit.morts.length)]), 700);
+    jeu.retourT = 0.7; // la flamme vient la chercher (voir maj)
+  }
+  // la colonne de flammes et la réplique
+  let derniereReplique = -1;
+  function flamme() {
+    const J = jeu.J, x = J.x + J.w / 2, y = J.y + J.h;
+    const C = ['#ff4d58', '#ff8a2a', '#ffd27a', '#fff2c8'];
+    FX.flash('#ff8a2a', 0.35); FX.secouer(7); FX.lumiere(x, y - 16, 120, 1, 1.2, '#ff8a2a'); FX.anneau(x, y - 4, 4, 40, 0.4, '#ff8a2a');
+    const gerbe = n => { for (let k = 0; k < n; k++) FX.particule(x + (Math.random() - 0.5) * 16, y - Math.random() * 8, (Math.random() - 0.5) * 30, -90 - Math.random() * 170, 0.4 + Math.random() * 0.6, C[k % 4], 1, FX.EMIS | FX.MONTE); };
+    gerbe(70);
+    for (let i = 1; i <= 8; i++) jeu.retards.push({ t: i * 0.09, f: () => gerbe(12) });
+    G.Son.jouer('flamme'); G.Son.cloche(196, 0.2, 3);
+    // le Pénitent n'a plus de langue : il ne répond que par des gestes ; les autres ont en plus leurs répliques à eux
+    const RC = (G.Recit.resurrectionClasse || {})[J.classe] || [];
+    const R = J.classe === 'penitent' ? RC : (G.Recit.resurrection || ['Pas encore.']).concat(RC);
+    let n = Math.floor(Math.random() * R.length);
+    if (n === derniereReplique && R.length > 1) n = (n + 1) % R.length;
+    derniereReplique = n;
+    jeu.replique = R[n]; jeu.repliqueT = 3;
+    G.Bulles.dire('resurrection', R[n], x, J.y - 18, { style: 'cri', duree: 3 });
   }
   jeu.renaitre = function () {
     const J = jeu.J;
@@ -347,14 +374,14 @@
     FX.vider(); G.Bulles.viderTout();
     jeu.projectiles = []; jeu.retards = []; jeu.butins = [];
     // arènes et boss reprennent du début
-    for (const a of jeu.arenes) if (a.etat !== 'fini') { a.etat = 'attente'; fermer(a, false); }
+    for (const a of jeu.arenes) if (a.etat !== 'fini' && a.etat !== 'finale') { a.etat = 'attente'; fermer(a, false); } // lot 21 : la finale reste
     jeu.boss = null; jeu.arene = null;
     peupler();
     G.Joueur.placer(J, jeu.point.x, jeu.point.y);
     jeu.cam.x = U.clamp(J.x - VW / 2, 0, jeu.niv.pxW - VW); jeu.cam.y = U.clamp(J.y - VH * 0.56, 0, jeu.niv.pxH - VH);
     jeu.etat = 'jeu';
     G.Son.musique(jeu.zone);
-    FX.ames(J.x + J.w / 2, J.y + J.h, 20, '#f3d48e');
+    flamme();
   };
 
   // ---------------------------------------------------------------- cloches, portes, arènes, pendules
@@ -370,7 +397,7 @@
         J.vie = J.vieMax; J.riposte = 0; J.fioles = J.fiolesMax; jeu.enversUtilise = 0;
         if (J.envers) jeu.remonter();
         G.Son.jouer('clocheCheck'); FX.lumiere(c.x, c.y - 16, 110, 1, 0.8, '#ffd27a'); FX.ames(c.x, c.y - 10, 24, '#ffd27a');
-        if (premiere) G.UI.annonce('CLOCHE SONNÉE', 'Vie et fioles rendues. Tu reviendras ici.', 'cloche');
+        if (premiere) G.UI.annonce('CLOCHE SONNÉE', 'Vie et gnôle rendues. C’est ici que tu reviendras.', 'cloche');
         sauver();
       }
     }
@@ -421,12 +448,90 @@
     const a = jeu.arene;
     G.UI.boss(null);
     setTimeout(() => {
-      if (b.type === 'agonisant') { noterCercle(); jeu.etat = 'fin'; G.stock.ecrire('partie', null); enregistrerFin(); G.Son.musique('fin'); G.UI.fin(); return; }
+      if (b.type === 'agonisant') { commencerFinale(a, b); return; } // lot 21 : la fin se choisit en jouant
       if (a) { a.etat = 'fini'; fermer(a, false); jeu.arene = null; }
       G.UI.annonce('SA CLOCHE S’EST TUE', b.nom + '. Style : ' + G.Style.bilan().nom, 'boss');
       G.Son.musique(jeu.zone);
     }, 1800);
   };
+  // ---------------------------------------------------------------- lot 21 : la fin à deux voies
+  // L'Agonisant à terre, l'arène reste fermée : sa tête est tombée à un bout, la cloche attend à l'autre. Haut devant
+  // la cloche : on la sonne (la fin d'avant, on devient le Sonneur). Ou on prend son élan d'un mur à l'autre jusqu'au
+  // palier 5 et on fonce tête la première dans le front du dieu. En dessous, le dieu encaisse et renvoie le héros
+  // comme un mur (rebond), et le héros se moque de lui-même.
+  function commencerFinale(a, b) {
+    const J = jeu.J;
+    jeu.boss = null;
+    if (a) a.etat = 'finale';
+    const sol = a ? a.sol : J.y + J.h, x0 = a ? a.x0 : J.x - 200, x1 = a ? a.x1 : J.x + 200;
+    const droite = (J.x + J.w / 2) < (x0 + x1) / 2; // la tête tombe du côté opposé au héros
+    const tete = { x: droite ? x1 - 32 - 56 : x0 + 32, y: sol - 44, w: 56, h: 44, face: droite ? -1 : 1, rebondT: 0 };
+    const cloche = { x: droite ? x0 + 44 : x1 - 44, y: sol };
+    jeu.finale = { tete, cloche, moqT: 0, fin: null };
+    jeu.point = { x: cloche.x, y: sol }; // mourir ici ramène dans l'arène, près de la cloche
+    FX.poussiere(tete.x + tete.w / 2, sol, 24, 0, '#692b37'); FX.secouer(10); G.Son.jouer('choc'); G.Son.jouer('gong');
+    G.UI.annonce('IL EST À TERRE', 'Sonne la cloche (Haut devant elle)… ou prends cinq fois plus d’élan et finis-le d’un coup de boule.', 'boss', 7);
+  }
+  function majFinale(dt) {
+    const F = jeu.finale, J = jeu.J;
+    if (!F || F.fin || J.mort) return;
+    if (F.moqT > 0) F.moqT -= dt;
+    const t = F.tete;
+    if (t.rebondT > 0) t.rebondT -= dt;
+    // la cloche : Haut devant elle
+    const haut = G.Entree.haut;
+    if (Math.abs(J.x + J.w / 2 - F.cloche.x) < 18 && Math.abs(J.y + J.h - F.cloche.y) < 26 && haut && !F.hautAvant) { F.fin = 'cloche'; G.Son.jouer('clocheCheck'); FX.lumiere(F.cloche.x, F.cloche.y - 16, 140, 1, 1.5, '#ffd27a'); setTimeout(() => finir('cloche'), 900); }
+    F.hautAvant = haut;
+    if (F.fin) return;
+    // la tête : un coup de boule
+    if (t.rebondT <= 0 && U.chevauche(J.x - 1, J.y, J.w + 2, J.h, t.x, t.y, t.w, t.h)) {
+      const dir = Math.sign(t.x + t.w / 2 - (J.x + J.w / 2)) || 1;
+      const vers = Math.sign(J.vx) === dir || (J.rueeT > 0 && Math.sign(J.rueeDx) === dir);
+      if (G.Joueur.palier(J) >= 5 && vers) coupDeBoule(dir);
+      else {
+        // le dieu encaisse : il renvoie le héros comme un mur, un peu d'élan en plus pour la prochaine fois
+        J.x = dir > 0 ? t.x - J.w - 1 : t.x + t.w + 1;
+        J.vx = -dir * Math.max(160, Math.abs(J.vx) * 0.9); J.vy = Math.min(J.vy, -160); J.rueeT = 0;
+        if (Math.abs(J.vx) > 200) G.Joueur.gagnerElan(J, 0.3);
+        t.rebondT = 0.3;
+        FX.etincelles(J.x + J.w / 2 + dir * 6, J.y + 6, 10, '#ffffff'); FX.secouer(4); G.Son.jouer('choc');
+        if (F.moqT <= 0) {
+          F.moqT = 3;
+          const L = (G.Recit.finale.rate[J.classe] || G.Recit.finale.rate.commun);
+          G.Bulles.dire('finale', L[Math.floor(Math.random() * L.length)], J.x + J.w / 2, J.y - 18, { style: 'cri', duree: 2.2 });
+        }
+      }
+    }
+  }
+  function coupDeBoule(dir) {
+    const F = jeu.finale, J = jeu.J, t = F.tete, cx = t.x + t.w / 2, cy = t.y + t.h / 2;
+    F.fin = 'boule'; F.teteMorte = true;
+    J.vx = -dir * 120; J.vy = -260; J.rueeT = 0; J.invuln = 9;
+    FX.impact(0.35, [J]); FX.arreter(0.3); FX.flash('#ffffff', 0.8); FX.secouer(18); G.Entree.vibre([80, 40, 160]);
+    FX.texte('COUP DE BOULE', cx, t.y - 18, '#ffffff', 2);
+    for (let k = 0; k < 5; k++) jeu.retards.push({ t: k * 0.15, f: () => { FX.sang(cx + (Math.random() - 0.5) * 40, cy + (Math.random() - 0.5) * 30, dir, 90, 2.2); FX.geyser(cx, cy, dir * 0.5, 1.8, 200); FX.lambeaux(cx, cy, dir, 10); FX.explosion(cx + (Math.random() - 0.5) * 30, cy, 24); G.Son.jouer('explose'); } });
+    G.Son.jouer('tue'); G.Son.cloche(98, 0.4, 8); jeu.retards.push({ t: 0.5, f: () => G.Son.cloche(93, 0.3, 6) }); // la cloche se fend
+    jeu.tues++;
+    setTimeout(() => finir('boule'), 2600);
+  }
+  function finir(type) {
+    if (jeu.etat !== 'jeu' && jeu.etat !== 'mort') return;
+    jeu.finale = null;
+    noterCercle(); jeu.etat = 'fin'; jeu.finType = type;
+    const t = telemetrie(); t.finsType = t.finsType || {}; t.finsType[type] = (t.finsType[type] || 0) + 1; G.stock.ecrire('telemetrie', t);
+    G.stock.ecrire('partie', null); enregistrerFin(); G.Son.musique('fin'); G.UI.fin(type);
+  }
+  function dessinerFinale(g, cx, cy, couche) {
+    const F = jeu.finale;
+    if (!F) return;
+    if (couche === 0) G.Pixel.dessiner(g, F.fin === 'cloche' ? S().objets.clocheAllumee : S().objets.clocheEteinte, F.cloche.x - cx, F.cloche.y - cy, 1, 0);
+    if (F.teteMorte) return;
+    const t = F.tete, img = S().agonisant && S().agonisant.repos;
+    if (!img) { g.fillStyle = '#692b37'; g.fillRect(Math.round(t.x - cx), Math.round(t.y - cy), t.w, t.h); return; }
+    G.Pixel.dessiner(g, img, Math.round(t.x + t.w / 2 - cx + (t.rebondT > 0 ? Math.sin(jeu.t * 80) * 2 : 0)), Math.round(t.y + t.h - cy), t.face, couche === 1 ? 2 : t.rebondT > 0 ? 1 : 0);
+  }
+  jeu.finir = finir;
+
   // ---------------------------------------------------------------- télémétrie locale (lot 14)
   // jeu.parCercle : la partie en cours, { cercle: { temps, morts, gardien } } (gardien = morts dans l'arène), sauvegardée.
   // stock « telemetrie » : toutes les parties, { cercles: { n: { passages, temps, meilleur, morts, gardien } }, fins }.
@@ -479,6 +584,9 @@
     jeu.t += dt;
     const J = jeu.J, niv = jeu.niv;
     if (jeu.etat === 'jeu') { jeu.temps += dt; if (!jeu.construction) cercleCourant().temps += dt; }
+    // lot 18 : la flamme ramène le héros à la cloche ; sa réplique le suit un instant
+    if (jeu.etat === 'mort' && jeu.retourT > 0) { jeu.retourT -= dt; if (jeu.retourT <= 0) { jeu.renaitre(); return; } }
+    if (jeu.repliqueT > 0) { jeu.repliqueT -= dt; G.Bulles.deplacer('resurrection', J.x + J.w / 2, J.y - 18); }
     for (const r of jeu.retards) { r.t -= dt; if (r.t <= 0 && !r.fait) { r.fait = true; r.f(); } }
     jeu.retards = jeu.retards.filter(r => !r.fait);
     if (jeu.construction) majConstruction();
@@ -499,6 +607,7 @@
     }
     U.purger(jeu.ennemis);
     if (jeu.boss) G.Boss.maj(jeu.boss, dt, jeu);
+    majFinale(dt);
     G.Combat.majProjectiles(jeu, dt);
     G.Combat.majButins(jeu, dt);
     G.Monde.majFriables(niv, dt, J);
@@ -519,7 +628,7 @@
     // intensité de la musique
     let n = 0;
     for (const e of jeu.ennemis) if (e.aggro && Math.abs(e.x - J.x) < 260 && Math.abs(e.y - J.y) < 160) n++;
-    G.Son.intensite(jeu.boss && !jeu.boss.mort ? 1 : Math.min(0.95, (n ? 0.3 : 0.05) + n * 0.15 + (J.envers ? 0.3 : 0) + (J.elan - 1) / 4 * 0.35)); // lot 17 : la musique suit l'élan
+    G.Son.intensite(jeu.boss && !jeu.boss.mort ? 1 : Math.min(0.95, (n ? 0.3 : 0.05) + n * 0.15 + (J.envers ? 0.3 : 0) + (J.elan - 1) / 4 * 0.35 + (J.frenesieT > 0 ? 0.2 : 0))); // lots 17-18 : la musique suit l'élan et la Frénésie
     if (J.vie <= 1 && !J.mort) { jeu.coeurT = (jeu.coeurT || 0) - dt; if (jeu.coeurT <= 0) { jeu.coeurT = 0.9; G.Son.jouer('battement'); } }
   }
 
@@ -614,6 +723,7 @@
     const visible = e => e.x + e.w > cx - 20 && e.x < cx + VW + 20 && e.y + e.h > cy - 30 && e.y < cy + VH + 30;
     for (const e of jeu.ennemis) if (visible(e)) G.Ennemis.dessiner(e, g, cx, cy, 0);
     if (jeu.boss) G.Boss.dessiner(jeu.boss, g, cx, cy, 0);
+    dessinerFinale(g, cx, cy, 0);
     G.Joueur.dessiner(J, g, cx, cy, false);
     FX.dessinerParticules(g, cx, cy, 0, VW, VH);
 
@@ -657,6 +767,7 @@
     for (const p of jeu.portes) G.Pixel.dessiner(g, S().objets.porte, p.x - cx, p.y - cy, 1, 2);
     for (const e of jeu.ennemis) if (visible(e)) G.Ennemis.dessiner(e, g, cx, cy, 1);
     if (jeu.boss) G.Boss.dessiner(jeu.boss, g, cx, cy, 1);
+    dessinerFinale(g, cx, cy, 1);
     FX.dessinerTraines(g, cx, cy);
     G.Joueur.dessiner(J, g, cx, cy, true);
     dessinerLame(g, cx, cy);
@@ -674,6 +785,7 @@
       g.globalCompositeOperation = 'multiply'; g.fillStyle = '#8ad0d6'; g.fillRect(0, 0, VW + 2, VH + 2);
       g.globalCompositeOperation = 'source-over';
     }
+    if (J.frenesieT > 0) { g.globalAlpha = Math.min(1, J.frenesieT) * (0.55 + 0.25 * Math.sin(jeu.t * 9)); g.drawImage(voileRouge, 0, 0); g.globalAlpha = 1; }
     if (J.vie <= 1 && !J.mort) { g.globalAlpha = 0.18 + 0.12 * Math.sin(jeu.t * 7); g.fillStyle = '#5e0a1a'; g.fillRect(0, 0, VW + 2, VH + 2); g.globalAlpha = 1; }
     if (FX.flashT > 0) { g.globalAlpha = Math.min(0.32, FX.flashT / FX.flashT0 * 0.32); g.fillStyle = FX.flashCoul; g.fillRect(0, 0, VW + 2, VH + 2); g.globalAlpha = 1; }
     FX.dessinerTaches(g, VW + 2, VH + 2);

@@ -236,6 +236,9 @@
     bainDeSang(jeu, e, ex, ey);
     // lot 17 : chaque mise à mort nourrit l'élan ; lot 15 : le sang éclabousse le héros s'il est près
     G.Joueur.gagnerElan(J, G.Joueur.ELAN.TUE);
+    // lot 20 : trois mises à mort coup sur coup, le héros le fait savoir
+    J.serie = J.serieT > 0 ? (J.serie || 0) + 1 : 1; J.serieT = 1.5;
+    if (J.serie === 3 || J.serie === 8) G.Joueur.crier(J, 'tuerie');
     if (U.dist2(ex, ey, J.x + J.w / 2, J.y + J.h / 2) < 70 * 70) J.sang = Math.min(1, J.sang + (e.elite ? 0.3 : 0.14));
     if (e.type === 'pelerin') { exploser(jeu, e); return; }
     if (J.envers) { J.ames++; FX.ames(ex, ey, 10, '#9ff6ff'); if (J.ames >= J.mods.ames) jeu.remonter(); }
@@ -281,67 +284,82 @@
   }
 
   // ---------------------------------------------------------------- Arts
+  // ---------------------------------------------------------------- lot 18 : le Hurlement
+  // L'Art se lance en pleine course, sans ralentir : le héros hurle, ce qui le colle est renversé et une onde de choc
+  // part devant lui, plus vite que lui, d'autant plus large et violente que l'élan est haut. Elle étourdit, brise les
+  // boucliers (c'est un Art) et les projectiles. Chaque classe garde sa touche :
+  //   Chasseur : le tromblon part dans le cri (gerbe de plombs) et brise qui prend son élan ;
+  //   Saignée : le sang des ennemis traversés éclate et la soigne ; Pénitent : l'onde rebondit deux fois sur les murs ;
+  //   Fossoyeuse : les morts jaillissent du sol tout le long de l'onde.
+  const COUL_HURLEMENT = { chasseur: '#ffd27a', saignee: '#ff4d58', penitent: '#f3d48e', fossoyeuse: '#8dffc8' };
+  const INCASSABLES = new Set(['main', 'rayon', 'anneauGlas', 'clocheTombe', 'marque', 'hurlement']);
   function art(J, jeu) {
-    const cx = J.x + J.w / 2, cy = J.y + J.h / 2;
-    J.artT = 0.28;
-    const deg = G.Joueur.puissance(J) * G.RPG.multArt(J);
+    const cx = J.x + J.w / 2, cy = J.y + J.h / 2, pal = G.Joueur.palier(J), k = 1 + 0.22 * (pal - 1);
+    J.artT = 0.28; J.hurleSoin = 0;
+    const deg = G.Joueur.puissance(J) * G.RPG.multArt(J), coul = COUL_HURLEMENT[J.classe] || '#ffffff';
     G.Style.ajouter(jeu, 'art', cx, cy);
-    if (J.D.art === 'tromblon') {
-      G.Son.jouer('tir'); FX.secouer(8); FX.arreter(0.06); E.vibre(40);
-      const bx = cx + J.face * 12, by = J.y + 9;
-      FX.lumiere(bx, by, 70, 1, 0.12, '#ffd27a');
-      for (let k = 0; k < 22; k++) { const a = (J.face > 0 ? 0 : Math.PI) + (Math.random() - 0.5) * 0.7, s = 200 + Math.random() * 300; FX.particule(bx, by, Math.cos(a) * s, Math.sin(a) * s, 0.12 + Math.random() * 0.12, '#ffd27a', 1, FX.EMIS); }
-      FX.poussiere(bx, by, 10, J.face, '#5a5060');
-      J.vx -= J.face * 140;
-      for (const e of jeu.ennemis) {
-        if (e.mort) continue;
-        const dx = (e.x + e.w / 2 - cx) * J.face, dy = Math.abs(e.y + e.h / 2 - cy);
-        if (dx > -6 && dx < 96 && dy < 22 + dx * 0.35) {
-          const elan = e.etat === 'armer' || e.etat === 'meche';
-          toucher(jeu, e, 20 * deg, J.face, { art: true, fort: true });
-          if (!e.mort) { e.etourdi = elan ? 1.6 : 0.8; if (elan) { e.brise = 1.6; FX.texte('BRISÉ', e.x + e.w / 2, e.y - 4, '#ffd27a', 0.8); } e.alerte = 0; if (e.etat === 'meche') e.etat = 'patrouille'; }
-        }
-      }
-      if (jeu.boss && !jeu.boss.mort) {
-        const b = jeu.boss;
-        for (const r of G.Boss.boites(b)) {
-          const dx = (r[0] + r[2] / 2 - cx) * J.face;
-          if (dx > -6 && dx < 110 && Math.abs(r[1] + r[3] / 2 - cy) < 50) { G.Boss.toucher(jeu, b, 26 * deg, J.face); if (b.elan) G.Boss.briser(jeu, b); break; }
-        }
-      }
-    } else if (J.D.art === 'hemorragie') {
-      G.Son.jouer('nova'); FX.secouer(9); FX.arreter(0.07); E.vibre(50);
-      FX.anneau(cx, cy, 4, 74, 0.35, '#ff4d58'); FX.anneau(cx, cy, 2, 50, 0.25, '#ffd0d0');
-      FX.lumiere(cx, cy, 96, 1, 0.3, '#ff4d58');
-      FX.sang(cx, cy, 0, 30, 1.6);
-      let soin = 0;
-      for (const e of jeu.ennemis) if (!e.mort && U.dist2(cx, cy, e.x + e.w / 2, e.y + e.h / 2) < 74 * 74) { toucher(jeu, e, 34 * deg, Math.sign(e.x - J.x) || 1, { art: true, fort: true }); soin += 0.25; if (!e.mort) e.etourdi = 0.5; }
-      if (jeu.boss && !jeu.boss.mort) for (const r of G.Boss.boites(jeu.boss)) if (U.chevauche(cx - 74, cy - 74, 148, 148, r[0], r[1], r[2], r[3])) { G.Boss.toucher(jeu, jeu.boss, 34 * deg, 1); soin += 0.5; break; }
-      if (soin) { G.Joueur.soigner(J, Math.min(1.5, soin)); FX.ames(cx, cy, 16, '#ff4d58'); }
-    } else if (J.D.art === 'exhumation') {
-      // Exhumation : la pelle frappe la terre, des ossements jaillissent des deux côtés en trois anneaux et clouent
-      // au sol ce qu'ils touchent (étourdis 1,4 s). Le Pénitent frappe loin devant ; la Fossoyeuse tient la place.
-      G.Son.jouer('ecrase'); FX.secouer(7); FX.arreter(0.05); E.vibre(45);
-      const sol = J.sol ? J.y + J.h : J.y + J.h + 20;
-      FX.poussiere(cx, sol, 14, 0, '#5a4636'); FX.anneau(cx, sol - 4, 4, 40, 0.3, '#8dffc8');
-      [16, 38, 60].forEach((d, k) => jeu.retards.push({ t: 0.07 * k, f: () => {
-        for (const cote of [-1, 1]) {
-          const x = cx + cote * d;
-          jeu.projectiles.push({ x, y: sol - 16, vx: 0, vy: 0, r: 8, h: 32, vie: 0.3, vie0: 0.3, deg: 16 * deg, camp: 'j', type: 'os', touches: new Set(), art: true, cloue: 1.4 });
-          FX.poussiere(x, sol, 6, cote, '#5a4636'); FX.lumiere(x, sol - 16, 36, 0.8, 0.25, '#8dffc8');
-        }
-        G.Son.jouer('choc');
-      } }));
-    } else {
-      G.Son.jouer('sentence'); FX.secouer(6); E.vibre(40);
-      const sol = J.sol ? J.y + J.h : J.y + J.h + 24;
-      for (let k = 0; k < 5; k++) jeu.retards.push({ t: 0.06 * k, f: () => {
-        const x = cx + J.face * (22 + k * 22);
-        jeu.projectiles.push({ x, y: sol - 24, vx: 0, vy: 0, r: 9, h: 48, vie: 0.26, vie0: 0.26, deg: 22 * deg, camp: 'j', type: 'colonne', touches: new Set(), art: true });
-        FX.etincelles(x, sol - 2, 8, '#f3d48e'); FX.lumiere(x, sol - 24, 44, 0.9, 0.3, '#f3d48e'); FX.poussiere(x, sol, 5, 0);
-        G.Son.jouer('choc');
-      } });
+    G.Son.jouer('hurlement'); FX.secouer(5 + pal); FX.arreter(0.04); E.vibre(30 + pal * 6);
+    FX.anneau(cx, cy, 4, 32 * k, 0.3, coul); FX.anneau(cx, cy, 2, 20 * k, 0.2, '#ffffff'); FX.lumiere(cx, cy, 70 * k, 0.9, 0.25, coul);
+    // autour du héros : ce qui le colle est renversé
+    const R = 24 * k;
+    for (const e of jeu.ennemis) if (!e.mort && U.dist2(cx, cy, e.x + e.w / 2, e.y + e.h / 2) < R * R) frapperHurlement(jeu, J, e, 14 * deg, Math.sign(e.x + e.w / 2 - cx) || J.face, k);
+    // devant : l'onde, toujours plus rapide que le héros
+    const v = (Math.sign(J.vx) === J.face ? Math.abs(J.vx) : 0) + 320;
+    const vie = 0.42 + 0.04 * pal;
+    jeu.projectiles.push({ type: 'hurlement', x: cx + J.face * 10, y: cy, vx: J.face * v, vy: 0, r: 9 * k, h: 30 * k, k, vie, vie0: vie, deg: 22 * deg, camp: 'j', art: true, touches: new Set(), classe: J.classe, coul, rebonds: J.classe === 'penitent' ? 2 : 0, semis: 0 });
+    if (J.classe === 'chasseur') {
+      G.Son.jouer('tir');
+      const bx = cx + J.face * 10, by = J.y + 9;
+      FX.lumiere(bx, by, 60, 1, 0.12, '#ffd27a');
+      for (let n = 0; n < 9; n++) tirer(jeu, bx, by, J.face * (420 + Math.random() * 260) + J.vx, (Math.random() - 0.5) * 170, 'plomb', 'j', 7 * deg, 0.24);
     }
+    if (pal >= 4) FX.texte('HAAAAA', cx, J.y - 14, coul, 0.5);
+  }
+  function frapperHurlement(jeu, J, e, d, dir, k) {
+    const ex = e.x + e.w / 2, ey = e.y + e.h / 2;
+    const elan = e.etat === 'armer' || e.etat === 'meche';
+    toucher(jeu, e, d, dir, { art: true, fort: true });
+    if (J.classe === 'saignee') {
+      FX.sang(ex, ey, dir, 28, 1.4);
+      if ((J.hurleSoin || 0) < 1.5) { G.Joueur.soigner(J, 0.25); J.hurleSoin = (J.hurleSoin || 0) + 0.25; FX.ames(ex, ey, 4, '#ff4d58'); }
+    }
+    if (e.mort) return;
+    e.etourdi = Math.max(e.etourdi || 0, 0.9); e.alerte = 0;
+    if (e.etat === 'meche') e.etat = 'patrouille';
+    if (!e.D.fixe) { e.vx = dir * (200 + 40 * (k || 1)); if (!e.D.vole) e.vy = -170; }
+    if (J.classe === 'chasseur' && elan) { e.brise = 1.6; e.etourdi = 1.6; FX.texte('BRISÉ', ex, e.y - 4, '#ffd27a', 0.8); }
+  }
+  function solSous(niv, x, y) {
+    const tx = Math.floor(x / T);
+    for (let yy = y; yy < y + 80; yy += 4) { const ty = Math.floor(yy / T); if (G.Monde.solide(niv, tx, ty) || niv.tuile(tx, ty) === 2) return ty * T; }
+    return null;
+  }
+  function majHurlement(jeu, p, dt) {
+    const niv = jeu.niv, J = jeu.J, d = Math.sign(p.vx) || 1;
+    p.r += dt * 18 * p.k; p.h += dt * 30 * p.k;
+    // un mur : l'onde s'y brise, sauf celle du Pénitent qui rebondit deux fois
+    if (G.Monde.dansPierre(niv, p.x + d * p.r * 0.6, p.y)) {
+      if (p.rebonds > 0) {
+        p.rebonds--; p.vx = -p.vx; p.x -= d * 4; p.vie = Math.max(p.vie, p.vie0 * 0.75); p.touches.clear();
+        FX.etincelles(p.x, p.y, 12, p.coul); FX.anneau(p.x, p.y, 2, 16, 0.18, p.coul); G.Son.jouer('bouclier');
+      } else { p.mort = true; FX.poussiere(p.x, p.y, 8, -d); FX.etincelles(p.x, p.y, 6, p.coul); return; }
+    }
+    if (Math.random() < 0.6) FX.particule(p.x - d * p.r * 0.5, p.y + (Math.random() - 0.5) * p.h, -p.vx * 0.15, (Math.random() - 0.5) * 30, 0.2, p.coul, 1, FX.EMIS);
+    // Fossoyeuse : les morts jaillissent du sol sur le passage
+    if (p.classe === 'fossoyeuse') {
+      p.semis -= Math.abs(p.vx) * dt;
+      if (p.semis <= 0) {
+        p.semis = 26;
+        const sol = solSous(niv, p.x, p.y);
+        if (sol !== null) { jeu.projectiles.push({ x: p.x, y: sol - 16, vx: 0, vy: 0, r: 8, h: 32, vie: 0.3, vie0: 0.3, deg: p.deg * 0.5, camp: 'j', type: 'os', touches: new Set(), art: true, cloue: 1.2 }); FX.poussiere(p.x, sol, 4, d, '#5a4636'); }
+      }
+    }
+    const hx = p.x - p.r, hy = p.y - p.h / 2, hw = p.r * 2, hh = p.h;
+    // les projectiles ennemis se brisent dans l'onde
+    for (const q of jeu.projectiles) if (q.camp === 'e' && !q.mort && !q.persiste && !INCASSABLES.has(q.type) && U.chevauche(hx, hy, hw, hh, q.x - q.r, q.y - q.r, q.r * 2, q.r * 2)) { q.mort = true; FX.etincelles(q.x, q.y, 6, '#ffffff'); }
+    for (const e of jeu.ennemis) if (!e.mort && !p.touches.has(e) && U.chevauche(hx, hy, hw, hh, e.x, e.y, e.w, e.h)) { p.touches.add(e); frapperHurlement(jeu, J, e, p.deg, d, p.k); }
+    const b = jeu.boss;
+    if (b && !b.mort && !p.touches.has(b)) for (const r of G.Boss.boites(b)) if (U.chevauche(hx, hy, hw, hh, r[0], r[1], r[2], r[3])) { p.touches.add(b); G.Boss.toucher(jeu, b, p.deg * 1.2, d); if (p.classe === 'chasseur' && b.elan && G.Boss.briser) G.Boss.briser(jeu, b); break; }
   }
 
   function ecrasement(J, jeu, enLAir) {
@@ -371,6 +389,7 @@
       if (p.vie <= 0) { p.mort = true; if (p.type === 'dard') FX.sang(p.x, p.y, 0, 3, 0.4); continue; }
       p.x += p.vx * dt; p.y += p.vy * dt;
       if (p.type === 'larme') p.vy += 40 * dt;
+      if (p.type === 'hurlement') { majHurlement(jeu, p, dt); continue; }
       if (p.type === 'onde') {
         // l'onde suit le sol et meurt contre un mur ou au bord du vide
         const tx = Math.floor((p.x + Math.sign(p.vx) * 4) / T), ty = Math.floor((p.sol - 4) / T);
@@ -395,11 +414,11 @@
             p.touches.add(e);
             toucher(jeu, e, p.deg, Math.sign(p.vx) || (e.x > p.x ? 1 : -1), { art: p.art, deDos: true, vertical: p.vy > 100 ? 'bas' : undefined });
             if (p.cloue && !e.mort) { e.etourdi = Math.max(e.etourdi || 0, p.cloue); e.vx = 0; }
-            if (p.type === 'dard') { p.mort = true; break; }
+            if (p.type === 'dard' || p.type === 'plomb') { p.mort = true; break; }
           }
         }
         if (!p.mort && jeu.boss && !jeu.boss.mort && !p.touches.has(jeu.boss)) {
-          for (const r of G.Boss.boites(jeu.boss)) if (U.chevauche(hx, hy, hw, hh, r[0], r[1], r[2], r[3])) { p.touches.add(jeu.boss); G.Boss.toucher(jeu, jeu.boss, p.deg, Math.sign(p.vx) || 1); if (p.type === 'dard') p.mort = true; break; }
+          for (const r of G.Boss.boites(jeu.boss)) if (U.chevauche(hx, hy, hw, hh, r[0], r[1], r[2], r[3])) { p.touches.add(jeu.boss); G.Boss.toucher(jeu, jeu.boss, p.deg, Math.sign(p.vx) || 1); if (p.type === 'dard' || p.type === 'plomb') p.mort = true; break; }
         }
       }
     }
@@ -414,6 +433,21 @@
           ctx.fillStyle = '#ff4d58'; ctx.fillRect(x - 2, y - 1, 4, 3); ctx.fillStyle = '#ffd0d0'; ctx.fillRect(x - 1, y, 2, 1);
           ctx.fillStyle = '#b5182d'; ctx.fillRect(Math.round(x - p.vx * 0.012), Math.round(y - p.vy * 0.012), 2, 2);
           break;
+        case 'plomb':
+          ctx.fillStyle = '#ffd27a'; ctx.fillRect(x - 1, y - 1, 2, 2); ctx.fillStyle = '#9a7430'; ctx.fillRect(Math.round(x - p.vx * 0.01), y, 1, 1);
+          break;
+        case 'hurlement': { // trois arcs de son, le premier blanc
+          const a = p.vie / p.vie0, d = Math.sign(p.vx) || 1;
+          ctx.globalAlpha = Math.min(1, a * 1.6);
+          for (let n = 0; n < 3; n++) {
+            const r = p.h / 2 - n * 4 * p.k;
+            if (r <= 2) break;
+            ctx.fillStyle = n === 0 ? '#ffffff' : p.coul;
+            for (let i = -Math.floor(r); i <= r; i++) ctx.fillRect(Math.round(x - n * 5 * d + d * Math.sqrt(Math.max(0, r * r - i * i)) * 0.45), Math.round(y + i), 2, 1);
+          }
+          ctx.globalAlpha = 1;
+          break;
+        }
         case 'larme':
           ctx.fillStyle = '#e4b4ff'; ctx.fillRect(x - 2, y - 2, 4, 4); ctx.fillStyle = '#ffffff'; ctx.fillRect(x - 1, y - 1, 2, 2);
           break;
@@ -480,7 +514,7 @@
         if (!b.sol) { b.vy += 700 * dt; b.y += b.vy * dt; if (G.Monde.dansPierre(jeu.niv, b.x, b.y) || jeu.niv.tuile(Math.floor(b.x / T), Math.floor(b.y / T)) === 2) { b.y = Math.floor(b.y / T) * T; b.sol = true; } }
         if (b.y > jeu.niv.pxH) b.mort = true;
         if (Math.abs(jx - b.x) < 12 && Math.abs(jy - b.y) < 18 && b.t > 0.3) {
-          if (J.fioles < J.fiolesMax) { J.fioles++; b.mort = true; G.Son.jouer('fiole'); FX.texte('+1 FIOLE', b.x, b.y - 12, '#ff4d58', 1); }
+          if (J.fioles < J.fiolesMax) { J.fioles++; b.mort = true; G.Son.jouer('fiole'); FX.texte('+1 GNÔLE', b.x, b.y - 12, '#ff4d58', 1); }
           else if (J.vie < J.vieMax) { b.mort = true; G.Joueur.soigner(J, 1); G.Son.jouer('fiole'); FX.texte('+1 CŒUR', b.x, b.y - 12, '#ff4d58', 1); }
         }
       }

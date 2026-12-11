@@ -188,6 +188,9 @@ body.portrait #annonce { top: calc(var(--zone-jeu) * 0.25); }
 .t-saut { right: 6px; bottom: 8px; width: 92px; height: 92px; }
 .t-frappe { right: 108px; bottom: 6px; width: 86px; height: 86px; overflow: hidden; }
 .t-ruee { right: 70px; bottom: 112px; width: 68px; height: 68px; }
+.t-fiole { right: 146px; bottom: 104px; width: 52px; height: 52px; } /* lot 18 : la gnôle, un vrai verbe */
+.t-fiole span { font-size: 0.5rem; }
+.tb.vide { opacity: 0.35; }
 .jauge-art { position: absolute; left: 0; right: 0; bottom: 0; height: 0; background: rgba(226, 184, 92, 0.3); pointer-events: none; transition: height 0.15s; }
 .tb.pret { border-color: var(--or-clair); box-shadow: 0 0 16px rgba(243, 212, 142, 0.65); color: var(--or-clair); }
 body.frappe-classique .tb.pret .lib-frappe::after { content: ' · maintiens'; }

@@ -15,6 +15,8 @@
  *  - v4 « L'Élan » (lot 17) : « si ça ne marche pas, as-tu essayé en allant 5 fois plus vite ? » La jauge d'élan
  *    monte tant qu'on fonce (course, ruée, mises à mort, rebonds), de ×1 à ×5 de la vitesse ; plus vite = plus fort.
  *    Un mur heurté lancé ouvre une fenêtre de rebond (Saut ou Ruée pour repartir avec tout l'élan). Voir ELAN.
+ *  - lot 18 : la Gnôle (bouton Fiole) se boit sans s'arrêter et lance la Frénésie : l'élan monte jusqu'à 7 paliers.
+ *    L'Art devient le Hurlement (combat.js), lancé en pleine course.
  */
 (function (G) {
   'use strict';
@@ -53,7 +55,8 @@
   // Mode « ruée seule » (par défaut) : pas de frappe, le bouton Frappe lance l'Art.
   const frappeClassique = () => G.Reglages.lire('frappe');
   // ---- cœurs (v3) : toutes les quantités de vie du héros sont en cœurs ; on arrondit au quart de cœur.
-  const COEURS = 5, FIOLE = 2, RIPOSTE = 0.5, GROS_COUP = 22;
+  const COEURS = 5, FIOLE = 1, RIPOSTE = 0.5, GROS_COUP = 22; // lot 18 : la gnôle rend un cœur (et la Frénésie)
+  const FRENESIE_T = 6; // durée de la Frénésie (s), doublée par le talent « Double ration »
   const quart = v => Math.round(v * 4) / 4;
   // Cœurs perdus pour des dégâts « bruts » (les valeurs historiques des ennemis, 12 à 44) : 1, ou 2 pour un gros coup.
   // Les cercles profonds frappent plus fort (dégâts des ennemis × 1,08 par cercle) : leurs coups passent à 2 cœurs.
@@ -82,7 +85,16 @@
   const COUL_PALIERS = { 1: '#8a7f98', 2: '#efe7d8', 3: '#ffd27a', 4: '#ff9a3c', 5: '#ff4d58', 6: '#ff5ad2', 7: '#ffffff' };
   const palier = J => Math.floor(J.elan + 1e-6);
   const vitBase = J => J.D.vitesse * J.rpg.vitesse;
-  const multElan = J => 1 + ELAN.VIT * (J.elan - 1);
+  // ×1 à ×5 de 1 à 5 ; en Frénésie, les paliers 6 et 7 ajoutent un demi chacun (×6 au palier 7 : au-delà on ne voit plus rien)
+  const multElan = J => J.elan <= 5 ? 1 + ELAN.VIT * (J.elan - 1) : 5 + 0.5 * (J.elan - 5);
+  function frenesie(J) {
+    J.frenesieT = FRENESIE_T * (G.RPG.a(J, 'doubleEnvers') ? 2 : 1);
+    J.elanMax = 7;
+    gagnerElan(J, 1);
+    FX.texte('FRÉNÉSIE', J.x + J.w / 2, J.y - 20, '#ff4d58', 1);
+    FX.flash('#b5182d', 0.25); FX.secouer(5);
+    crier(J, 'frenesie', 0.6);
+  }
   const vRuee = J => K.RUEE_V * (J.D.rueeVit || 1) * (1 + ELAN.RUEE_V * (J.elan - 1));
   function gagnerElan(J, v) {
     const avant = palier(J);
@@ -92,7 +104,16 @@
       FX.texte(NOMS_PALIERS[p] || 'ÉLAN ' + p, J.x + J.w / 2, J.y - 12, COUL_PALIERS[p] || '#ffffff', 0.8);
       FX.anneau(J.x + J.w / 2, J.y + J.h / 2, 3, 12 + p * 3, 0.22, COUL_PALIERS[p] || '#ffffff');
       G.Son.jouer('echo', 10 + p * 2);
+      if (p === 5 && avant < 5) crier(J, 'palier5');
     }
+  }
+  // Lot 20 : un cri sur les gros moments (désactivable). Le Pénitent n'a plus de langue : il ne crie pas.
+  function crier(J, cle, chance) {
+    if (J.classe === 'penitent' || (J.criT || 0) > 0 || !G.Reglages.lire('cris') || (chance !== undefined && Math.random() > chance)) return;
+    const L = G.Recit.cris && G.Recit.cris[cle];
+    if (!L || !L.length) return;
+    J.criT = 2.5;
+    FX.texte(L[Math.floor(Math.random() * L.length)], J.x + J.w / 2, J.y - 26, '#ffffff', 1);
   }
   function perdreElan(J, v) { J.elan = Math.max(1, J.elan - v); }
   // Multiplicateur de dégâts dû à la vitesse : × (1 + 0,5 par palier au-dessus du premier)
@@ -115,14 +136,14 @@
     return J;
   }
 
-  function placer(J, x, y) { J.x = x - J.w / 2; J.y = y - J.h; J.vx = J.vy = 0; J.sur.x = J.x; J.sur.y = J.y; J.rueeT = 0; J.attaque = null; J.ecrase = false; J.elan = 1; J.rebondT = 0; J.arretT = 0; }
+  function placer(J, x, y) { J.x = x - J.w / 2; J.y = y - J.h; J.vx = J.vy = 0; J.sur.x = J.x; J.sur.y = J.y; J.rueeT = 0; J.attaque = null; J.ecrase = false; J.elan = 1; J.rebondT = 0; J.arretT = 0; J.frenesieT = 0; J.elanMax = 5; J.boireT = 0; }
 
   // ---------------------------------------------------------------- commandes et physique
   function maj(J, dt, jeu) {
     const niv = jeu.niv;
     if (J.mort) return;
     J.animT += dt;
-    for (const k of ['invuln', 'blesseT', 'attaqueCd', 'rueeCd', 'verrou', 'descendre', 'atterrit', 'artT', 'comboT', 'chaineT', 'suspenduT']) if (J[k] > 0) J[k] -= dt;
+    for (const k of ['criT', 'serieT', 'invuln', 'blesseT', 'attaqueCd', 'rueeCd', 'verrou', 'descendre', 'atterrit', 'artT', 'comboT', 'chaineT', 'suspenduT']) if (J[k] > 0) J[k] -= dt;
     if (J.comboT <= 0) J.combo = 0;
     // riposte : le demi-cœur reste récupérable 1,5 s, puis s'efface
     if (J.riposteT > 0) J.riposteT -= dt; else J.riposte = 0;
@@ -132,7 +153,9 @@
     // Aide au saut (réglable) : coyote = grâce après avoir quitté le bord ; tampon = saut demandé un peu trop tôt.
     const AIDE = G.Reglages.aideSaut();
 
-    // lot 15 : sang collé au héros, qui goutte et marque le sol (la Frénésie du lot 15 est remplacée par l'élan)
+    // lot 18 : fin de la Frénésie, l'élan redescend à 5 paliers au plus
+    if (J.frenesieT > 0) { J.frenesieT -= dt; if (J.frenesieT <= 0) { J.frenesieT = 0; J.elanMax = 5; J.elan = Math.min(J.elan, 5); FX.texte('DÉGRISÉ', J.x + J.w / 2, J.y - 12, '#8a7f98', 0.6); } }
+    // lot 15 : sang collé au héros, qui goutte et marque le sol
     if (J.sang > 0) {
       J.sang = Math.max(0, J.sang - dt * 0.012);
       if (Math.random() < dt * 9 * J.sang) G.Effets.particule(J.x + 1 + Math.random() * (J.w - 2), J.y + 6 + Math.random() * 10, (Math.random() - 0.5) * 10, 10, 1.2, Math.random() < 0.5 ? '#7a0a16' : '#a3121f', 1, G.Effets.GRAV | G.Effets.COLLE);
@@ -156,13 +179,13 @@
     let rebondRuee = 0;
     if (J.rebondT > 0) {
       J.rebondT -= dt;
-      if (E.recent('saut', AIDE.tampon) && J.boireT <= 0) {
+      if (E.recent('saut', AIDE.tampon)) {
         E.consommer('saut');
         const v = Math.min(Math.max(J.rebondV, vit), vit * 1.3) * 1.05;
         J.vx = J.rebondCote * v; J.vy = J.sol ? -K.SAUT * 0.82 : -K.MUR_VY; J.sol = false; J.coyote = 0;
         J.sautT = 0; J.face = J.rebondCote; J.verrou = 0.18;
         reussirRebond(J);
-      } else if (E.recent('ruee', 0.12) && J.boireT <= 0) {
+      } else if (E.recent('ruee', 0.12)) {
         rebondRuee = J.rebondCote; J.rueeCd = 0; // la ruée part ci-dessous, dans l'autre sens
       } else if (J.rebondT <= 0) {
         // fenêtre manquée : rebond mou, un palier de perdu
@@ -171,29 +194,30 @@
       }
     }
 
-    // ---- fiole
+    // ---- lot 18 : la gnôle. Une gorgée au vol, sans s'arrêter ni lâcher la ruée ; au bout : un cœur et la Frénésie.
     if (J.boireT > 0) {
       J.boireT -= dt;
       if (J.boireT <= 0) {
         soigner(J, FIOLE * J.mods.soin * J.rpg.soin); J.riposte = 0;
         if (G.RPG.a(J, 'fioleArdente')) J.ferveur = Math.min(100, J.ferveur + 33);
-        FX.ames(J.x + J.w / 2, J.y + 4, 14, '#ff4d58');
-        FX.lumiere(J.x + J.w / 2, J.y + 8, 60, 0.8, 0.4);
-        G.Son.jouer('fiole');
+        frenesie(J);
+        for (let k = 0; k < 8; k++) FX.particule(J.x + J.w / 2 + J.face * 4, J.y + 5, J.face * (30 + Math.random() * 60), -20 - Math.random() * 40, 0.4, Math.random() < 0.5 ? '#e2a43c' : '#ffd27a', 1, FX.GRAV);
+        FX.lumiere(J.x + J.w / 2, J.y + 8, 60, 0.8, 0.4, '#e2a43c');
+        G.Son.jouer('gnole');
       }
-    } else if (E.recent('fiole', 0.15) && J.fioles > 0 && J.vie < J.vieMax && !J.attaque && J.rueeT <= 0) {
+    } else if (E.recent('fiole', 0.15) && J.fioles > 0) {
       E.consommer('fiole');
-      J.fioles--; J.boireT = 0.42 / Math.max(1, J.mods.soin * 0.8); G.Son.jouer('boire');
-    } else if (E.recent('fiole', 0.15) && (J.fioles <= 0 || J.vie >= J.vieMax)) { E.consommer('fiole'); }
+      J.fioles--; J.boireT = 0.3 / Math.max(1, J.mods.soin * 0.8); G.Son.jouer('boire');
+    } else if (E.recent('fiole', 0.15)) { E.consommer('fiole'); G.Son.jouer('bouclier', 0.4); }
 
-    // ---- fiole automatique : au dernier cœur, le héros boit seul
+    // ---- gnôle automatique : au dernier cœur, le héros boit seul
     if (J.boireT <= 0 && J.fioles > 0 && J.vie <= 1 && J.vie > 0 && J.rueeT <= 0) {
       J.fioles--; J.boireT = 0.22; G.Son.jouer('boire');
-      FX.texte('FIOLE', J.x + J.w / 2, J.y - 8, '#ff4d58', 0.7);
+      FX.texte('GNÔLE', J.x + J.w / 2, J.y - 8, '#e2a43c', 0.7);
     }
     // ---- Art : maintenir Frappe quand la Ferveur est pleine (frappe classique) ; en mode « ruée seule », Frappe = Art
     const classique = frappeClassique();
-    if (!classique && E.recent('frappe', 0.12)) { E.consommer('frappe'); if (J.ferveur >= coutArt(J) && J.boireT <= 0 && J.rueeT <= 0) { J.ferveur -= coutArt(J); J.attaque = null; G.Combat.art(J, jeu); } else G.Son.jouer('bouclier', 0.4); }
+    if (!classique && E.recent('frappe', 0.12)) { E.consommer('frappe'); if (J.ferveur >= coutArt(J) && J.rueeT <= 0) { J.ferveur -= coutArt(J); J.attaque = null; G.Combat.art(J, jeu); } else G.Son.jouer('bouclier', 0.4); }
     if (classique && E.tenu('frappe')) {
       J.tenuFrappe = (J.tenuFrappe || 0) + dt;
       if (J.tenuFrappe >= 0.4 && !J.artPris && J.ferveur >= coutArt(J) && J.rueeT <= 0) {
@@ -202,7 +226,7 @@
     } else { J.tenuFrappe = 0; J.artPris = false; }
 
     // ---- ruée
-    if (J.rueeT <= 0 && E.recent('ruee', 0.12) && J.rueeCd <= 0 && J.boireT <= 0 && (J.sol || J.ruees > 0 || rebondRuee)) {
+    if (J.rueeT <= 0 && E.recent('ruee', 0.12) && J.rueeCd <= 0 && (J.sol || J.ruees > 0 || rebondRuee)) {
       E.consommer('ruee');
       let dx = E.x, dy = E.y;
       const m = Math.hypot(dx, dy);
@@ -241,14 +265,14 @@
     }
 
     // ---- art (compétence de classe)
-    if (E.recent('art', 0.12) && J.ferveur >= coutArt(J) && J.boireT <= 0 && J.rueeT <= 0) {
+    if (E.recent('art', 0.12) && J.ferveur >= coutArt(J) && J.rueeT <= 0) {
       E.consommer('art');
       J.ferveur -= coutArt(J);
       G.Combat.art(J, jeu);
     } else if (E.recent('art', 0.12) && J.ferveur < coutArt(J)) { E.consommer('art'); }
 
     // ---- frappe (option « frappe classique » seulement)
-    if (classique && (E.recent('frappe', 0.14) || (E.tenu('frappe') && J.tenuFrappe > 0.16)) && J.attaqueCd <= 0 && J.boireT <= 0 && J.rueeT <= 0 && !J.ecrase) {
+    if (classique && (E.recent('frappe', 0.14) || (E.tenu('frappe') && J.tenuFrappe > 0.16)) && J.attaqueCd <= 0 && J.rueeT <= 0 && !J.ecrase) {
       E.consommer('frappe');
       G.Combat.frapper(J, jeu);
     }
@@ -278,7 +302,7 @@
       if (J.attaque && J.attaque.meteore && Math.random() < 0.8) signatureTrainee(J, true);
     } else {
       // ---- horizontal
-      const lent = J.boireT > 0 ? 0.4 : J.attaque && J.sol && J.classe === 'penitent' ? 0.35 : 1;
+      const lent = J.attaque && J.sol && J.classe === 'penitent' ? 0.35 : 1; // lot 18 : on boit sans ralentir
       const cible = dir * vit * lent;
       const kAcc = 1 + ELAN.ACC * (J.elan - 1);
       let acc;
@@ -307,7 +331,7 @@
       const contreMur = !J.sol && (murG || murD);
       // coyote mural : on peut encore sauter du mur quelques centièmes après l'avoir lâché
       if (contreMur) { J.murCoyote = AIDE.coyoteMur; J.murCote = murG ? 1 : -1; }
-      if (E.recent('saut', AIDE.tampon) && J.boireT <= 0) {
+      if (E.recent('saut', AIDE.tampon)) {
         if (J.sol || J.coyote > 0) {
           // bas + saut sur une plateforme : on la traverse (et pas de coyote, sinon le saut repartirait aussitôt)
           if (E.bas && J.sol && J.solTuile === 2) { J.descendre = 0.22; J.y += 1; J.coyote = 0; E.consommer('saut'); G.stock.ecrire('aideDescendre', true); G.Bulles.cacher('aide-descendre'); }
@@ -465,6 +489,7 @@
     FX.texte('REBOND', J.x + J.w / 2, J.y - 8, c, 0.5);
     G.Son.jouer('bouclier'); E.vibre(25);
     J.rebonds = (J.rebonds || 0) + 1;
+    crier(J, 'rebond', 0.3);
   }
 
   // Piétinement (Fossoyeuse) : retomber sur un ennemi l'étourdit, rebondit et rend tous les sauts et ruées
@@ -569,14 +594,15 @@
       soigner(J, J.riposte); J.riposte = 0;
       G.Effets.ames(J.x + J.w / 2, J.y + 6, 6, '#ff8a5a'); G.Effets.texte('RIPOSTE', J.x + J.w / 2, J.y - 8, '#ff8a5a', 0.6);
     }
-    J.ferveur = Math.min(100, J.ferveur + J.D.ferveur * J.mods.ferveur * J.rpg.ferveur);
+    // lot 18 : la Ferveur se remplit plus vite à haute vitesse (+25 % par palier)
+    J.ferveur = Math.min(100, J.ferveur + J.D.ferveur * J.mods.ferveur * J.rpg.ferveur * (1 + 0.25 * (palier(J) - 1)));
     J.frappes++;
   }
 
   // ---------------------------------------------------------------- image courante
   function image(J) {
     const F = G.RPG.images(J); // le héros, recoloré selon son attribut dominant (évolution)
-    if (J.boireT > 0) return F.boire;
+    if (J.boireT > 0 && J.sol && Math.abs(J.vx) < 25) return F.boire; // à l'arrêt seulement : en course, il boit au vol
     if (J.blesseT > 0) return F.blesse;
     if (J.rueeT > 0) return J.coupeT > 0 ? F.traversee : F.ruee;
     if (J.artT > 0 && J.classe === 'chasseur') return F.tir;
@@ -613,6 +639,11 @@
       if (s) { const a = ctx.globalAlpha; ctx.globalAlpha = a * Math.min(0.95, J.sang); G.Pixel.dessiner(ctx, s, J.x + J.w / 2 - cx, J.y + J.h - cy + 1, J.face, 0); }
     }
     ctx.globalAlpha = 1;
+    // lot 18 : la flasque portée à la bouche pendant la gorgée
+    if (J.boireT > 0 && !emissif) {
+      const fx = Math.round(J.x + J.w / 2 - cx + J.face * 3), fy = Math.round(J.y - cy + 3);
+      ctx.fillStyle = '#3a2a1a'; ctx.fillRect(fx - 1, fy - 1, 3, 5); ctx.fillStyle = '#e2a43c'; ctx.fillRect(fx, fy, 1, 3);
+    }
     // évolution : yeux qui brillent (rang 8), couronne d'épines (rang 14), dans la couleur de l'attribut dominant
     const c = G.RPG.couleur(J);
     if (emissif && c && J.rueeT <= 0) {
@@ -623,5 +654,5 @@
     }
   }
 
-  G.Joueur = { ELAN, NOMS_PALIERS, COUL_PALIERS, palier, vitBase, multElan, multVitesse, gagnerElan, perdreElan, COEURS, FIOLE, quart, coeursPerdus, couleurRuee, K, CLASSES, COUT_ART, coutArt, puissance, creer, placer, maj, blesser, soigner, aTouche, rebondir, recharger, sautsMax, rueesMax, frappeClassique, image, dessiner, nouvelId: () => idAttaque++ };
+  G.Joueur = { crier, FRENESIE_T, frenesie, ELAN, NOMS_PALIERS, COUL_PALIERS, palier, vitBase, multElan, multVitesse, gagnerElan, perdreElan, COEURS, FIOLE, quart, coeursPerdus, couleurRuee, K, CLASSES, COUT_ART, coutArt, puissance, creer, placer, maj, blesser, soigner, aTouche, rebondir, recharger, sautsMax, rueesMax, frappeClassique, image, dessiner, nouvelId: () => idAttaque++ };
 })(window.G);

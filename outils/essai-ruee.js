@@ -2,7 +2,7 @@
  * Essai du combat v3 « La Ruée » dans le vrai jeu, sans écran :
  *   chaîne Coupure → Revers → Estoc, boîte de ruée élargie en l'air, rebond vers le bas (pogo), mode « ruée seule »
  *   (Frappe lance l'Art), et les verbes des classes : double saut pour tous ; double ruée (Chasseur), grande ruée et suspension (Saignée), la ruée rend les sauts (Pénitent), le saut rend la ruée (Fossoyeuse),
- *   météore et ricochet (Pénitent), triple saut et piétinement (Fossoyeuse) ; puis les cœurs (lot 8).
+ *   météore et ricochet (Pénitent), triple saut et piétinement (Fossoyeuse) ; puis les cœurs (lot 8) et la gnôle (lot 18).
  * Usage : node outils/essai-ruee.js
  * On prépare chaque situation à la main (ennemis posés, héros placé) : on teste les règles, pas l'adresse.
  */
@@ -160,7 +160,9 @@ const { servir } = require('./serveur');
   if (mur) {
     await page.evaluate(m => { const J = G.Jeu.J; G.Joueur.placer(J, m.x, m.y); J.face = 1; J.rueeCd = 0; J.ricochets = 2; G.Jeu.ennemis.length = 0; }, mur);
     await ruee(page, 'KeyD', 100);
-    verifier((await etat(page)).rueeDx < 0 || (await page.evaluate(() => G.Jeu.J.ricochets)) < 2, 'ruée dans un mur : ricochet dans l’autre sens');
+    // on laisse à la ruée le temps d'atteindre le mur (le minutage dépend de la charge de la machine)
+    const ric = await page.evaluate(async () => { const J = G.Jeu.J; for (let i = 0; i < 50 && !(J.rueeDx < 0 || J.ricochets < 2); i++) await new Promise(r => setTimeout(r, 20)); return J.rueeDx < 0 || J.ricochets < 2; });
+    verifier(ric, 'ruée dans un mur : ricochet dans l’autre sens');
   } else verifier(false, 'mur trouvé pour le ricochet');
   await page.close();
 
@@ -201,7 +203,8 @@ const { servir } = require('./serveur');
   verifier(rip.vie === 2.5, 'riposte : toucher juste après avoir été blessé rend un demi-cœur ' + JSON.stringify(rip));
   await page.evaluate(() => { G.Jeu.ennemis.length = 0; G.Jeu.J.vie = 3; G.Jeu.J.fioles = 1; });
   await page.keyboard.press('KeyF'); await page.waitForTimeout(700);
-  verifier((await etat(page)).vie === 5, 'une fiole rend deux cœurs');
+  const gn = await page.evaluate(() => ({ vie: G.Jeu.J.vie, frenesie: G.Jeu.J.frenesieT > 0, max: G.Jeu.J.elanMax }));
+  verifier(gn.vie === 4 && gn.frenesie && gn.max === 7, 'la gnôle rend un cœur et lance la Frénésie (élan jusqu’à 7) ' + JSON.stringify(gn));
   verifier(await page.evaluate(() => { const J = G.Jeu.J; const v = J.vieMax; J.profil = G.RPG.profilVide(); J.rpg.talents = new Set(); for (let i = 0; i < 3; i++) { J.profil.points.vigueur++; J.profil.rang++; G.RPG.ATTRIBUTS.vigueur.point(J); } return J.vieMax === v + 1; }), 'trois points de Vigueur donnent un cœur de plus');
   await page.close();
 

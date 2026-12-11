@@ -89,7 +89,7 @@ const { servir } = require('./serveur');
     await page.evaluate(() => { const b = G.Jeu.boss; G.Boss.toucher(G.Jeu, b, b.vie + 10, 1); });
     await attendre(2500);
     const fin = await page.evaluate(() => ({ mort: !G.Jeu.boss || G.Jeu.boss.mort, arene: G.Jeu.arenes.find(a => a.boss).etat, etat: G.Jeu.etat }));
-    verifier(fin.mort && (fin.arene === 'fini' || fin.etat === 'fin'), `il meurt et l'arène se rouvre (${fin.arene}, ${fin.etat})`);
+    verifier(fin.mort && (fin.arene === 'fini' || fin.arene === 'finale' || fin.etat === 'fin'), `il meurt et l'arène se rouvre (${fin.arene}, ${fin.etat})`);
   }
 
   await navigateur.close(); srv.close();

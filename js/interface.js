@@ -181,6 +181,8 @@
       if (fr.classList.contains('pret') !== pret) fr.classList.toggle('pret', pret);
       const h = pret ? '100%' : Math.round(J.ferveur / G.Joueur.coutArt(J) * 100) + '%';
       const j = fr.querySelector('.jauge-art'); if (j.style.height !== h) j.style.height = h;
+      const fi = $('controles').querySelector('.t-fiole'), vide = J.fioles <= 0;
+      if (fi && fi.classList.contains('vide') !== vide) fi.classList.toggle('vide', vide);
     },
     pause(oui) {
       if (oui) {
@@ -214,23 +216,24 @@
       G.Entree.relacherTout();
       montrer('relique');
     },
-    fin() {
+    fin(type) {
       G.stock.ecrire('bestiaire', Array.from(jeu.vus));
       enJeu(false);
       let p = 0;
+      const TEXTE = type === 'boule' ? R.finBoule : R.fin; // lot 21 : deux fins
       montrer('fin');
       $('fin-stats').hidden = true; $('b-fin-titre').hidden = true; $('fin-pied').hidden = false;
-      const aff = () => { const el = $('fin-texte'); el.textContent = R.fin[p]; el.style.animation = 'none'; void el.offsetWidth; el.style.animation = ''; if (p === 3) G.Son.cloche(98, 0.3, 7); };
+      const aff = () => { const el = $('fin-texte'); el.textContent = TEXTE[p]; el.style.animation = 'none'; void el.offsetWidth; el.style.animation = ''; if (p === 3 && type !== 'boule') G.Son.cloche(98, 0.3, 7); };
       aff();
       $('fin').onclick = e => {
         if (e.target.id === 'b-fin-titre') return;
         if ($('b-fin-titre').hidden === false) return;
         p++;
-        if (p < R.fin.length) { aff(); return; }
+        if (p < TEXTE.length) { aff(); return; }
         $('fin-texte').textContent = 'Le Dernier Glas';
         $('fin-texte').style.fontFamily = 'var(--f-titre)';
         const st = $('fin-stats');
-        st.innerHTML = '<dl style="display:contents"><dt>Classe</dt><dd>' + R.classes[jeu.classe].nom + '</dd><dt>Temps</dt><dd>' + G.util.temps(jeu.temps) + '</dd><dt>Rang</dt><dd>' + G.RPG.titre(jeu.J) + '</dd><dt>Échos de sang</dt><dd>' + G.util.format(jeu.echosTotal) + '</dd><dt>Mises à mort</dt><dd>' + jeu.tues + '</dd><dt>Plus long combo</dt><dd>×' + jeu.comboMax + '</dd><dt>Morts</dt><dd>' + jeu.morts + '</dd><dt>Difficulté</dt><dd>' + G.Reglages.difficulte().nom + '</dd></dl>' + tableCercles(jeu.parCercle || {});
+        st.innerHTML = '<dl style="display:contents"><dt>Fin</dt><dd>' + (type === 'boule' ? 'Le coup de boule' : 'La cloche') + '</dd><dt>Classe</dt><dd>' + R.classes[jeu.classe].nom + '</dd><dt>Temps</dt><dd>' + G.util.temps(jeu.temps) + '</dd><dt>Rang</dt><dd>' + G.RPG.titre(jeu.J) + '</dd><dt>Échos de sang</dt><dd>' + G.util.format(jeu.echosTotal) + '</dd><dt>Mises à mort</dt><dd>' + jeu.tues + '</dd><dt>Plus long combo</dt><dd>×' + jeu.comboMax + '</dd><dt>Morts</dt><dd>' + jeu.morts + '</dd><dt>Difficulté</dt><dd>' + G.Reglages.difficulte().nom + '</dd></dl>' + tableCercles(jeu.parCercle || {});
         st.hidden = false; $('fin-pied').hidden = true; $('b-fin-titre').hidden = false;
       };
     }
@@ -319,7 +322,7 @@
     const t = jeu.telemetrie(), zs = Object.keys(t.cercles).sort((a, b) => a - b);
     if (zs.length) {
       const pire = zs.reduce((m, z) => (t.cercles[z].morts > (m ? t.cercles[m].morts : -1) ? z : m), null);
-      h += '<section><h3>Ta nuit en chiffres</h3><p class="note-tele">Gardé sur cet appareil seulement. ' + t.fins + ' fin' + (t.fins > 1 ? 's' : '') + ' atteinte' + (t.fins > 1 ? 's' : '') +
+      h += '<section><h3>Ta nuit en chiffres</h3><p class="note-tele">Gardé sur cet appareil seulement. ' + t.fins + ' fin' + (t.fins > 1 ? 's' : '') + ' atteinte' + (t.fins > 1 ? 's' : '') + (t.finsType ? ' (cloche : ' + (t.finsType.cloche || 0) + ', coup de boule : ' + (t.finsType.boule || 0) + ')' : '') +
         (pire && t.cercles[pire].morts ? '. Le cercle qui te coûte le plus : ' + (R.zones[pire] ? R.zones[pire].nom : pire) : '') + '.</p>' +
         '<table class="table-cercles"><tr><th>Cercle</th><th>Traversées</th><th>Meilleur</th><th>Moyenne</th><th>Morts</th><th>Gardien</th></tr>' + zs.map(z => {
           const l = t.cercles[z];

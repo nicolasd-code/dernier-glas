@@ -2,6 +2,59 @@
 
 Format inspiré de [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/), numérotation [SemVer](https://semver.org/lang/fr/).
 
+## [3.7.0] « Le Coup de boule » : 2026-12-11
+
+Lots 20 et 21 : un héros qui se rit de tout, et une fin à deux voies.
+
+### Ajouté
+- **La fin à deux voies**, choisie en jouant : l'Agonisant tombé, l'arène reste fermée, sa tête roule à un bout et
+  la cloche attend à l'autre. **Haut devant la cloche** : la fin d'avant (on devient le Sonneur). Ou on prend son
+  élan d'un mur à l'autre jusqu'au **palier 5** et on fonce dans le front du dieu : **COUP DE BOULE**, impact frame,
+  le dieu éclate, la cloche se fend, première aube depuis mille ans. En dessous du palier 5, le dieu encaisse et
+  renvoie le héros comme un mur (un peu d'élan en plus), et le héros se moque de lui-même. Mourir pendant la finale
+  ramène près de la cloche, sans refaire le combat. L'écran de fin et les Chroniques notent la fin obtenue.
+- **Cris du héros** sur les gros moments (palier 5, rebond, trois mises à mort coup sur coup, gnôle) :
+  « TROP LENTS ! », « SUIVANT ! », « CUL SEC ! »… Désactivables (Paramètres → Jeu, « Cris du héros »). Le Pénitent,
+  sans langue, ne crie pas.
+- Répliques de résurrection propres à chaque classe ; le Pénitent ne revient qu'avec des gestes (« il fait un doigt
+  d'honneur vers le bas »).
+- `outils/essai-fin.js` : la finale (arène fermée, tête et cloche aux deux bouts), coup de boule trop lent puis au
+  palier 5, la cloche, la mort pendant la finale, le compte des fins.
+
+### Modifié
+- **Le ton** : le monde reste tragique, le héros ne l'est plus. Nouvelles présentations des quatre classes (le
+  Chasseur, bourreau viré pour excès de zèle ; la Saignée, chirurgienne ravie ; le Pénitent, qui se moque par
+  gestes ; la Fossoyeuse, payée à la tombe), nouvelles réponses au Prieur (« Enfin. J'ai cru que tu allais me laisser
+  pourrir là jusqu'à la fin du monde. Ah. C'est la fin du monde. »), les 28 mots devant les gardiens réécrits, les
+  répliques du héros dans les cinématiques aussi. « Comme tu m'as fait pendre ma sœur » disparaît. Les stèles et les
+  témoins restent sombres. `LORE.md` suit.
+
+## [3.6.0] « La Gnôle » : 2026-12-11
+
+Lot 18 : les verbes à pleine vitesse. Défaut constaté par le joueur : les Arts se lançaient à l'arrêt et cassaient
+l'élan. Tout se fait maintenant en courant.
+
+### Ajouté
+- **Le Hurlement** remplace les quatre Arts : le héros hurle sans ralentir, ce qui le colle est renversé et une onde
+  de choc part devant lui, toujours plus vite que lui, d'autant plus large et violente que l'élan est haut (presque
+  deux fois plus haute au palier 5). Elle étourdit, brise les boucliers et les projectiles ennemis. Chaque classe
+  garde sa touche : le tromblon du Chasseur tire dans le cri (gerbe de plombs, brise qui prend son élan), l'onde de
+  la Saignée fait éclater le sang et la soigne, celle du Pénitent rebondit deux fois sur les murs, celle de la
+  Fossoyeuse fait jaillir les morts tout du long. La Ferveur se remplit 25 % plus vite par palier d'élan.
+- **La gnôle** (le bouton Fiole) : rien de magique, de l'alcool. Une gorgée au vol, sans s'arrêter ni lâcher la
+  ruée ou le saut ; elle rend un cœur et lance la **Frénésie** : six secondes (douze avec le talent « Double
+  ration ») où l'élan monte jusqu'à **7 paliers** (IVRE, DÉLIRE ; dégâts ×4, vitesse ×6), bords de l'écran rouges qui
+  battent, musique qui s'emballe. On peut boire même en pleine santé, pour la Frénésie.
+- **Résurrection dans la flamme** : plus d'écran d'échec. À la mort, le héros revient dans une colonne de flammes à
+  la dernière cloche sonnée et lâche une réplique (20, dont « Satan n'est qu'une petite bite. » et « Encore une
+  partie de poker gagnée. »), jamais deux fois de suite. Les morts restent comptées (télémétrie, Chroniques).
+- `outils/essai-verbes.js` : Hurlement en course (vitesse gardée, onde devant, portée, taille selon l'élan,
+  projectiles brisés, touche de chaque classe), gnôle en courant, Frénésie à 7 puis retour à 5, résurrection.
+
+### Modifié
+- **L'Envers est retiré** (le code reste, éteint) ; le talent « Double Envers » devient « Double ration ».
+- Les fioles deviennent des flasques de gnôle (butin, reliques, talents, aides).
+
 ## [3.5.0] « L'Élan » : 2026-12-11
 
 Premier lot de la version 4, sous la règle d'or du joueur : « Si ça ne marche pas, as-tu essayé en allant cinq fois

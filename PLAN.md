@@ -281,7 +281,11 @@ nouvelles vitesses), à reprendre après le lot 18 quand on aura joué l'élan.
 - **Essai** `outils/essai-elan.js` : courbe d'accélération, dégâts par palier, fenêtre de rebond, pas de traversée de
   mur à ×5.
 
-### Lot 18 : les verbes à pleine vitesse (Hurlement, Gnôle, résurrection)
+### Lot 18 : les verbes à pleine vitesse (Hurlement, Gnôle, résurrection) : FAIT (3.6.0)
+
+Fait comme décrit ci-dessous ; écarts : la vitesse ne monte que d'un demi par palier au-delà de 5 (×6 au palier 7,
+au-delà on ne lit plus l'écran), la Frénésie dure 6 s, la gnôle rend un cœur. Les sprites de flasque (au lieu des
+fioles rouges) restent à dessiner.
 
 **Défaut constaté** : les Arts actuels (tromblon, Hémorragie, Sentence, Exhumation) se lancent à l'arrêt ou presque.
 Ils cassent l'élan, donc ils contredisent la règle d'or. Tout verbe doit se lancer **en pleine course** et devenir
@@ -326,7 +330,10 @@ plus fort avec la vitesse.
   coupure, branchés sur la chaîne audio actuelle ; le rock synthétisé reste en repli si un fichier manque. Budget
   d'environ 25 Mo.
 
-### Lot 20 : le ton, un héros qui se rit de tout
+### Lot 20 : le ton, un héros qui se rit de tout : FAIT (3.7.0)
+
+Fait : classes, Prieur, 28 motifs, cinématiques, résurrections (communes, par classe, gestes du Pénitent), cris en
+jeu désactivables, `LORE.md`. Reste : les aides et les menus gardent un ton neutre, à relire au prochain playtest.
 
 - **Le monde est tragique, le héros ne l'est pas.** Il est énervé, insolent, il se moque des gardiens et du Prieur.
   On oublie les drames personnels (« comme tu m'as fait pendre ma sœur » disparaît).
@@ -348,7 +355,10 @@ plus fort avec la vitesse.
   chaîne : « TROP LENT ! », « SUIVANT ! »), désactivables.
 - `LORE.md` : nouvelle règle d'écriture (le héros rit, le monde saigne) et nouvelles fiches des classes.
 
-### Lot 21 : la fin à deux voies
+### Lot 21 : la fin à deux voies : FAIT (3.7.0)
+
+Fait comme décrit, avec `outils/essai-fin.js`. La salle est l'arène de l'Agonisant (544 px, fermée) : on y prend
+l'élan par rebonds muraux. Reste : musique propre à chaque fin (lot 19).
 
 - L'Agonisant vaincu, la dernière salle est longue : la cloche d'un côté, la tête du dieu de l'autre. Le choix se
   fait **en jouant**, pas dans un menu :

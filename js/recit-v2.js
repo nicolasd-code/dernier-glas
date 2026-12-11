@@ -58,49 +58,49 @@
   R.cinematiques = {
     sonneur: [
       { qui: 'boss', texte: '… quarante ans… quarante ans que je tire…' },
-      { qui: 'heros', texte: 'Lâche la corde, Aldric.' },
+      { qui: 'heros', texte: 'Lâche la corde, Aldric. Tu sonnes faux depuis quarante ans.' },
       { qui: 'boss', texte: 'Elle ne veut pas que je la lâche. Elle veut que TU la prennes.' }
     ],
     agonisant: [
       { qui: 'boss', texte: 'TU N’AS JAMAIS BU.' },
-      { qui: 'heros', texte: 'Non.' },
+      { qui: 'heros', texte: 'Non. J’ai bu autre chose.' },
       { qui: 'boss', texte: 'ALORS TU ES LE SEUL QUI PUISSE SONNER.' }
     ],
     // Gardiens des cercles 1, 3 à 6 (lot 13)
     bouc: [
       { qui: 'boss', texte: 'Une fiole, voyageur ? Un sou. Elle guérit de tout.' },
-      { qui: 'heros', texte: 'Elle t’a guéri de quoi ?' },
+      { qui: 'heros', texte: 'Elle t’a guéri de quoi ? Pas des cornes, en tout cas.' },
       { qui: 'boss', texte: 'DE MON NOM.' }
     ],
     avare: [
       { qui: 'boss', texte: '… neuf cent douze… neuf cent treize…' },
-      { qui: 'heros', texte: 'Je ne suis pas à vendre.' },
+      { qui: 'heros', texte: 'Compte plus vite. J’ai un dieu sur le feu.' },
       { qui: 'boss', texte: 'TOUT LE MONDE A UN PRIX. LE TIEN EST DÉJÀ ÉCRIT.' }
     ],
     destrier: [
-      { qui: 'heros', texte: 'Où est ton maître ?' },
+      { qui: 'heros', texte: 'Où est ton maître ? Il a coulé ? Bravo.' },
       { qui: 'boss', texte: '(le cheval frappe le sang du sabot ; sous la surface, quelque chose remue)' },
       { qui: 'boss', texte: 'HHHRRRAAAH !' }
     ],
     heresiarque: [
       { qui: 'boss', texte: 'Tu viens le sauver ?' },
-      { qui: 'heros', texte: 'Je viens le faire taire.' },
+      { qui: 'heros', texte: 'Le sauver ? Je viens lui mettre une tête.' },
       { qui: 'boss', texte: 'ALORS J’AVAIS RAISON. ET JE NE PEUX PLUS TE LAISSER PASSER.' }
     ],
     veuve: [
       { qui: 'boss', texte: 'Tu l’as vu ? Il portait la corde de la cloche…' },
-      { qui: 'heros', texte: 'Ils sont tous partis.' },
+      { qui: 'heros', texte: 'Il est parti, ma belle. Avec la corde, en plus.' },
       { qui: 'boss', texte: 'ALORS RESTE AVEC MOI.' }
     ],
     gardien: [
-      { qui: 'heros', texte: 'Encore une porte.' },
+      { qui: 'heros', texte: 'Encore une porte. Je vais finir par la défoncer.' },
       { qui: 'boss', texte: '(la cloche de l’épreuve se met à sonner toute seule)' }
     ]
   };
 
   // Lot 16 : la scène du cachot (début de partie). Le Prieur Corvin, dernier des prêtres de l'Ordre restés en haut, sort le héros du cachot
   // (il n'a jamais bu : le Sang Clair ne le commande pas), le jette dans la rue et lui donne l'ordre à travers la grille.
-  // Il sait ce qui attend celui qui remontera (LORE.md, « la fin ») : relire ses répliques après la fin.
+  // Il sait ce qui attend celui qui remontera (LORE.md, « la fin »). Lot 20 : le héros lui répond en se moquant.
   R.cachot = {
     nom: 'Le Prieur Corvin',
     ordre: [
@@ -109,67 +109,67 @@
       'Fais-le taire. Il faut que la cloche puisse sonner de nouveau.'
     ],
     heros: {
-      chasseur: 'Et après ? Tu me feras pendre, comme tu m’as fait pendre ma sœur ?',
-      saignee: 'Des malades, en bas ? Je m’en occuperai. À ma façon.',
-      penitent: '(il frappe deux fois sa cuirasse du poing : il n’a plus de langue pour jurer)',
-      fossoyeuse: 'J’ai enterré tout un village. Je peux bien enterrer un dieu.'
+      chasseur: 'Enfin. J’ai cru que tu allais me laisser pourrir là jusqu’à la fin du monde. Ah. C’est la fin du monde.',
+      saignee: 'Une ville entière de malades, et un dieu à ouvrir ? Prieur, c’est le plus beau jour de ma vie.',
+      penitent: '(il bâille longuement, s’étire, puis fait signe au Prieur d’abréger)',
+      fossoyeuse: 'Un dieu, ça se facture combien ? Je fais un prix pour le trou.'
     },
     adieu: 'Cette grille ne se rouvrira pas. Ne remonte que pour sonner.'
   };
 
-  // Lot 16 : le dernier mot du héros devant chaque gardien, selon sa classe (dit juste avant le choc). Le Pénitent
-  // n'a plus de langue : il répond par un geste.
+  // Lot 16, réécrit au lot 20 : le dernier mot du héros devant chaque gardien, selon sa classe (dit juste avant le
+  // choc). Le héros ne pleure plus rien : il se moque. Le Pénitent n'a plus de langue : il se moque par gestes.
   R.motifs = {
     bouc: {
-      chasseur: 'J’ai pendu des hommes pour moins qu’une fiole.',
-      saignee: 'Ton remède, je l’ai vu ouvrir des ventres. Montre-moi le tien.',
-      penitent: '(il lève son épée vers le bûcher, et attend)',
-      fossoyeuse: 'Ceux que tu as guéris, c’est moi qui les ai enterrés.'
+      chasseur: 'Un sou la fiole ? Je te la rends gratuitement. Par le nez.',
+      saignee: 'Des cornes, un chapeau qui brûle… Je n’ai jamais ouvert de bouc. Tu vas être mon premier.',
+      penitent: '(il fait mine de se chauffer les mains au bûcher, puis applaudit)',
+      fossoyeuse: 'Tes clients, c’est moi qui les ai enterrés. Merci pour le travail.'
     },
     sonneur: {
-      chasseur: 'Ma sœur aussi parlait de la cloche, à la fin.',
-      saignee: 'Ta gorge est broyée depuis des jours. Tu devrais te taire.',
-      penitent: '(il pose la main sur la corde, puis la retire)',
-      fossoyeuse: 'Je t’ai creusé un trou au cimetière, Aldric. Il est encore vide.'
+      chasseur: 'Quarante ans à tirer sur une corde ? Moi, je te l’aurais passée au cou. Plus rapide.',
+      saignee: 'Ta gorge est broyée depuis des jours. Laisse-moi regarder. Avec ça.',
+      penitent: '(il se bouche les oreilles et lève les yeux au ciel)',
+      fossoyeuse: 'Je t’ai creusé un trou, Aldric. Il commence à s’impatienter.'
     },
     avare: {
-      chasseur: 'L’Ordre m’a payé chaque pendaison. Garde ta monnaie.',
-      saignee: 'Combien valait le sang de mes malades, dans ton livre ?',
-      penitent: '(il jette à ses pieds la bourse de son ordre)',
-      fossoyeuse: 'Mon village est dans tes comptes. Je viens le reprendre.'
+      chasseur: 'Note ça dans ton livre : un coup de pied, offert par la maison.',
+      saignee: 'Tant de pièces dans un seul ventre… On va voir ce qui tombe.',
+      penitent: '(il retourne ses poches vides, hausse les épaules, et tire l’épée)',
+      fossoyeuse: 'Tu me dois neuf cents tombes. Je prends en nature.'
     },
     destrier: {
-      chasseur: 'Pauvre bête. Ton maître ne reviendra pas.',
-      saignee: 'Même les chevaux ont bu. Cette ville n’a rien épargné.',
-      penitent: '(il touche l’encolure du cheval, une seule fois)',
-      fossoyeuse: 'Je ne creuse pas pour les chevaux. Pour toi, je ferai une exception.'
+      chasseur: 'Joli cheval. Dommage pour la suite.',
+      saignee: 'Un cheval noyé qui charge. J’ai vu des choses plus étranges ce matin.',
+      penitent: '(il mime un cavalier au galop, puis une chute)',
+      fossoyeuse: 'Je ne creuse pas pour les chevaux. Pour toi, je fais une exception, et un forfait.'
     },
     heresiarque: {
-      chasseur: 'L’Ordre m’a envoyé brûler des gens comme toi. J’aurais dû refuser.',
-      saignee: 'Tu avais raison. Ça ne t’a pas sauvée non plus.',
-      penitent: '(il incline la tête devant elle, puis tire l’épée)',
-      fossoyeuse: 'On t’a enterrée vivante. Moi, j’enterre les morts. Je vais finir le travail.'
+      chasseur: 'Tu avais raison sur le dieu. Tu as tort sur moi.',
+      saignee: 'Des ailes de fer et mille ans de fièvre ? Quel beau dossier.',
+      penitent: '(il bâille ostensiblement pendant qu’elle chante)',
+      fossoyeuse: 'Enterrée vivante ? Amateurs. Moi, je fais ça proprement.'
     },
     veuve: {
-      chasseur: 'Moi aussi, j’ai coupé une corde, un jour. Trop tard.',
-      saignee: 'Je ne peux plus rien pour lui. Pour toi non plus.',
-      penitent: '(il secoue lentement la tête)',
-      fossoyeuse: 'Tous ceux que j’aimais sont sous terre. Je ne reste avec personne.'
+      chasseur: 'Toutes ces cordes, et aucun nœud correct. Ça me fend le cœur.',
+      saignee: 'Ta lanterne éclaire mal. Approche, je vais voir ça de près.',
+      penitent: '(il lui tend un mouchoir, puis le reprend)',
+      fossoyeuse: 'Ton mari ? Je l’ai mis au trou la semaine dernière. Il ne se plaignait pas.'
     },
     agonisant: {
-      chasseur: 'J’ai pendu ma sœur pour toi. Tu vas me rendre ça.',
-      saignee: 'Mille ans de saignée. Il est temps que je referme.',
-      penitent: '(il lève son épée ; la lanterne tremble à peine)',
-      fossoyeuse: 'Un dieu, ça s’enterre comme le reste. Plus profond, c’est tout.'
+      chasseur: 'Mille ans d’agonie ? Je vais t’aider à conclure.',
+      saignee: 'Mille ans de saignée, et personne n’a pensé à recoudre ? Bande d’incapables.',
+      penitent: '(il pointe le dieu du doigt, et rit sans un bruit)',
+      fossoyeuse: 'Un dieu, ça s’enterre comme le reste. Faudra juste un plus grand trou.'
     }
   };
 
   // Quatrième classe (v2)
   R.classes.fossoyeuse = {
     nom: 'La Fossoyeuse', titre: 'Gardienne des Ossuaires',
-    recit: 'Elle a enterré tout son village en une nuit, seule, à la lueur des bûchers. Quand les tombes se sont rouvertes, elle a pris l’épée du seigneur qu’elle venait d’enterrer. Elle sait où frapper : elle les a vus de près.',
+    recit: 'Elle est payée à la tombe. Depuis que la cloche s’est tue, elle n’a jamais eu autant de travail, et les morts se relèvent : elle les enterre deux fois, elle facture deux fois. Elle a pris l’épée d’un seigneur qui n’en avait plus besoin.',
     verbe: 'Le saut rend la ruée',
-    armes: ['Triple saut, et chaque saut en l’air lui rend sa ruée', 'Piétinement : retomber sur un ennemi l’étourdit et rend tous les sauts. Elle saute de tête en tête', 'Exhumation (Art) : les morts jaillissent du sol tout autour d’elle et frappent. Chaque mise à mort rend de la Ferveur'],
+    armes: ['Triple saut, et chaque saut en l’air lui rend sa ruée', 'Piétinement : retomber sur un ennemi l’étourdit et rend tous les sauts. Elle saute de tête en tête', 'Hurlement (Art) : les morts jaillissent du sol tout le long de son onde de choc. Chaque mise à mort rend de la Ferveur'],
     stats: { sauts: 3, ruees: 1 }
   };
 
@@ -181,4 +181,42 @@
     heresiarque: { nom: 'Sœur Ysolde, l’Hérésiarque', texte: 'Elle a écrit que le dieu mourait, et qu’il fallait le laisser mourir. L’Ordre l’a scellée dans le fer avec ses livres. Le dieu l’a chauffée mille ans, puis lui a donné des ailes, pour qu’elle chante qu’elle avait tort.' },
     veuve: { nom: 'La Veuve à la Lanterne', texte: 'Elle cherchait son mari parmi les pendus du bois, une lanterne à la main. Elle l’a trouvé. Elle a pris la corde d’à côté. Elle respire encore, et elle cherche toujours.' }
   });
+
+  // Lot 18 : la résurrection dans la flamme. Le héros revient à la vie à la dernière cloche sonnée, et il le prend
+  // mal : il se moque de la mort, du dieu, de tout. Une réplique au hasard, jamais deux fois de suite.
+  R.resurrection = [
+    'Satan n’est qu’une petite bite.',
+    'Encore une partie de poker gagnée.',
+    'La mort ? Je l’ai fait cocue.',
+    'Même l’Enfer m’a recraché.',
+    'Le diable triche aux cartes. Moi aussi.',
+    'Saint Pierre m’a refoulé à l’entrée.',
+    'Deuxième round, les mollassons.',
+    'La Faucheuse m’a payé un verre.',
+    'Viré du Paradis ET de l’Enfer. Record.',
+    'Je reviens, j’avais oublié mon élan.',
+    'Mourir, c’est surfait.',
+    'C’est tout ? J’ai connu pire au réveil.',
+    'J’ai pissé sur le Styx. Il fume encore.',
+    'Mort ? J’appelle ça une sieste.',
+    'Pas encore, connard.',
+    'J’ai vu la lumière. Je l’ai éteinte.',
+    'Ça chatouille, le feu.',
+    'On reprend. Plus vite, cette fois.'
+  ];
+  R.resurrectionClasse = {
+    chasseur: ['On m’a déjà pendu trois fois. Ça ne prend pas.', 'Le bourreau de l’Enfer m’a demandé des conseils.'],
+    saignee: ['Je me suis recousue toute seule. Pas mal, non ?', 'Mon cœur est reparti. Je l’ai un peu aidé.'],
+    fossoyeuse: ['Je connais le chemin du cimetière. Et le chemin du retour.', 'Pas de trou pour moi. Je les fais, je n’y dors pas.'],
+    // le Pénitent n'a plus de langue : il répond par un geste, et seulement par un geste
+    penitent: ['(il sort des flammes, s’époussette, et bâille)', '(il fait un doigt d’honneur vers le bas)', '(il hausse les épaules et repart en courant)', '(il applaudit les flammes, lentement)', '(il mime : « même pas mal »)']
+  };
+
+  // Lot 20 : cris en jeu, sur les gros moments (désactivables : Paramètres → Jeu, « Cris du héros »)
+  R.cris = {
+    palier5: ['CINQ FOIS PLUS VITE !', 'TROP LENTS !', 'ON DÉCOLLE !'],
+    rebond: ['HOP !', 'MERCI LE MUR !', 'RETOUR À L’ENVOYEUR !'],
+    tuerie: ['SUIVANT !', 'AU SUIVANT !', 'QUI EN VEUT ?', 'TROP FACILE !'],
+    frenesie: ['À LA VÔTRE !', 'CUL SEC !', 'ENCORE UNE !']
+  };
 })(window.G);

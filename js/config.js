@@ -29,7 +29,7 @@
   // Libellés français des actions, dans l'ordre d'affichage de l'écran de remappage.
   const ACTIONS_LIBELLES = [
     ['gauche', 'Aller à gauche'], ['droite', 'Aller à droite'], ['haut', 'Viser en haut / interagir'], ['bas', 'Viser en bas / descendre'],
-    ['saut', 'Sauter'], ['frappe', 'Art (frappe classique : frapper, maintenir pour l’Art)'], ['ruee', 'Ruée'], ['art', 'Art'], ['fiole', 'Boire une fiole'], ['pause', 'Pause']
+    ['saut', 'Sauter'], ['frappe', 'Art (frappe classique : frapper, maintenir pour l’Art)'], ['ruee', 'Ruée'], ['art', 'Art'], ['fiole', 'Gnôle (boire, Frénésie)'], ['pause', 'Pause']
   ];
 
   // ---------------------------------------------------------------- réglages et bornes
@@ -48,6 +48,7 @@
     vitesse: { type: 'choix', defaut: 'nerveuse', choix: ['normale', 'nerveuse', 'frenetique'] }, // lot 15
     flashs: { type: 'oui', defaut: true },          // éclairs plein écran et impact frames (désactivable : photosensibilité)
     cinematiques: { type: 'oui', defaut: true },
+    cris: { type: 'oui', defaut: true },            // lot 20 : cris du héros sur les gros moments
     afficherDegats: { type: 'oui', defaut: false },
     frappe: { type: 'oui', defaut: false },          // v3 : frappe classique ; sinon la ruée est la seule attaque
     tailleBoutons: { type: 'choix', defaut: 'grande', choix: ['normale', 'grande', 'enorme'] }, // v3 : boutons tactiles

@@ -2,7 +2,7 @@
 
 > *Il n'y aura pas d'aube. Chasse quand même.*
 
-**Version 3.5.0 « L'Élan »** · jeu d'action-plateforme en pixel art, gothique et sanglant, jouable dans le
+**Version 3.7.0 « Le Coup de boule »** · jeu d'action-plateforme en pixel art, gothique et sanglant, jouable dans le
 navigateur (ordinateur, téléphone, manette). Le Chasseur, les ennemis, cinq gardiens et les décors des six premiers
 cercles sont dessinés par Luis Zuno (GothicVania, domaine public), les trois autres classes par LuizMelo (CC0) ; le reste, les effets, les sons et la musique
 (du rock : guitares saturées, basse, batterie, tout synthétisé) sont produits par le code.
@@ -24,7 +24,7 @@ Tu es l'un des derniers chasseurs. Tu descends aussi, cercle après cercle, jusq
    **rang de style** (D → SSS) aussi, et il récompense la *variété*.
 3. **Fouiller les hauteurs** : trois **ex-voto** d'argent sont cachés par cercle. Quatre ex-voto = un cœur de plus.
 4. **Se reposer** dans les **zones calmes** (le seuil et des sanctuaires) : aucun ennemi n'y entre, la partie y est
-   sauvegardée, la cloche y rend les cœurs et les fioles.
+   sauvegardée, la cloche y rend les cœurs et la gnôle.
 5. **Communier** à l'autel : dépenser ses échos pour monter en rang (Force, Vigueur, Célérité, Foi) et éveiller des
    talents. Le héros change d'apparence avec ce qu'il devient.
 6. **Affronter le gardien** du cercle (un par cercle, deux phases chacun), choisir une relique, descendre.
@@ -50,12 +50,12 @@ Toutes les classes ont **la même vitesse, les mêmes dégâts et 5 cœurs**. Ce
 
 Base commune : **double saut** et **une ruée** en l'air. Chaque classe change une règle du mouvement :
 
-| Classe | Règle de mouvement | Geste en plus | Art (jauge de Ferveur pleine) | Trace de ruée |
+| Classe | Règle de mouvement | Geste en plus | Hurlement (Art, jauge de Ferveur pleine) | Trace de ruée |
 |--------|--------------------|---------------|-------------------------------|---------------|
-| **Le Chasseur** | **Double ruée** (2 ruées en l'air), recharge plus courte | — | Tromblon | entailles en X |
-| **La Saignée** | **Grande ruée** : va deux fois plus loin | **Suspension** : une ruée qui touche la fige en l'air | Hémorragie (soigne) | brume de sang |
-| **Le Pénitent** | **La ruée rend les sauts** | **Météore** (ruée vers le bas, onde de choc), **Ricochet** sur les murs, brise les boucliers | Sentence | rayons dorés |
-| **La Fossoyeuse** | **Triple saut**, et **le saut rend la ruée** | **Piétinement** : retomber sur un ennemi l'étourdit et rend les sauts | Exhumation | feux follets et mottes |
+| **Le Chasseur** | **Double ruée** (2 ruées en l'air), recharge plus courte | — | le tromblon tire dans le cri | entailles en X |
+| **La Saignée** | **Grande ruée** : va deux fois plus loin | **Suspension** : une ruée qui touche la fige en l'air | le sang éclate et la soigne | brume de sang |
+| **Le Pénitent** | **La ruée rend les sauts** | **Météore** (ruée vers le bas, onde de choc), **Ricochet** sur les murs, brise les boucliers | l'onde rebondit deux fois sur les murs | rayons dorés |
+| **La Fossoyeuse** | **Triple saut**, et **le saut rend la ruée** | **Piétinement** : retomber sur un ennemi l'étourdit et rend les sauts | les morts jaillissent le long de l'onde | feux follets et mottes |
 
 ### Ce qui rend le combat nerveux
 
@@ -63,12 +63,19 @@ Base commune : **double saut** et **une ruée** en l'air. Chaque classe change u
   ennemis ou plus déclenche une **impact frame** (écran noir, silhouettes blanches, entaille rouge).
 - **Ruée vers le bas** sur des pics ou un ennemi : on **rebondit** (pogo).
 - **Cœurs** : un coup coûte 1 cœur, un gros coup 2. **Riposte** : toucher vite après avoir été blessé rend un
-  demi-cœur. **Bain de sang** (inspiré d'*Ultrakill*) : tuer au contact rend un quart de cœur. **Fiole** : 2 cœurs,
-  bue seule au dernier cœur.
-- **Frénésie** : chaque mise à mort rapproche de +30 % de vitesse ; tuer vite garde la Frénésie (traînée rouge).
+  demi-cœur. **Bain de sang** (inspiré d'*Ultrakill*) : tuer au contact rend un quart de cœur.
+- **L'élan** (3.5) : de ×1 à ×5 de vitesse en fonçant, dégâts jusqu'à ×3, rebond mural (voir Commandes).
+- **Le Hurlement** (3.6) : l'Art se lance en pleine course ; une onde de choc part devant, plus large et plus
+  violente avec l'élan, renverse, étourdit, brise boucliers et projectiles.
+- **La gnôle** (3.6) : se boit en courant, rend un cœur et lance la **Frénésie** : l'élan monte jusqu'à **7 paliers**
+  (dégâts ×4) pendant six secondes, bords de l'écran rouges. Bue seule au dernier cœur.
 - **Le sang** : les plaies pulsent en geysers, le héros se couvre du sang des autres, qui goutte et laisse des
   empreintes ; tout reste collé au décor.
-- **L'Envers** : à la mort, on bascule une fois dans un monde-reflet ; faucher assez d'âmes ramène à la vie.
+- **La mort** (3.6) : pas d'écran d'échec. Le héros revient dans une colonne de flammes à la dernière cloche
+  sonnée, lâche une réplique (« Satan n'est qu'une petite bite. », « Encore une partie de poker gagnée. »…) et
+  repart. L'Envers n'existe plus.
+- **Deux fins** (3.7) : l'Agonisant tombé, sonner la cloche (Haut devant elle)… ou prendre son élan d'un mur à
+  l'autre jusqu'au palier 5 et finir le dieu d'un **coup de boule**.
 - **Pièges** que l'on peut retourner contre les ennemis (jets de flammes, broyeurs, pics rétractables).
 
 ### Le monde raconte
@@ -91,7 +98,7 @@ Base commune : **double saut** et **une ruée** en l'air. Chaque classe change u
 | Sauter (saut mural, sauts en l'air selon la classe) | Espace ou K | A | bouton Saut |
 | **Ruée = attaque** (+ direction, 8 directions) | L ou Maj gauche | B ou RB | bouton Ruée |
 | Art (jauge pleine) | J, X, I ou E | X, Y ou RT | bouton Art |
-| Boire une fiole | F ou R (automatique au dernier cœur) | LB | automatique |
+| Boire la gnôle (Frénésie) | F ou R (automatique au dernier cœur) | LB | bouton Gnôle |
 | Communier à l'autel | Haut devant l'autel | haut | stick vers le haut |
 | Pause / passer une cinématique | Échap ou P | Start | bouton pause / toucher |
 | Menus | Tab, Entrée, Échap | croix ou stick, A valider, B retour | toucher |
@@ -101,7 +108,7 @@ fort (×3 au palier 5). Un mur heurté lancé laisse un quart de seconde pour **
 sens sans rien perdre. S'arrêter, faire demi-tour lancé ou rater un rebond fait retomber l'élan.
 
 Toutes les touches se changent dans **Paramètres → Commandes** (les boutons de la souris et la molette aussi ;
-préréglage « Clavier + souris » : clic gauche Ruée, clic droit Art, clic molette Fiole). Les touches sont lues par position physique
+préréglage « Clavier + souris » : clic gauche Ruée, clic droit Art, clic molette Gnôle). Les touches sont lues par position physique
 (`KeyboardEvent.code`) : ZQSD sur AZERTY et WASD sur QWERTY sont le même réglage. Pour retrouver l'ancienne
 **frappe** au corps à corps (bouton Frappe, Art en le maintenant), activer **Paramètres → Jeu → Frappe classique**.
 
@@ -109,7 +116,7 @@ préréglage « Clavier + souris » : clic gauche Ruée, clic droit Art, clic mo
 
 - **Jeu** : **difficulté** (Chasse facile : coups deux fois moins lourds, monstres −20 %, gardiens −25 % ;
   Ordinaire ; Nuit sans fin : coups ×1,5, monstres +30 %, gardiens +25 %), **vitesse du jeu** (normale, nerveuse
-  +15 % par défaut, frénétique +30 %), aide au saut (stricte, normale, généreuse : *coyote time* et mémoire du saut), **rebond sur les murs** (fenêtre courte, normale, large), intensité du sang
+  +15 % par défaut, frénétique +30 %), aide au saut (stricte, normale, généreuse : *coyote time* et mémoire du saut), **rebond sur les murs** (fenêtre courte, normale, large), **cris du héros**, intensité du sang
   (sobre, abondant, carnage par défaut, déluge), sprites dessinés, décors dessinés, cinématiques, chiffres de dégâts, frappe classique.
 - **Audio** : volume général, musique, effets sonores, **style de musique** (rock par défaut, ou l'orgue d'avant).
 - **Commandes** : remappage complet, deux touches par action, boutons de souris et molette compris.
@@ -234,6 +241,8 @@ node outils/essai-gardiens.js       # les sept gardiens, --captures pour des ima
 node outils/essai-difficulte.js
 node outils/essai-cachot.js        # la scène du cachot (début de partie)
 node outils/essai-elan.js          # l'élan : accélération, dégâts, rebond mural, murs à pleine vitesse
+node outils/essai-verbes.js        # Hurlement, gnôle et Frénésie, résurrection dans la flamme
+node outils/essai-fin.js           # la fin à deux voies : la cloche ou le coup de boule
 ```
 
 Essais dans le vrai jeu : zone calme, autel et RPG, sauvegarde et migrations, stèle, témoin, ex-voto, « Je suis
@@ -253,7 +262,7 @@ Dessine la carte d'un cercle (`outils/captures/carte-3.png`) : zones calmes en v
 
 ## Version
 
-**3.5.0 « L'Élan »** : voir [CHANGELOG.md](CHANGELOG.md) pour le détail, et [PLAN.md](PLAN.md) pour la
+**3.7.0 « Le Coup de boule »** : voir [CHANGELOG.md](CHANGELOG.md) pour le détail, et [PLAN.md](PLAN.md) pour la
 méthode et la suite.
 
 La numérotation suit [SemVer](https://semver.org/lang/fr/) : majeur quand la sauvegarde ou la structure du jeu change,

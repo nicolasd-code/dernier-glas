@@ -26,6 +26,7 @@
       { type: 'bascule', cle: 'spritesDessines', nom: 'Sprites dessinés', aide: 'Oui : héros et monstres dessinés par Luis Zuno (GothicVania, domaine public). Non : les sprites faits en code, plus petits.' },
       { type: 'bascule', cle: 'decorsDessines', nom: 'Décors dessinés', aide: 'Oui : les fonds des cercles sont tirés des décors GothicVania (Luis Zuno), recolorés. Non : les fonds faits en code.' },
       { type: 'bascule', cle: 'frappe', nom: 'Frappe classique', aide: 'Non (conseillé) : la ruée est ta seule attaque, et le bouton Frappe lance l’Art. Oui : la frappe d’avant revient.' },
+      { type: 'bascule', cle: 'cris', nom: 'Cris du héros', aide: 'De courtes répliques sur les gros moments : palier 5, rebond, tuerie en série, gnôle.' },
       { type: 'bascule', cle: 'cinematiques', nom: 'Cinématiques', aide: 'Les courtes scènes avant les gardiens. Toujours passables d’un toucher.' },
       { type: 'bascule', cle: 'afficherDegats', nom: 'Chiffres de dégâts', aide: 'Affiche les dégâts infligés au-dessus des ennemis.' }
     ] },
@@ -75,7 +76,7 @@
     }
     h += '</tbody></table>';
     h += '<div class="actions"><button type="button" class="bouton petit" data-reinit-touches>Touches par défaut</button> <button type="button" class="bouton petit" data-touches-souris>Clavier + souris</button></div>';
-    h += '<p class="param-aide">Tactile : pouce gauche pour bouger, boutons à droite. Manette : A saut, B ou RB ruée (c’est l’attaque), X, Y ou RT Art (X frappe si « Frappe classique »), LB fiole, Start pause. Dans les menus : croix ou stick pour choisir, A valider, B retour.</p>';
+    h += '<p class="param-aide">Tactile : pouce gauche pour bouger, boutons à droite. Manette : A saut, B ou RB ruée (c’est l’attaque), X, Y ou RT Art (X frappe si « Frappe classique »), LB gnôle, Start pause. Dans les menus : croix ou stick pour choisir, A valider, B retour.</p>';
     return h;
   }
 
