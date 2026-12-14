@@ -2,7 +2,7 @@
 
 > *Il n'y aura pas d'aube. Chasse quand même.*
 
-**Version 3.7.0 « Le Coup de boule »** · jeu d'action-plateforme en pixel art, gothique et sanglant, jouable dans le
+**Version 3.8.0 « Le Grand Monde »** · jeu d'action-plateforme en pixel art, gothique et sanglant, jouable dans le
 navigateur (ordinateur, téléphone, manette). Le Chasseur, les ennemis, cinq gardiens et les décors des six premiers
 cercles sont dessinés par Luis Zuno (GothicVania, domaine public), les trois autres classes par LuizMelo (CC0) ; le reste, les effets, les sons et la musique
 (du rock : guitares saturées, basse, batterie, tout synthétisé) sont produits par le code.
@@ -17,8 +17,10 @@ Tu es l'un des derniers chasseurs. Tu descends aussi, cercle après cercle, jusq
 
 ### La boucle de jeu
 
-1. **Descendre** un cercle : trois à cinq rangées qui descendent en zigzag ou en cascade, reliées par des puits (droits
-   ou à chicanes). Le plan change à chaque cercle. Plus on descend, plus il fait noir.
+1. **Dévaler** un cercle : une seule longue route (35 à 50 morceaux, trois fois la v4) qui plonge par des **pentes**
+   (escaliers, corniches, fosses, toboggans) faites pour courir à pleine vitesse, avec des montées de temps en temps.
+   Pas de puits ni de chute verticale. Des **chemins annexes** (routes hautes, grottes) cachent fioles et ex-voto. Le
+   plan change à chaque cercle. Plus on descend, plus il fait noir.
 2. **Foncer** : la **ruée est l'attaque**. On traverse les ennemis, chaque ruée qui touche rend la ruée et les sauts,
    et les ruées s'enchaînent en combo : **Coupure → Revers → Estoc**. Le combo multiplie les *échos de sang* ; le
    **rang de style** (D → SSS) aussi, et il récompense la *variété*.
@@ -161,7 +163,7 @@ js/
   entree.js           clavier (remappable), commandes tactiles, manette (jeu et menus), vibrations
   recit.js            textes v1 : prologue, classes, cercles, bestiaire, reliques, fin
   recit-v2.js         textes v2 et v3 : stèles, témoins, sanctuaires, cinématiques, Fossoyeuse, verbes des classes
-  niveaux.js          morceaux de niveau (ASCII) et plans de descente variés (zigzag, cascade, puits)
+  niveaux.js          morceaux de niveau (ASCII), pentes générées et plan de la route de chaque cercle
   decor.js            ambiances, fonds (dessinés ou procéduraux), tuiles et sols des sept cercles
   decors-donnees.js   calques et tuiles des fonds dessinés (produit par outils/decors.py)
   monde.js            construction d'un cercle, tuiles, collisions, pièges du décor, pose des ex-voto
@@ -256,13 +258,13 @@ retombée, dégâts par palier, rebond mural réussi et manqué, murs à pleine 
 node outils/carte.js 3
 ```
 
-Dessine la carte d'un cercle (`outils/captures/carte-3.png`) : zones calmes en vert, puits en bleu, arène en violet…
+Dessine la carte d'un cercle (`outils/captures/carte-3.png`) : zones calmes en vert, chemins annexes en bleu, arène en violet…
 
 ---
 
 ## Version
 
-**3.7.0 « Le Coup de boule »** : voir [CHANGELOG.md](CHANGELOG.md) pour le détail, et [PLAN.md](PLAN.md) pour la
+**3.8.0 « Le Grand Monde »** : voir [CHANGELOG.md](CHANGELOG.md) pour le détail, et [PLAN.md](PLAN.md) pour la
 méthode et la suite.
 
 La numérotation suit [SemVer](https://semver.org/lang/fr/) : majeur quand la sauvegarde ou la structure du jeu change,

@@ -397,7 +397,7 @@ Ce que le joueur a dit, point par point, et ce qu'on en fait :
 | 9 | plus de chemins annexes | routes hautes, grottes, salles cachées avec récompense |
 | 10 | envoyer les liens des musiques | fait : le joueur choisit (lot 19) |
 
-### Lot 23 : le grand monde (points 1, 2, 3, 5, 9)
+### Lot 23 : le grand monde (points 1, 2, 3, 5, 9) : FAIT (3.8.0)
 
 - Plus de puits ni de descentes verticales : un cercle est **une seule route** dans un sens, qui descend par des
   **pentes** (escaliers longs, corniches, fosses à sauter, sols qui cèdent), faites pour courir à ×5.

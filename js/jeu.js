@@ -27,7 +27,7 @@
   });
 
   // Version du format de sauvegarde. À incrémenter à chaque changement de forme, avec une migration dans migrer().
-  const VERSION_SAUVE = 3;
+  const VERSION_SAUVE = 4;
 
   // ---------------------------------------------------------------- taille de l'écran
   function dimensionner() {
@@ -70,7 +70,7 @@
   addEventListener('orientationchange', () => setTimeout(dimensionner, 120));
 
   // « Décors dessinés » changé en cours de partie : on repeint les morceaux du cercle (les fonds suivent seuls)
-  G.Reglages.ecouter(cle => { if (cle === 'decorsDessines' && jeu.niv) for (const m of jeu.niv.morceaux) m.image = G.Decor.peindreMorceau(jeu.niv, m); });
+  G.Reglages.ecouter(cle => { if (cle === 'decorsDessines' && jeu.niv) G.Monde.oublierImages(jeu.niv); });
 
   function assurerFonds() {
     const cle = jeu.zone + ':' + VW + 'x' + VH + ':' + G.Decor.cle(jeu.zone);
@@ -98,6 +98,8 @@
   //               parCercle:{ cercle: {temps, morts, gardien} } (lot 14, facultatif) }
   // Une sauvegarde v1 (4 zones, sans profil) est migrée : son ancienne zone 4 (la Gorge) devient le cercle 7.
   // v2 → v3 : les énigmes n'existent plus (champ « enigmes » oublié), les ex-voto commencent vides.
+  // v3 → v4 (lot 23, le grand monde) : les cercles n'ont plus le même plan ; la cloche enregistrée n'existe plus, on
+  // reprend au seuil du cercle (point oublié). Le reste (classe, niveau, reliques, ex-voto) est gardé.
   function migrer(sauve) {
     if (!sauve || !sauve.classe) return null;
     const v = sauve.version || 1;
@@ -106,6 +108,7 @@
       if (sauve.zone === 4) sauve.zone = G.Niveaux.NB_CERCLES;
     }
     if ((sauve.version || 1) < 3) { sauve = Object.assign({}, sauve, { version: 3, exvoto: {} }); delete sauve.enigmes; }
+    if (sauve.version < 4) sauve = Object.assign({}, sauve, { version: 4, point: null });
     if (!G.Sprites.heros[sauve.classe]) return null; // classe retirée : sauvegarde inutilisable
     sauve.zone = U.clamp(sauve.zone | 0 || 1, 1, G.Niveaux.NB_CERCLES);
     return sauve;
@@ -684,12 +687,14 @@
     g.globalAlpha = 0.35;
     const b = fonds.brume, bo = -((camX * 0.5 + jeu.t * 6) % b.width);
     for (let x = Math.round(bo) - b.width; x < VW + 2; x += b.width) g.drawImage(b, x, Math.round(VH * 0.55 + (refY - camY) * 0.4));
-    // plus on descend, plus le lointain s'assombrit (rangée 0 : surface ; rangée 2 : le fond du cercle)
-    g.globalAlpha = Math.min(0.6, (mc.rangee || 0) * 0.24); g.fillStyle = '#000000'; g.fillRect(0, 0, VW + 2, VH + 2);
+    // plus on descend, plus le lointain s'assombrit (v5 : selon la profondeur réelle du morceau, 0 au seuil, 1 au fond)
+    g.globalAlpha = Math.min(0.6, (mc.profondeur || 0) * 0.6); g.fillStyle = '#000000'; g.fillRect(0, 0, VW + 2, VH + 2);
     g.globalAlpha = 1;
     g.restore();
-    // décor des morceaux
+    // décor des morceaux (peints à l'approche, lot 23)
+    G.Monde.preparer(niv, cx, VW);
     for (const m of niv.morceaux) {
+      if (!m.image) continue;
       const x = m.x0 * T - cx;
       if (x > VW + 2 || x + m.w * T < -2) continue;
       const iy = m.imgY - cy;

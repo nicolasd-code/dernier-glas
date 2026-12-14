@@ -60,7 +60,7 @@ const { servir } = require('./serveur');
   const apres = await page.evaluate(() => ({ rang: G.Jeu.J.profil.rang, force: G.Jeu.J.profil.points.force, talents: Array.from(G.Jeu.J.rpg.talents), msg: document.getElementById('autel-message').textContent, sauve: JSON.parse(localStorage.getItem(Object.keys(localStorage).find(k => /partie/.test(k)))) }));
   verifier(apres.rang === 3 && apres.force === 3, 'trois rangs achetés en Force (' + apres.rang + ')');
   verifier(apres.talents.includes('execution'), 'le talent du palier 3 est éveillé (' + apres.msg + ')');
-  verifier(apres.sauve && apres.sauve.version === 3 && apres.sauve.profil.points.force === 3, 'la sauvegarde v3 contient le profil');
+  verifier(apres.sauve && apres.sauve.version === 4 && apres.sauve.profil.points.force === 3, 'la sauvegarde v4 contient le profil');
   await page.click('#b-autel-fermer'); await attendre(100);
   verifier(await page.evaluate(() => G.Jeu.etat === 'jeu'), 'fermer l’autel rend la main');
 
@@ -150,9 +150,11 @@ const { servir } = require('./serveur');
     G.stock.ecrire('partie', { classe: 'saignee', zone: 4, echos: 120, tues: 3, morts: 1, temps: 50, comboMax: 4, reliques: [], graine: 42 });
     return G.Jeu.lireSauvegarde();
   });
-  verifier(migree && migree.version === 3 && migree.zone === 7 && migree.echosTotal === 120 && !!migree.exvoto, 'une sauvegarde v1 est migrée (zone 4 → cercle 7, v3)');
+  verifier(migree && migree.version === 4 && migree.zone === 7 && migree.echosTotal === 120 && !!migree.exvoto, 'une sauvegarde v1 est migrée (zone 4 → cercle 7, v4)');
   const v2 = await page.evaluate(() => { G.stock.ecrire('partie', { version: 2, classe: 'penitent', zone: 3, echos: 10, reliques: [], graine: 7, profil: null, enigmes: [2] }); return G.Jeu.lireSauvegarde(); });
-  verifier(v2 && v2.version === 3 && !v2.enigmes && v2.exvoto && v2.zone === 3, 'une sauvegarde v2 est migrée en v3 (énigmes oubliées, ex-voto vides)');
+  verifier(v2 && v2.version === 4 && !v2.enigmes && v2.exvoto && v2.zone === 3, 'une sauvegarde v2 est migrée en v4 (énigmes oubliées, ex-voto vides)');
+  const v3 = await page.evaluate(() => { G.stock.ecrire('partie', { version: 3, classe: 'chasseur', zone: 5, echos: 10, reliques: [], graine: 7, point: { x: 999, y: 99 }, exvoto: { 2: [0] } }); return G.Jeu.lireSauvegarde(); });
+  verifier(v3 && v3.version === 4 && v3.point === null && v3.exvoto[2][0] === 0, 'une sauvegarde v3 est migrée en v4 (grand monde : on reprend au seuil du cercle)');
   await page.evaluate(s => G.Jeu.continuer(s), migree); await attendre(200);
   verifier(await page.evaluate(() => G.Jeu.zone === 7 && G.Jeu.classe === 'saignee' && G.Jeu.etat === 'jeu'), 'la partie migrée se reprend');
 

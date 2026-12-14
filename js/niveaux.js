@@ -1,15 +1,11 @@
 /*
  * Le Dernier Glas : les morceaux de niveaux, dessinés à la main, et le plan de chaque cercle.
  *
- * STRUCTURE D'UN CERCLE (v3) : une descente, image des cercles de l'Enfer de Dante.
- *   rangée 0  →→→→→→→→→→→→→→ ┐        Chaque rangée se parcourt dans un sens, puis un puits
- *                            │ puits  fait descendre le joueur à la rangée suivante, qui
- *   ┌ ←←←←←←←←←←←←←←←← rangée 1        repart dans l'autre sens (zigzag) ou dans le même (cascade :
- *   │ puits                           le puits traverse). 3 à 5 rangées ; des sanctuaires (zone
- *   └ →→→→→→→→→→ ┐                    calme : cloche, autel, sauvegarde) en tête de rangée.
- *                │ puits
- *                └ →→→→→ (gardien) → porte
- * plan() décrit les rangées ; monde.js les place dans la grille et creuse les puits (puits() ci-dessous).
+ * STRUCTURE D'UN CERCLE (v5, lot 23) : une seule longue route, dans un sens, qui plonge vers le gardien.
+ *   seuil →→ pente ↘ plat →→ pente ↘↘ montée ↗ … sanctuaire →→ pente ↘ … ↘ arène du gardien → porte
+ * Plus de puits ni de descente verticale (playtest de la 3.7) : on dévale des pentes générées (pente() ci-dessous),
+ * qui portent souvent un chemin annexe (route haute ou grotte). Les montées restent. Environ 35 à 45 morceaux.
+ * plan() décrit la route ; monde.js la place dans la grille.
  *
  * MORCEAUX : 20 rangées (complétées à 26 par le haut) ; le sol est aux 3 dernières rangées et les bords (colonnes 0
  * et dernière) sont libres sur les 5 rangées au-dessus du sol : tout morceau se raccorde à tout autre, même en miroir.
@@ -386,30 +382,96 @@
       SOL, SOL, SOL] }
   ];
 
-  // Puits : relie la sortie d'une rangée (en haut) à l'entrée de la suivante (en bas).
-  //   hautSol : rangée locale du sol du couloir d'arrivée ; basSol : rangée locale du sol de sortie ;
-  //   entree, sortie : côté ('g' ou 'd') où s'ouvrent le couloir d'arrivée et celui de sortie. Même côté : la rangée
-  //   suivante repart en sens inverse (zigzag) ; côtés opposés : elle continue dans le même sens (cascade, v3).
-  //   Des corniches alternées tous les 4 ou 5 rangs permettent de remonter (on n'est jamais coincé en bas).
-  const PUITS_L = 12;
-  function puits(hautSol, basSol, entree, sortie, rng) {
-    const W = PUITS_L, H = basSol + 3, g = [];
-    for (let y = 0; y < H; y++) g.push(new Array(W).fill('#'));
-    const creuser = (y0, y1, x0, x1) => { for (let y = y0; y <= y1; y++) for (let x = x0; x <= x1; x++) if (g[y]) g[y][x] = '.'; };
-    const couloir = (sol, cote) => creuser(sol - 5, sol - 1, cote === 'g' ? 0 : 2, cote === 'g' ? W - 3 : W - 1);
-    couloir(hautSol, entree);                            // couloir d'arrivée
-    creuser(hautSol - 5, basSol - 1, 2, W - 3);          // le puits
-    couloir(basSol, sortie);                             // couloir de sortie
-    let gauche = rng() < 0.5;
-    const pas = rng() < 0.5 ? 4 : 5;
-    for (let y = hautSol + 3; y < basSol - 3; y += pas) { // corniches
-      const x0 = gauche ? 2 : W - 7;
-      for (let x = x0; x < x0 + 5; x++) g[y][x] = '=';
-      gauche = !gauche;
+  // ---------------------------------------------------------------- pentes (v5, lot 23)
+  // Le joueur ne descend plus par des puits : il dévale. Une pente entre en haut à gauche et sort en bas à droite
+  // (miroir pour l'autre sens) ; elle est générée (largeur, dénivelé, style) et porte souvent un chemin annexe :
+  //   - route haute : des planches qui restent en l'air pendant que le sol plonge, une fiole au bout ;
+  //   - grotte : une poche sous la route (on y tombe par un trou, on en ressort en sautant à travers des planches).
+  // Styles : escalier (marches d'une tuile), corniches (paliers et ressauts de 3 ou 4), fosses (paliers coupés de fosses
+  // à pics qu'on saute à pleine vitesse), toboggan (marche toutes les deux colonnes : pour prendre l'élan).
+  const STYLES_PENTE = ['escalier', 'corniches', 'fosses', 'toboggan', 'corniches', 'escalier'];
+  const LIBRE_PENTE = 20; // rangées libres au-dessus du sol d'entrée
+  function pente(rng, opts) {
+    opts = opts || {};
+    const style = opts.style || STYLES_PENTE[Math.floor(rng() * STYLES_PENTE.length)];
+    const W = opts.w || (40 + 4 * Math.floor(rng() * 7));           // 40 à 64 tuiles
+    let D = opts.d || (style === 'toboggan' ? 10 + Math.floor(rng() * 10) : 6 + Math.floor(rng() * 12));
+    const TOP = LIBRE_PENTE, H = TOP + D + 3;
+    const g = [];
+    for (let y = 0; y < H; y++) g.push(new Array(W).fill('.'));
+    // profil du sol : sol[x] = rangée de la surface (pierre) ; il ne fait que descendre
+    const sol = new Array(W).fill(TOP);
+    const plats = []; // paliers [x0, x1, rangée]
+    const marges = 3, utile = W - 2 * marges;
+    let ressauts = [];
+    if (style === 'escalier' || style === 'toboggan') {
+      const pas = style === 'toboggan' ? 2 : Math.max(2, Math.floor(utile / D));
+      let n = Math.min(D, Math.floor(utile / pas));
+      D = n;
+      for (let i = 0; i < n; i++) ressauts.push([marges + Math.floor((i + 0.5) * utile / n), 1]);
+    } else {
+      // paliers séparés par des ressauts de 2 à 4 tuiles
+      let reste = D;
+      while (reste > 0) { const h = Math.min(reste, 2 + Math.floor(rng() * 3)); ressauts.push([0, h]); reste -= h; }
+      const n = ressauts.length;
+      ressauts.forEach((r, i) => { r[0] = marges + Math.floor((i + 0.5 + (rng() - 0.5) * 0.4) * utile / n); });
     }
-    g[hautSol - 1][entree === 'g' ? W - 4 : 3] = 'L'; g[basSol - 1][sortie === 'g' ? W - 4 : 3] = 'L';
-    if (basSol - hautSol > 14) g[Math.floor((hautSol + basSol) / 2)][Math.floor(W / 2)] = 'F';
-    return g.map(r => r.join(''));
+    let niveau = TOP, k = 0, debutPlat = 0;
+    for (let x = 0; x < W; x++) {
+      while (k < ressauts.length && ressauts[k][0] === x) { if (x - debutPlat >= 4) plats.push([debutPlat, x - 1, niveau]); niveau += ressauts[k][1]; debutPlat = x; k++; }
+      sol[x] = niveau;
+    }
+    if (W - debutPlat >= 4) plats.push([debutPlat, W - 1, niveau]);
+    const finalH = niveau;
+    // on recale la hauteur réelle (l'escalier a pu raccourcir le dénivelé)
+    while (g.length > finalH + 3) g.shift();
+    const Hf = g.length;
+    for (let x = 0; x < W; x++) for (let y = sol[x]; y < Hf; y++) g[y][x] = '#';
+    const libre = (x, y) => g[y] && g[y][x] === '.';
+    const poser = (x, y, c) => { if (y >= 0 && y < Hf && x > 0 && x < W - 1 && g[y][x] === '.') g[y][x] = c; };
+    // fosses : un trou de 3 à 5 tuiles, deux de profondeur, des pics au fond
+    if (style === 'fosses') for (const [x0, x1, y] of plats) {
+      if (x1 - x0 < 12 || x0 < 4 || x1 > W - 5) continue;
+      const larg = 3 + Math.floor(rng() * 3), fx = x0 + 3 + Math.floor(rng() * (x1 - x0 - 6 - larg));
+      for (let x = fx; x < fx + larg; x++) { g[y][x] = '.'; g[y + 1][x] = '^'; }
+    }
+    // chemin annexe
+    const annexe = opts.annexe !== undefined ? opts.annexe : rng() < 0.7 ? (rng() < 0.55 ? 'route' : 'grotte') : null;
+    let annexeFait = null;
+    if ((annexe === 'route' || (annexe === 'grotte' && style === 'fosses')) && finalH - TOP >= 6) {
+      // planches qui restent à 4 tuiles au-dessus du sol d'entrée, espacées de 3 à 5 ; une fiole au bout
+      const yR = TOP - 4;
+      let x = 4 + Math.floor(rng() * 3), dernier = null;
+      while (x < W - 10) {
+        const l = 3 + Math.floor(rng() * 3);
+        for (let i = 0; i < l; i++) poser(x + i, yR, '=');
+        dernier = [x, l];
+        x += l + 3 + Math.floor(rng() * 3);
+        if (sol[x] - yR > 12 && rng() < 0.35) break; // la route s'arrête au-dessus du vide
+      }
+      if (dernier) { poser(dernier[0] + dernier[1] - 1, yR - 1, 'P'); if (rng() < 0.5) poser(dernier[0], yR - 1, 'E'); annexeFait = 'route'; }
+    } else if (annexe === 'grotte' && style !== 'fosses') {
+      // le plus long palier qui a assez de pierre dessous
+      const p = plats.filter(([x0, x1, y]) => x1 - x0 >= 12 && x0 >= 3 && x1 <= W - 4 && y + 5 <= Hf - 1).sort((a, b) => (b[1] - b[0]) - (a[1] - a[0]))[0];
+      if (p) {
+        const [x0, x1, y] = p, gx0 = x0 + 2, gx1 = x1 - 2;
+        for (let yy = y + 1; yy <= y + 3; yy++) for (let x = gx0; x <= gx1; x++) g[yy][x] = '.';
+        g[y][gx0] = '.'; g[y][gx0 + 1] = '.';                       // le trou par où l'on tombe
+        for (let x = gx1 - 3; x <= gx1; x++) g[y][x] = '=';          // la sortie : des planches qu'on traverse en sautant
+        poser(Math.floor((gx0 + gx1) / 2), y + 3, 'P');
+        if (gx1 - gx0 > 9) poser(gx0 + 4, y + 3, 'E');
+        annexeFait = 'grotte';
+      }
+    }
+    // habitants : un ennemi sur les paliers, quelques volants, des lumières
+    for (const [x0, x1, y] of plats) {
+      if (x1 - x0 >= 6 && rng() < 0.75) { const x = x0 + 2 + Math.floor(rng() * (x1 - x0 - 3)); if (libre(x, y - 1) && g[y][x] === '#') poser(x, y - 1, 'E'); }
+      if (rng() < 0.5) { const x = x0 + 1 + Math.floor(rng() * (x1 - x0)); if (g[y][x] === '#') poser(x, y - 1, 'L'); }
+    }
+    const nbF = Math.floor(W / 24);
+    for (let i = 0; i < nbF; i++) { const x = 6 + Math.floor(rng() * (W - 12)); poser(x, Math.max(2, sol[x] - 7 - Math.floor(rng() * 4)), 'F'); }
+    poser(1, TOP - 1, 'L');
+    return { id: 'pente-' + style + (annexeFait ? '-' + annexeFait : ''), pente: true, annexe: annexeFait, rows: g.map(r => r.join('')) };
   }
 
   const SPECIAUX = {
@@ -527,12 +589,11 @@
    * dir = 1 : la rangée se parcourt vers la droite ; -1 : vers la gauche. Les morceaux sont donnés dans l'ordre de
    * parcours et déjà orientés (miroir si besoin) : le bord d'entrée est celui par lequel on arrive.
    *
-   * v3 (playtest : « toujours la même construction ») : le plan varie d'un cercle et d'une graine à l'autre.
-   *  - 3 à 5 rangées (plus il y en a, plus elles sont courtes : la longueur totale reste comparable) ;
-   *  - chaque rangée repart dans l'autre sens (zigzag) ou dans le même (cascade) : le puits traverse alors ;
-   *  - le nombre de montées et de descentes varie d'une rangée à l'autre ;
-   *  - plus d'épreuve à vagues ni d'énigme : un récit dans la première rangée, des pièges ensuite ; chaque cercle
-   *    finit par l'arène de son gardien (lot 13), puis la porte.
+   * v5 (lot 23, playtest de la 3.7 : « plus de descentes verticales, des niveaux beaucoup plus grands, moins de
+   * zigzag, de longues descentes ») : un cercle est UNE route dans un seul sens, environ trois fois plus longue
+   * qu'en v4. Elle est faite d'étapes ; chaque étape commence par une zone calme (seuil, puis sanctuaires) et mêle
+   * pentes (la moitié), morceaux plats ou hauts, une montée de temps en temps (jamais jouée à l'envers), un piège.
+   * Un récit dans la première étape ; le gardien et la porte au bout.
    */
   function plan(zone, graine) {
     const rng = G.util.alea(graine);
@@ -540,6 +601,8 @@
     const dans = c => c.zones.indexOf(zone) >= 0;
     const plats = GENERIQUES.concat(HAUTS).filter(dans);
     const pieges = PIEGES.filter(dans), recits = RECITS.filter(dans);
+    const dir = rng() < 0.5 ? 1 : -1;
+    const oriente = rows => dir > 0 ? rows.slice() : miroir(rows);
     let sacP = [], sacV = [], sacT = [], dernier = '';
     const plat = () => {
       let c;
@@ -549,50 +612,47 @@
     };
     const special = (c, extra) => Object.assign({ id: c.id, rows: pad(rng() < 0.5 ? miroir(c.rows) : c.rows.slice()) }, extra);
     const piege = () => { if (!sacT.length) sacT = G.util.melanger(rng, pieges.slice()); return sacT.length ? special(sacT.pop(), { piege: true }) : null; };
-    // montée ou descente, orientée selon le sens de la rangée ; hauteur : dénivelé cumulé depuis l'entrée de la rangée
-    const vertical = (dir, etat) => {
+    // une montée (on la grimpe dans le sens de la route) ; elle ne ramène jamais au-dessus du seuil du cercle
+    const montee = etat => {
       if (!sacV.length) sacV = G.util.melanger(rng, MONTEES.slice());
       const c = sacV.pop();
       const dh = c.rows.length - 3 - premierSol(c.rows, c.rows[0].length - 1);
-      // on descend aux enfers : une montée sur cinq, et jamais au-dessus du sol d'entrée de la rangée
-      let monte = rng() < 0.2;
-      if (etat.hauteur >= 0) monte = false;
-      if (etat.hauteur < -50) monte = true;
-      etat.hauteur += monte ? dh : -dh;
-      const enMiroir = dir > 0 ? !monte : monte;
-      return { id: c.id + (monte ? '' : '-desc'), rows: enMiroir ? miroir(c.rows) : c.rows.slice() };
+      if (etat.hauteur + dh > -8) { sacV.push(c); return null; }
+      etat.hauteur += dh;
+      return { id: c.id, rows: oriente(c.rows) };
     };
-    // nombre de rangées et longueur de chacune (morceaux ordinaires) : le total suit la profondeur du cercle
-    const nbR = zone === 1 ? 3 : 3 + Math.floor(rng() * 3);
-    const total = (4 + Math.min(2, Math.floor(zone / 3))) * 3;
-    const longueurs = Array(nbR).fill(2);
-    for (let r = total - 2 * nbR; r > 0; r--) longueurs[Math.floor(rng() * nbR)]++;
-    const rangees = [];
-    let dir = rng() < 0.5 ? 1 : -1;
-    for (let k = 0; k < nbR; k++) {
-      // zigzag (deux fois sur trois) ou cascade
-      if (k > 0 && rng() < 0.66) dir = -dir;
-      const etat = { hauteur: 0 }, liste = [], n = longueurs[k];
+    const descente = etat => {
+      const p = pente(rng);
+      etat.hauteur -= p.rows.length - 3 - LIBRE_PENTE;
+      return Object.assign(p, { rows: oriente(p.rows) });
+    };
+    // étapes : 3 au premier cercle, puis 4 ; 8 à 10 morceaux chacune
+    const nbEtapes = zone === 1 ? 3 : 4;
+    const etat = { hauteur: 0 }, liste = [];
+    for (let k = 0; k < nbEtapes; k++) {
       if (k === 0) liste.push({ id: 'depart', rows: pad(SPECIAUX.depart.rows), calme: true }); // le seuil du cercle est une zone calme
-      else if (k % 2 === 1 || k === nbR - 1) liste.push({ id: 'sanctuaire', rows: pad(SPECIAUX.sanctuaire.rows), calme: true });
-      // une pièce à mécanique par rangée : un récit dans la première, des pièges ensuite
+      else liste.push({ id: 'sanctuaire', rows: pad(SPECIAUX.sanctuaire.rows), calme: true });
+      const n = 8 + Math.floor(rng() * 3) + (zone >= 5 ? 1 : 0);
       const meca = k === 0 ? (recits.length ? special(G.util.melanger(rng, recits.slice())[0], { recit: true }) : null) : piege();
-      const posMeca = 1 + Math.floor(rng() * Math.max(1, n - 1));
-      const pVert = 0.2 + rng() * 0.45; // certaines rangées sont plates, d'autres accidentées
+      const posMeca = 2 + Math.floor(rng() * (n - 3));
+      let depuisMontee = 0;
       for (let i = 0; i < n; i++) {
-        if (i === posMeca && meca) liste.push(meca);
-        liste.push(rng() < pVert ? vertical(dir, etat) : plat());
+        if (i === posMeca && meca) { liste.push(meca); continue; }
+        const r = rng();
+        let m = null;
+        if (r < 0.12 && depuisMontee > 3) { m = montee(etat); if (m) depuisMontee = 0; }
+        if (!m) m = (r < 0.6 || i === 0) ? descente(etat) : plat();
+        depuisMontee++;
+        liste.push(m);
       }
-      if (k === nbR - 1) {
-        // chaque cercle finit par son gardien (lot 13) : Aldric au 2, l'Agonisant au 7, les autres dans gardiens.js
-        const qui = GARDIENS[zone];
-        const fin = qui === 'sonneur' ? SPECIAUX.sonneur : qui === 'agonisant' ? SPECIAUX.agonisant : qui ? SPECIAUX.gardien : null;
-        if (fin) liste.push({ id: qui, rows: pad(fin.rows), arene: true, boss: qui });
-        if (zone !== NB_CERCLES) liste.push({ id: 'fin', rows: pad(dir > 0 ? SPECIAUX.fin.rows : miroir(SPECIAUX.fin.rows)) });
-      }
-      rangees.push({ dir, morceaux: liste });
     }
-    return { rangees };
+    // une dernière pente vers le gardien, son arène, puis la porte
+    liste.push(descente(etat));
+    const qui = GARDIENS[zone];
+    const fin = qui === 'sonneur' ? SPECIAUX.sonneur : qui === 'agonisant' ? SPECIAUX.agonisant : qui ? SPECIAUX.gardien : null;
+    if (fin) liste.push({ id: qui, rows: pad(fin.rows), arene: true, boss: qui });
+    if (zone !== NB_CERCLES) liste.push({ id: 'fin', rows: pad(oriente(SPECIAUX.fin.rows)) });
+    return { rangees: [{ dir, morceaux: liste }] };
   }
   // Rangée du sol au bord d'un morceau (en remontant depuis le bas tant que c'est de la pierre)
   function premierSol(rows, col) {
@@ -601,5 +661,5 @@
     return y + 1;
   }
 
-  G.Niveaux = { GARDIENS, GENERIQUES, HAUTS, MONTEES, PIEGES, RECITS, SPECIAUX, NB_CERCLES, PUITS_L, plan, puits, premierSol, miroir, HAUT, PAD };
+  G.Niveaux = { GARDIENS, GENERIQUES, HAUTS, MONTEES, PIEGES, RECITS, SPECIAUX, NB_CERCLES, plan, pente, LIBRE_PENTE, premierSol, miroir, HAUT, PAD };
 })(window.G);

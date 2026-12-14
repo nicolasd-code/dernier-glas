@@ -1,21 +1,18 @@
 /*
- * Le Dernier Glas : le monde d'un cercle. Place les morceaux du plan (niveaux.js) dans une grille de tuiles, creuse
- * les puits entre les rangées, répond aux questions de collision et déplace les corps (axe par axe, à pas courts).
+ * Le Dernier Glas : le monde d'un cercle. Place les morceaux du plan (niveaux.js) dans une grille de tuiles, répond
+ * aux questions de collision et déplace les corps (axe par axe, à pas courts).
  *
  * Tuiles : 0 vide, 1 pierre, 2 plateforme, 3 pics, 4 pics au plafond, 5 sol qui s'effondre,
  *          6 pics rétractables (dangereux seulement quand ils sont sortis).
  * Ex-voto (v3) : trois objets à ramasser par cercle, posés ici sur les hauteurs des morceaux (voir poserExvoto).
- * Placement (v2, zigzag) : la grille est pleine de roche par défaut ; chaque morceau y creuse sa forme. Au-dessus de
- * la première rangée, le ciel est ouvert. Chaque rangée est entièrement sous la précédente : deux rangées ne se
- * touchent jamais, seuls les puits les relient.
- * Chaque morceau est peint une fois dans sa propre image (decor.js) ; le sang qui gicle y reste collé.
+ * Placement (v5) : la grille est pleine de roche par défaut ; chaque morceau de la route y creuse sa forme, le
+ * suivant raccordé au sol de sortie du précédent. Au-dessus des premiers morceaux, le ciel est ouvert.
+ * Chaque morceau est peint dans sa propre image (decor.js), à l'approche ; le sang qui gicle y reste collé.
  */
 (function (G) {
   'use strict';
   const T = G.T, U = G.util;
-  const ECART = 3;     // rangées de roche minimum entre le bas d'une rangée et le haut de la suivante
   const MARGE = 10;    // ciel ouvert au-dessus de la première rangée
-  const CHUTE_MIN = 14; // un puits fait au moins 14 tuiles de chute
 
   // Dispose une rangée en coordonnées relatives : x vers son sens de marche, y relatif au sol d'entrée (0).
   // Renvoie les morceaux posés et les bornes verticales de la rangée.
@@ -38,29 +35,13 @@
 
   function construire(zone, graine) {
     const N = G.Niveaux, plan = N.plan(zone, graine);
-    const rng = U.alea(graine ^ 0x5bd1e995);
-    // 1. placement absolu des rangées et des puits (coordonnées en tuiles, origine provisoire)
-    const blocs = []; // { rows, x0, oy, rangee, ...meta }
-    let xEntree = 0, solEntree = 0, basPrecedent = -Infinity;
+    // 1. placement absolu des morceaux (coordonnées en tuiles, origine provisoire). v5 : une seule route, plus de
+    // puits ; le ciel n'est ouvert qu'au-dessus des premiers morceaux (on s'enfonce ensuite sous la terre).
+    const blocs = [];
+    let xEntree = 0, solEntree = 0, rang = 0;
     plan.rangees.forEach((rg, k) => {
       const d = disposerRangee(rg);
-      if (k > 0) {
-        // le sol d'entrée de cette rangée : assez bas pour que la rangée passe entièrement sous la précédente
-        const solMin = Math.max(basPrecedent + ECART - d.haut, solEntree + CHUTE_MIN);
-        const nouveauSol = solMin + Math.floor(rng() * 6);
-        // puits : collé au bout de la rangée précédente, du côté où elle allait ; il s'ouvre en haut vers elle et en
-        // bas vers le sens de la nouvelle rangée (même côté : zigzag ; côtés opposés : cascade)
-        const avant = plan.rangees[k - 1].dir;
-        const entree = avant > 0 ? 'g' : 'd', sortie = rg.dir > 0 ? 'd' : 'g';
-        const hautSol = 8, py = solEntree - hautSol;
-        const rows = N.puits(hautSol, nouveauSol - py, entree, sortie, rng);
-        const px = avant > 0 ? xEntree : xEntree - N.PUITS_L;
-        blocs.push({ rows, x0: px, oy: py, rangee: k - 0.5, id: 'puits', puits: true, ciel: k === 1 });
-        solEntree = nouveauSol;
-        xEntree = rg.dir > 0 ? px + N.PUITS_L : px;
-      }
-      for (const q of d.poses) blocs.push(Object.assign({}, q.p, { rows: q.p.rows, x0: xEntree + q.x0, oy: solEntree + q.oy, rangee: k, ciel: k === 0 }));
-      basPrecedent = solEntree + d.bas;
+      for (const q of d.poses) blocs.push(Object.assign({}, q.p, { rows: q.p.rows, x0: xEntree + q.x0, oy: solEntree + q.oy, rangee: k, ciel: rang++ < 3 }));
       xEntree += d.xFin; solEntree += d.solFin;
     });
     // 2. normalisation : tout en coordonnées positives, avec le ciel au-dessus
@@ -74,8 +55,12 @@
       x0: b.x0 - minX, oy: b.oy - minY + MARGE, w: b.rows[0].length, h: b.rows.length, rows: b.rows,
       sg: N.premierSol(b.rows, 0), sd: N.premierSol(b.rows, b.rows[0].length - 1),
       arene: !!b.arene, boss: b.boss || null, id: b.id, calme: !!b.calme, piege: !!b.piege, recit: !!b.recit,
-      puits: !!b.puits, ciel: !!b.ciel, rangee: b.rangee, graine: graine + i * 977, image: null
+      pente: !!b.pente, annexe: b.annexe || null, ciel: !!b.ciel, rangee: b.rangee, graine: graine + i * 977, image: null
     }));
+    // profondeur de chaque morceau (0 au seuil, 1 au plus bas) : le lointain s'assombrit en descendant
+    const oys = morceaux.map(m => m.oy + Math.max(m.sg, m.sd));
+    const o0 = Math.min.apply(null, oys), o1 = Math.max.apply(null, oys);
+    morceaux.forEach((m, i) => { m.profondeur = o1 > o0 ? (oys[i] - o0) / (o1 - o0) : 0; });
     const niv = {
       zone, w, h, tuiles, morceaux, friables, retractables, objets, graine, t: 0,
       pxW: w * T, pxH: h * T,
@@ -127,9 +112,38 @@
     // une gargouille regarde du côté ouvert
     for (const o of objets) if (o.type === 'G') o.face = niv.brut(o.gx - 1, o.gy) === 1 ? 1 : -1;
     poserExvoto(niv, U.alea(graine ^ 0x2545f491));
-    for (const m of morceaux) m.image = G.Decor.peindreMorceau(niv, m);
+    // v5 : le monde est trop grand pour tout peindre d'un coup ; les morceaux se peignent à l'approche (preparer)
+    niv.peintes = [];
+    for (const m of morceaux.slice(0, 4)) peindre(niv, m);
     return niv;
   }
+
+  // Peinture à la demande (lot 23) : chaque morceau a son image (et le sang qui y colle) ; au-delà de PEINTES_MAX,
+  // la plus éloignée de la caméra est oubliée (elle sera repeinte, propre, si l'on y revient).
+  const PEINTES_MAX = 26;
+  function peindre(niv, m) {
+    m.image = G.Decor.peindreMorceau(niv, m);
+    m.ctx = null;
+    niv.peintes.push(m);
+  }
+  // Appelé à chaque image : peint ce qui est à l'écran (tout de suite) et ce qui approche (un morceau par image).
+  function preparer(niv, cx, largeur) {
+    const T = G.T;
+    let fait = false;
+    for (const m of niv.morceaux) {
+      if (m.image) continue;
+      const x0 = m.x0 * T, x1 = x0 + m.w * T;
+      const visible = x1 > cx - 8 && x0 < cx + largeur + 8;
+      const proche = x1 > cx - largeur * 1.5 && x0 < cx + largeur * 2.5;
+      if (visible || (proche && !fait)) { peindre(niv, m); if (!visible) fait = true; }
+    }
+    if (niv.peintes.length > PEINTES_MAX) {
+      const milieu = cx + largeur / 2;
+      niv.peintes.sort((a, b) => Math.abs((b.x0 + b.w / 2) * T - milieu) - Math.abs((a.x0 + a.w / 2) * T - milieu));
+      while (niv.peintes.length > PEINTES_MAX) { const m = niv.peintes.shift(); m.image = null; m.ctx = null; }
+    }
+  }
+  function oublierImages(niv) { for (const m of niv.morceaux) { m.image = null; m.ctx = null; } niv.peintes = []; }
 
   // Ex-voto : trois par cercle, dans trois morceaux ordinaires différents, à l'endroit atteignable le plus haut de
   // chacun (au moins 4 tuiles au-dessus de son sol) : il faut grimper, viser une ruée ou un double saut pour l'avoir.
@@ -140,7 +154,7 @@
     const atteints = G.Explorateur ? G.Explorateur.analyser(niv).atteints : null;
     const candidats = [];
     for (const m of niv.morceaux) {
-      if (m.calme || m.arene || m.puits || m.id === 'fin') continue;
+      if (m.calme || m.arene || m.id === 'fin') continue;
       const sol = m.oy + Math.min(m.sg, m.sd);
       let best = null;
       for (let y = m.oy + 2; y < sol - 3; y++) for (let x = m.x0 + 1; x < m.x0 + m.w - 1; x++) {
@@ -264,5 +278,5 @@
     if (f && f.etat === 0) { f.etat = 1; f.t = 0.32; }
   }
 
-  G.Monde = { construire, deplacer, pics, dansPierre, solDevant, murDevant, voit, majFriables, majPieges, marcherSur, solide, etatRetractable };
+  G.Monde = { construire, preparer, oublierImages, deplacer, pics, dansPierre, solDevant, murDevant, voit, majFriables, majPieges, marcherSur, solide, etatRetractable };
 })(window.G);

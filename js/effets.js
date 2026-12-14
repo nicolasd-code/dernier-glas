@@ -146,18 +146,16 @@
   E.texte = (s, x, y, c, t) => { E.textes.push({ s, x, y, c, t: t || 0.8, t0: t || 0.8 }); };
 
   // ---------------------------------------------------------------- mise à jour
-  const ctxMorceaux = new Map();
   function tacher(niv, x, y, c, gros) {
     const m = niv.morceauA(x, y);
     if (!m || !m.image) return;
-    let g = ctxMorceaux.get(m);
-    if (!g) { g = m.image.getContext('2d'); ctxMorceaux.set(m, g); }
+    const g = m.ctx || (m.ctx = m.image.getContext('2d')); // oublié avec l'image quand le morceau est dépeint
     g.fillStyle = c;
     const lx = Math.floor(x - m.x0 * T), ly = Math.floor(y - (m.imgY || 0));
     if (gros) { g.fillRect(lx - 2, ly, 5, 2); g.fillRect(lx - 1, ly - 1, 3, 4); if (Math.random() < 0.5) g.fillRect(lx, ly + 2, 1, 3 + (Math.random() * 4 | 0)); } // flaque, coulure
     else g.fillRect(lx, ly, 1 + (Math.random() < 0.4 ? 1 : 0), 1 + (Math.random() < 0.3 ? 1 : 0));
   }
-  E.oublierTaches = () => ctxMorceaux.clear();
+  E.oublierTaches = () => {};
 
   E.maj = function (dt, niv) {
     majGeysers(dt);

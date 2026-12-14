@@ -2,6 +2,28 @@
 
 Format inspiré de [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/), numérotation [SemVer](https://semver.org/lang/fr/).
 
+## [3.8.0] « Le Grand Monde » : 2026-12-14
+
+Lot 23 (plan v5, retours du playtest de la 3.7) : des niveaux beaucoup plus grands, qu'on dévale au lieu d'y tomber.
+
+### Changé
+- **Un cercle est une seule longue route**, dans un seul sens : plus de rangées en zigzag ni de puits. Elle fait 35 à
+  50 morceaux, de 1 400 à 2 100 tuiles de long, soit environ **trois fois** la v4.
+- **Plus aucune descente verticale** : on descend par des **pentes** générées, faites pour courir à pleine vitesse.
+  Quatre styles : escalier, corniches (ressauts de 2 à 4 tuiles), fosses à pics qu'on saute, toboggan (une marche
+  toutes les deux colonnes, pour prendre l'élan). Les montées restent, et aucune n'est plus jouée à l'envers.
+- Des **sanctuaires** (cloche, autel) tous les 8 à 11 morceaux, pour ne jamais perdre trop de chemin.
+- Le ciel n'est ouvert qu'au-dessus des premiers morceaux ; le lointain s'assombrit avec la profondeur réelle.
+- Les morceaux se peignent à l'approche (26 au plus en mémoire) : le grand monde reste à 60 images/s.
+- Sauvegarde v4 : une partie v3 reprend au seuil de son cercle (le plan a changé), le reste est gardé.
+
+### Ajouté
+- **Chemins annexes** : 7 pentes sur 10 en portent un. Une **route haute** de planches reste en l'air pendant que le
+  sol plonge, avec une fiole au bout. Une **grotte** se cache sous un palier : on y tombe par un trou et on en
+  ressort en sautant à travers des planches.
+- Le vérificateur de niveaux contrôle la route (une seule, porte au bout, au moins 30 morceaux et 1 200 tuiles,
+  aucune descente verticale) et 300 pentes générées (bords libres, sol qui ne remonte pas, fosses de 5 tuiles au plus).
+
 ## [3.7.0] « Le Coup de boule » : 2026-12-11
 
 Lots 20 et 21 : un héros qui se rit de tout, et une fin à deux voies.

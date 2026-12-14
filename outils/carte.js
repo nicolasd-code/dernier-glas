@@ -1,7 +1,7 @@
 /*
  * Dessine la carte d'un cercle (1 tuile = 2 pixels) pour vérifier la forme du zigzag et les raccords.
  * Usage : node outils/carte.js <cercle> [graine]   → outils/captures/carte-<cercle>.png
- * Couleurs : roche sombre, vide clair, plateformes ocre, pics rouges, sanctuaires verts, puits bleus, arènes violettes.
+ * Couleurs : roche sombre, vide clair, plateformes ocre, pics rouges, sanctuaires verts, chemins annexes bleus, arènes violettes.
  */
 'use strict';
 const { chromium } = require('playwright');
@@ -19,8 +19,8 @@ const fs = require('fs');
     const COUL = { 0: '#d8d0c0', 1: '#2a2430', 2: '#c8902a', 3: '#e02030', 4: '#e02030', 5: '#8a6a4a', 6: '#ff7080', 7: '#40a0ff' };
     for (let y = 0; y < niv.h; y++) for (let x = 0; x < niv.w; x++) { g.fillStyle = COUL[niv.brut(x, y)]; g.fillRect(x * k, y * k, k, k); }
     for (const m of niv.morceaux) {
-      g.strokeStyle = m.calme ? '#20c040' : m.puits ? '#2080ff' : m.arene ? '#a040ff' : m.enigme ? '#ffd000' : m.piege ? '#ff6000' : m.recit ? '#00e0e0' : 'rgba(0,0,0,0.25)';
-      g.lineWidth = m.calme || m.puits || m.arene || m.enigme || m.piege || m.recit ? 2 : 1;
+      g.strokeStyle = m.calme ? '#20c040' : m.annexe ? '#2080ff' : m.arene ? '#a040ff' : m.enigme ? '#ffd000' : m.piege ? '#ff6000' : m.recit ? '#00e0e0' : 'rgba(0,0,0,0.25)';
+      g.lineWidth = m.calme || m.annexe || m.arene || m.enigme || m.piege || m.recit ? 2 : 1;
       g.strokeRect(m.x0 * k, m.oy * k, m.w * k, m.h * k);
     }
     for (const o of niv.objets) { g.fillStyle = o.type === 'S' ? '#00ff00' : o.type === 'D' ? '#ff00ff' : o.type === 'B' ? '#ffd27a' : null; if (g.fillStyle && 'SDB'.includes(o.type)) g.fillRect(o.x / 16 * k - 3, o.y / 16 * k - 6, 6, 6); }
