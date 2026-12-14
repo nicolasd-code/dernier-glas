@@ -92,6 +92,9 @@
     let mur = 0;
     if (b.x < A.x0 + 6) { b.x = A.x0 + 6; mur = -1; }
     if (b.x > A.x1 - b.w - 6) { b.x = A.x1 - b.w - 6; mur = 1; }
+    // lot 25 : un vrai mur de pierre (il s'y assomme) ou seulement le bord de la fenêtre de combat (il s'arrête)
+    const V = A.vraie || A;
+    b.murVrai = mur < 0 ? A.x0 <= V.x0 + 1 : mur > 0 ? A.x1 >= V.x1 - 1 : false;
     return mur;
   }
   function contact(b, jeu, deg, marge) {
@@ -167,7 +170,8 @@
         case 'eteint': if (b.t <= 0) repos(b, 0.3); break;
       }
       const mur = physique(b, dt);
-      if (b.etat === 'charge' && mur) { b.x -= mur * 4; assomme(b, 1.25); choc(jeu, bx, A.sol, 9); FX.etincelles(bx + mur * 9, b.y + 10, 10, '#ffd27a'); }
+      if (b.etat === 'charge' && mur && !b.murVrai) { b.vx = 0; repos(b, 0.35); FX.poussiere(bx, A.sol, 8, -mur, '#8a7a6a'); } // il freine
+      else if (b.etat === 'charge' && mur) { b.x -= mur * 4; assomme(b, 1.25); choc(jeu, bx, A.sol, 9); FX.etincelles(bx + mur * 9, b.y + 10, 10, '#ffd27a'); }
       contact(b, jeu, b.etat === 'charge' ? 22 : b.etat === 'brasier' ? 18 : 14, b.etat === 'brasier' ? -4 : 2);
     },
     dessiner(b, ctx, cx, cy, couche) {
@@ -297,7 +301,10 @@
           break;
       }
       const mur = physique(b, dt);
-      if (b.etat === 'charge' && mur) {
+      if (b.etat === 'charge' && mur && !b.murVrai) { // lot 25 : au bord de la fenêtre, il pivote sans se cogner
+        FX.poussiere(bx, A.sol, 10, -mur, '#8a7a6a');
+        if (--b.charges > 0) { b.face = -mur; armer(b, 'charge', 0.35); } else { b.vx = 0; repos(b, 0.5); }
+      } else if (b.etat === 'charge' && mur) {
         b.x -= mur * 4; choc(jeu, bx, A.sol, 12); FX.etincelles(bx + mur * 22, b.y + 10, 12, '#ffd27a'); G.Son.jouer('gong');
         if (--b.charges > 0) { b.face = -mur; armer(b, 'charge', 0.35); }
         else assomme(b, b.phase >= 2 ? 1.1 : 1.4);
@@ -403,6 +410,8 @@
       const A = b.arene, [jx, jy] = heros(jeu), [bx, by] = centre(b);
       // le balancement, tant qu'elle tient à sa corde (il s'arrête quand elle « respire »)
       if (!b.libre) {
+        // lot 25 : sa corde glisse le long de la poutre pour suivre le héros
+        b.pivot.x = U.lerp(b.pivot.x, U.clamp(jx, A.x0 + 90, A.x1 - 90), dt * 0.45);
         const amp = b.etat === 'souffle' ? 0 : 0.75;
         b.phi = (b.phi || 0) + dt * 1.1 * (b.etat === 'souffle' ? 0 : 1);
         b.ang = U.lerp(b.ang, Math.sin(b.phi) * amp, dt * 3);

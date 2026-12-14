@@ -39,7 +39,8 @@ const { servir } = require('./serveur');
   if (!f) { await navigateur.close(); srv.close(); process.exit(1); }
   verifier(f.etat === 'jeu' && f.arene === 'finale' && f.fermee, 'l’arène reste fermée : on joue la fin ' + JSON.stringify({ etat: f.etat, arene: f.arene, fermee: f.fermee }));
   const ecart = Math.abs((f.tete.x + f.tete.w / 2) - f.cloche.x);
-  verifier(ecart > (f.x1 - f.x0) * 0.6, 'la tête et la cloche sont aux deux bouts de l’arène (' + Math.round(ecart) + ' px)');
+  // lot 25 : l'arène fait quatre écrans ; la tête et la cloche tombent aux deux bouts de la fenêtre du combat (32 tuiles)
+  verifier(ecart > Math.min(f.x1 - f.x0, 32 * 16) * 0.6, 'la tête et la cloche sont aux deux bouts de la fenêtre du combat (' + Math.round(ecart) + ' px)');
 
   // ---- 2. coup de boule trop lent : le dieu encaisse
   const lent = await page.evaluate(async () => {

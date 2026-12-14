@@ -2,6 +2,40 @@
 
 Format inspiré de [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/), numérotation [SemVer](https://semver.org/lang/fr/).
 
+## [4.3.0] « Les Arènes » : 2026-12-14
+
+Lot 25 (plan v6) : « les arènes sont trop petites, je parlais d'une arène de la taille d'un niveau ». Le format de
+sauvegarde ne change pas.
+
+### Ajouté
+- **Des arènes de la taille d'un niveau** : 96 × 36 tuiles (quatre écrans de large, deux de haut), une forme par
+  gardien : la place du bûcher et ses échafauds, le beffroi et ses poutres en étages, l'ossuaire aux planches qui
+  cèdent, la longue berge du fleuve, la nef à piliers, le bois des pendus, la gorge ouverte du dieu. Des étages de
+  planches tous les quatre rangs pour atteindre ceux qui volent.
+- **Le gardien vous poursuit** : il se bat dans une fenêtre de 32 tuiles qui suit le héros d'un bout à l'autre de
+  l'arène, et son plafond monte avec vous quand vous grimpez. Les charges qui arrivent au bord de cette fenêtre
+  freinent ou pivotent ; seuls les vrais murs l'assomment.
+- **Le monde suit l'état du gardien**, et chaque danger est annoncé (marque, texte, bouillonnement) :
+  - Ansel : dès la phase 2, des **vagues de feu** courent au ras du sol (deux en phase 3) ; montez aux étages.
+  - Aldric : dès la phase 2, des **cloches** se décrochent du beffroi au-dessus de vous (deux en phase 3).
+  - Le Trésorier : chaque coup reçu **vole des échos** (affichés au-dessus de lui) ; il les **rend au double** en
+    mourant.
+  - Le Destrier : dès la phase 2, le **fleuve de sang monte** par crues (plus haut et plus longtemps en phase 3) ;
+    seules les planches sont sûres.
+  - Ysolde : à chaque phase, des **braseros s'éteignent** et la nuit s'épaissit ; votre lumière rétrécit.
+  - La Veuve : à chaque phase, **deux pendus** descendent du plafond et balaient l'arène.
+  - L'Agonisant : dès la phase 2, **des colonnes de sang** jaillissent sous vos pieds ; en phase 3, l'arène **bat
+    comme un cœur**.
+- Tout se calme à la mort du gardien (ou à la vôtre) : braseros rallumés, pendus remontés.
+
+### Changé
+- La tête de l'Agonisant et la cloche de la finale tombent aux deux bouts de la fenêtre du combat (proches à l'écran).
+
+### Technique
+- `G.Niveaux.areneGeante(qui, graine)` et `ARENES` (forme par gardien) remplacent les trois arènes dessinées.
+- `G.Seigneurs.fenetre` / `majFenetre` : `b.arene` est la fenêtre, `b.arene.vraie` l'arène.
+- `js/mondes.js` (`G.Mondes`) ; essai `node outils/essai-arenes.js`.
+
 ## [4.2.1] « Les Seigneurs » : 2026-12-14
 
 ### Corrigé

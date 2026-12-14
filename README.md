@@ -2,7 +2,7 @@
 
 > *Il n'y aura pas d'aube. Chasse quand même.*
 
-**Version 4.2.1 « Les Seigneurs »** · jeu d'action-plateforme en pixel art, gothique et sanglant, jouable dans le
+**Version 4.3.0 « Les Arènes »** · jeu d'action-plateforme en pixel art, gothique et sanglant, jouable dans le
 navigateur (ordinateur, téléphone, manette). Le Chasseur, les ennemis, cinq gardiens et les décors des six premiers
 cercles sont dessinés par Luis Zuno (GothicVania, domaine public), les trois autres classes par LuizMelo (CC0), Frère
 Aldric et l'Agonisant par Balmer d'après Redshrike (Ars Notoria, CC-BY 3.0). La
@@ -35,7 +35,9 @@ Tu es l'un des derniers chasseurs. Tu descends aussi, cercle après cercle, jusq
 6. **Affronter le gardien** du cercle, choisir une relique, descendre. Chaque gardien est un **seigneur géant** :
    carte-titre, musique à lui, **trois phases** (à 66 % et 33 %, avec éboulis et colère), des répliques, et une
    **garde** : quand il arme ou déchaîne une attaque, il est INTOUCHABLE… sauf à **élan 5**, où le coup le perce et
-   le laisse **CHOQUÉ** (« ?! ») : grande fenêtre de dégâts, et le héros lui répond.
+   le laisse **CHOQUÉ** (« ?! ») : grande fenêtre de dégâts, et le héros lui répond. Son **arène fait la taille
+   d'un niveau** (quatre écrans sur deux, des étages de planches), il vous y poursuit, et **son monde suit son état** :
+   vagues de feu, cloches qui tombent, échos volés, crues de sang, nef qui s'éteint, pendus, colonnes de chair.
 
 ### Les sept cercles
 
@@ -183,7 +185,9 @@ js/
   combat.js           ruée qui frappe (chaîne, pogo, boucliers), Arts, projectiles, mises à mort, bain de sang
   boss.js             les gardiens : registre G.Boss.TYPES, le Sonneur et l'Agonisant
   gardiens.js         les cinq gardiens des cercles 1, 3 à 6 (attaques, phases, projectiles)
-  seigneurs.js        couche commune des gardiens : gigantisme, garde et CHOQUÉ, phases, répliques, carte-titre
+  seigneurs.js        couche commune des gardiens : gigantisme, garde et CHOQUÉ, phases, répliques, carte-titre,
+                      fenêtre de combat qui suit le héros dans les grandes arènes
+  mondes.js           le monde de chaque gardien réagit à son état (feu, cloches, échos, sang, nuit, pendus, chair)
   bulles.js           bulles de texte (DOM) accrochées au monde
   elements.js         zones calmes, autels, stèles, témoins, pièges, ex-voto
   cinematique.js      scènes d'entrée des gardiens
@@ -249,6 +253,7 @@ node outils/essai-ruee.js
 node outils/essai-manette.js
 node outils/essai-gardiens.js       # les sept gardiens, --captures pour des images
 node outils/essai-herse.js          # la herse ferme toute la hauteur de l’arène
+node outils/essai-arenes.js         # arènes géantes : taille, poursuite, monde de chaque gardien en phase 3
 node outils/essai-difficulte.js
 node outils/essai-cachot.js        # la scène du cachot (début de partie)
 node outils/essai-elan.js          # l'élan : accélération, dégâts, rebond mural, murs à pleine vitesse
@@ -274,7 +279,7 @@ Dessine la carte d'un cercle (`outils/captures/carte-3.png`) : zones calmes en v
 
 ## Version
 
-**4.2.1 « Les Seigneurs »** : voir [CHANGELOG.md](CHANGELOG.md) pour le détail, et [PLAN.md](PLAN.md) pour la
+**4.3.0 « Les Arènes »** : voir [CHANGELOG.md](CHANGELOG.md) pour le détail, et [PLAN.md](PLAN.md) pour la
 méthode et la suite.
 
 La numérotation suit [SemVer](https://semver.org/lang/fr/) : majeur quand la sauvegarde ou la structure du jeu change,

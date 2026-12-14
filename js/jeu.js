@@ -190,7 +190,7 @@
       else if (o.type === '|') jeu.pendules.push({ x: o.x, y: o.y, l: longueurPendule(niv, o) , ph: Math.random() * 6, v: 1.6 + Math.random() * 0.6 });
       else if (o.type === 'D') jeu.portes.push({ x: o.x, y: o.y });
     }
-    for (const m of niv.morceaux) if (m.arene && m.boss) jeu.arenes.push({ m, x0: m.x0 * T, x1: (m.x0 + m.w) * T, sol: (m.oy + m.sg) * T, solRang: m.oy + m.sg, haut: (m.oy + (m.boss !== 'agonisant' ? G.Niveaux.PAD + 3 : 0)) * T, etat: 'attente', vague: 0, boss: m.boss, points: niv.objets.filter(o => o.type === 'a' && o.m === m) });
+    for (const m of niv.morceaux) if (m.arene && m.boss) jeu.arenes.push({ m, x0: m.x0 * T, x1: (m.x0 + m.w) * T, sol: (m.oy + m.sg) * T, solRang: m.oy + m.sg, haut: (m.oy + plafond(m.rows)) * T, etat: 'attente', vague: 0, boss: m.boss, points: niv.objets.filter(o => o.type === 'a' && o.m === m) });
     jeu.point = reprise && reprise.x < niv.pxW && reprise.y < niv.pxH ? { x: reprise.x, y: reprise.y } : { x: depart.x, y: depart.y };
     // une cloche déjà sonnée avant la reprise reste allumée
     for (const c of jeu.cloches) if (c.x === jeu.point.x && c.y === jeu.point.y) c.allumee = true;
@@ -378,6 +378,7 @@
     jeu.projectiles = []; jeu.retards = []; jeu.butins = [];
     // arènes et boss reprennent du début
     for (const a of jeu.arenes) if (a.etat !== 'fini' && a.etat !== 'finale') { a.etat = 'attente'; fermer(a, false); } // lot 21 : la finale reste
+    G.Mondes.oublier(jeu); // lot 25 : braseros rallumés, pendus remontés
     jeu.boss = null; jeu.arene = null; G.Bulles.cacher('seigneur');
     peupler();
     G.Joueur.placer(J, jeu.point.x, jeu.point.y);
@@ -427,6 +428,8 @@
     }
   }
 
+  // Premier rang libre d'un morceau (sous son plafond), au milieu ; lot 25 : les arènes n'ont plus de rangs ajoutés
+  function plafond(rows) { const x = rows[0].length >> 1; let y = 0; while (y < rows.length - 1 && rows[y][x] === '#') y++; return y; }
   // La herse ferme l'arène. Lot 25 : sur toute la hauteur du morceau (avant, cinq cases seulement : on sautait
   // par-dessus depuis les plateformes et l'on restait bloqué de l'autre côté). On ne rouvre que ce qui était vide.
   function fermer(a, oui) {
@@ -468,6 +471,7 @@
     setTimeout(() => {
       if (b.type === 'agonisant') { commencerFinale(a, b); return; } // lot 21 : la fin se choisit en jouant
       if (a) { a.etat = 'fini'; fermer(a, false); jeu.arene = null; }
+      G.Mondes.oublier(jeu);
       G.UI.annonce('SA CLOCHE S’EST TUE', b.nom + '. Style : ' + G.Style.bilan().nom, 'boss');
       G.Son.musique(jeu.zone);
     }, 1800);
@@ -481,7 +485,8 @@
     const J = jeu.J;
     jeu.boss = null;
     if (a) a.etat = 'finale';
-    const sol = a ? a.sol : J.y + J.h, x0 = a ? a.x0 : J.x - 200, x1 = a ? a.x1 : J.x + 200;
+    const Z = (b && b.arene) || a; // lot 25 : dans la fenêtre du combat (l'arène fait quatre écrans de large)
+    const sol = Z ? Z.sol : J.y + J.h, x0 = Z ? Z.x0 : J.x - 200, x1 = Z ? Z.x1 : J.x + 200;
     const droite = (J.x + J.w / 2) < (x0 + x1) / 2; // la tête tombe du côté opposé au héros
     const tete = { x: droite ? x1 - 32 - 56 : x0 + 32, y: sol - 44, w: 56, h: 44, face: droite ? -1 : 1, rebondT: 0 };
     const cloche = { x: droite ? x0 + 44 : x1 - 44, y: sol };
@@ -763,12 +768,14 @@
     L.clearRect(0, 0, VW + 2, VH + 2);
     L.fillStyle = J.envers ? 'rgba(2,10,14,0.64)' : A.obscur;
     L.fillRect(0, 0, VW + 2, VH + 2);
+    const nuit = G.Mondes.obscurite(jeu); // lot 25 : la nef d'Ysolde s'éteint
+    if (nuit > 0) { L.fillStyle = 'rgba(0,0,0,' + nuit + ')'; L.fillRect(0, 0, VW + 2, VH + 2); }
     L.globalCompositeOperation = 'destination-out';
     const trou = (x, y, r, k) => { const h = S().halo(r); L.globalAlpha = k; L.drawImage(h, Math.round(x - cx - r), Math.round(y - cy - r), r * 2, r * 2); };
-    const lr = 110 + J.mods.lumiere;
+    const lr = (110 + J.mods.lumiere) * G.Mondes.lumiere(jeu);
     if (!J.mort) trou(J.x + J.w / 2, J.y + J.h / 2, lr, 0.95);
     const hautLampe = A.style === 'bourg' ? 22 : 6;
-    for (const l of jeu.lampes) { const fl = 0.85 + Math.sin(jeu.t * 9 + l.ph) * 0.06 + Math.random() * 0.05; trou(l.x, l.y - hautLampe, A.style === 'bourg' ? 80 : 64, fl); }
+    for (const l of jeu.lampes) { if (l.eteinte) continue; const fl = 0.85 + Math.sin(jeu.t * 9 + l.ph) * 0.06 + Math.random() * 0.05; trou(l.x, l.y - hautLampe, A.style === 'bourg' ? 80 : 64, fl); }
     for (const c of jeu.cloches) if (c.allumee) trou(c.x, c.y - 8, 56, 0.9);
     for (const p of jeu.portes) trou(p.x, p.y - 20, 60, 0.8);
     for (const e of jeu.ennemis) { if (e.D.lumiere) trou(e.x + e.w / 2, e.y, e.D.lumiere, 0.8); else if (e.type === 'pleureuse') trou(e.x + e.w / 2, e.y + 8, 30, 0.5); }
@@ -783,7 +790,7 @@
     // ---- lueurs colorées (additives)
     g.globalCompositeOperation = 'lighter';
     const lueur = (x, y, r, c, k) => { g.globalAlpha = k; g.drawImage(S().lueur(r, c), Math.round(x - cx - r), Math.round(y - cy - r)); };
-    for (const l of jeu.lampes) lueur(l.x, l.y - hautLampe, 32, A.lumiere, 0.5 + Math.sin(jeu.t * 11 + l.ph) * 0.08);
+    for (const l of jeu.lampes) if (!l.eteinte) lueur(l.x, l.y - hautLampe, 32, A.lumiere, 0.5 + Math.sin(jeu.t * 11 + l.ph) * 0.08);
     for (const l of FX.lumieres) if (l.c) lueur(l.x, l.y, Math.min(64, l.r * 0.6) | 0, l.c, 0.8 * l.t / l.t0);
     for (const e of jeu.ennemis) if (e.D.lumiere) lueur(e.x + e.w / 2, e.y, 20, '#ff8a2a', 0.45);
     if (jeu.grille && jeu.grille.pretre > 0) lueur(jeu.grille.x - jeu.grille.cote * 16, jeu.grille.sol - 15, 28, '#ffb060', 0.75 * jeu.grille.pretre);
@@ -792,7 +799,7 @@
     g.globalAlpha = 1; g.globalCompositeOperation = 'source-over';
 
     // ---- émissifs
-    for (const l of jeu.lampes) G.Pixel.dessiner(g, spriteLampe(A), l.x - cx, l.y - cy, 1, 2);
+    for (const l of jeu.lampes) if (!l.eteinte) G.Pixel.dessiner(g, spriteLampe(A), l.x - cx, l.y - cy, 1, 2);
     for (const c of jeu.cloches) if (c.allumee) G.Pixel.dessiner(g, S().objets.clocheAllumee, c.x - cx, c.y - cy, 1, 2);
     for (const p of jeu.portes) G.Pixel.dessiner(g, S().objets.porte, p.x - cx, p.y - cy, 1, 2);
     for (const e of jeu.ennemis) if (visible(e)) G.Ennemis.dessiner(e, g, cx, cy, 1);

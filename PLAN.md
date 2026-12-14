@@ -450,7 +450,7 @@ surtout les combats de boss ». Le lot 23 reste à reprendre plus tard ; les lot
 | toujours pouvoir lui faire mal à élan 5, même invulnérable, et le boss est **choqué** | à élan 5 (ou plus), la ruée **perce la garde** ; le boss est CHOQUÉ : « ?! », il en tombe, il bafouille, il prend une fois et demie les dégâts |
 | le boss géant a un lien direct avec son monde et son état | l'arène **vit avec le boss** : sa vie, sa phase, sa colère changent le décor (bûchers qui s'allument, fleuve de sang qui monte, cordes qui tombent, monde qui s'effondre) |
 
-### Lot 24 « Les Seigneurs » : le socle des boss (4.2.0)
+### Lot 24 « Les Seigneurs » : le socle des boss (4.2.0) : fait
 
 - Échelle par boss (dessin et boîtes de coup) ; la caméra recule un peu en arène.
 - Garde : intouchable pendant l'éveil, les transitions de phase et les états propres au boss (en vol haut, à la
@@ -463,7 +463,18 @@ surtout les combats de boss ». Le lot 23 reste à reprendre plus tard ; les lot
 - Un morceau par boss (la liste « boss » devient sept morceaux nommés) ; dernière phase : le morceau accélère.
 - Trois phases pour tous ; chaque passage : scène courte (boss intouchable, caméra sur lui, cri), débris, l'arène change.
 
-### Lot 25 « Les Arènes » : le boss et son monde (4.3.0)
+### Lot 25 « Les Arènes » : le boss et son monde (4.3.0) : fait
+
+**Ce qui a été fait** (retour du joueur : « trop petites, je parlais d'une arène de la taille d'un niveau ») :
+96 × 36 tuiles (quatre écrans sur deux), une forme par gardien (`G.Niveaux.areneGeante`), étages de planches tous
+les quatre rangs, murs pleins et herse sur toute la hauteur (4.2.1). Le gardien se bat dans une **fenêtre de combat**
+de 32 tuiles qui suit le héros (`G.Seigneurs.fenetre`) : il le poursuit d'un bout à l'autre. Le monde suit son état
+(`js/mondes.js`) : vagues de feu (Ansel), cloches (Aldric), échos volés rendus au double (Trésorier), crues de sang
+(Destrier), nef qui s'éteint (Ysolde), pendus (Veuve), colonnes de sang et cœur qui bat (Agonisant). Écarts au plan :
+les marcheurs restent au sol (ils ne sautent pas d'étage en étage), Aldric ne remonte pas à sa corde, la Veuve ne
+tranche pas les cordes ; Aldric et l'Agonisant ont des sprites Ars Notoria (lot 24) plutôt que GothicVania.
+
+**Le plan d'origine :**
 
 - Arènes plus grandes (48 × 30 tuiles, étages de planches, murs pour rebondir) ; les marcheurs sautent d'étage en
   étage vers le héros, les volants occupent toute la hauteur.

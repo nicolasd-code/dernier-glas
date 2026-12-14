@@ -582,6 +582,54 @@
   // Le gardien de chaque cercle (lot 13) : Aldric et l'Agonisant dans boss.js, les autres dans gardiens.js
   const GARDIENS = { 1: 'bouc', 2: 'sonneur', 3: 'avare', 4: 'destrier', 5: 'heresiarque', 6: 'veuve', 7: 'agonisant' };
 
+  /*
+   * Lot 25 « Les Arènes » : chaque gardien a son arène, de la taille d'un niveau (96 × 36 tuiles : quatre écrans de
+   * large, deux de haut). Un sol plat (les gardiens qui marchent y restent), des étages de planches tous les quatre
+   * rangs pour atteindre ceux qui volent, et des murs de pierre sur toute la hauteur : on n'entre et ne sort que par
+   * une porte au ras du sol, que la herse ferme pendant le combat. La forme dit le monde du gardien.
+   *   etages : nombre d'étages ; long : longueur des planches [min, max] ; pas : écart entre deux planches ;
+   *   friable : part de planches qui s'effritent ; piliers : colonnes qui tombent du plafond ; lampes : écart des
+   *   braseros au sol ; ouvert : pas de plafond (l'Agonisant : le gouffre de la gorge du dieu).
+   */
+  const ARENE_L = 96, ARENE_H = 36;
+  const ARENES = {
+    bouc:        { etages: 3, long: [6, 9], pas: 15, lampes: 10 },            // la place du bûcher : large, des échafauds
+    sonneur:     { etages: 5, long: [9, 13], pas: 16, lampes: 16, sym: true }, // le beffroi : poutres en étages réguliers
+    avare:       { etages: 4, long: [5, 8], pas: 13, friable: 0.4, lampes: 14 }, // l'ossuaire : des planches qui cèdent
+    destrier:    { etages: 2, long: [7, 10], pas: 20, lampes: 12 },            // la berge : longue, presque nue
+    heresiarque: { etages: 4, long: [6, 8], pas: 14, piliers: 6, sym: true, lampes: 16 }, // la nef : piliers, symétrie
+    veuve:       { etages: 4, long: [4, 7], pas: 11, lampes: 18 },             // le bois des pendus : branches éparses
+    agonisant:   { etages: 4, long: [6, 9], pas: 15, ouvert: true, lampes: 20 } // la gorge du dieu
+  };
+  function areneGeante(qui, graine) {
+    const D = ARENES[qui] || ARENES.bouc, rng = G.util.alea(graine), L = ARENE_L, H = ARENE_H, sol = H - 3;
+    const g = [];
+    for (let y = 0; y < H; y++) g.push(new Array(L).fill(y >= sol || (y < 3 && !D.ouvert) ? '#' : '.'));
+    // murs pleins, sauf la porte (cinq rangs au ras du sol) de chaque côté
+    for (let y = 0; y < sol - 5; y++) { g[y][0] = '#'; g[y][L - 1] = '#'; }
+    const met = (x, y, ch) => { if (y > 0 && y < sol && x > 1 && x < L - 2) g[y][x] = ch; };
+    // étages : un rang de planches tous les quatre rangs, décalés d'un étage à l'autre pour monter en zigzag
+    for (let k = 1; k <= D.etages; k++) {
+      const y = sol - 1 - 4 * k, dec = (k % 2) * Math.round(D.pas / 2);
+      for (let x = 5 + dec; x < (D.sym ? L / 2 - 3 : L - 6); x += D.pas) {
+        let n = D.long[0] + Math.floor(rng() * (D.long[1] - D.long[0] + 1));
+        if (D.sym) n = Math.min(n, L / 2 - 2 - x); // en symétrie, rien ne traverse le milieu
+        const x0 = D.sym ? x : x + Math.floor(rng() * 3) - 1, ch = rng() < (D.friable || 0) ? '~' : '=';
+        for (let i = 0; i < n; i++) met(x0 + i, y, ch);
+      }
+    }
+    if (D.sym) for (let y = 0; y < H; y++) for (let x = 0; x < L / 2; x++) g[y][L - 1 - x] = g[y][x];
+    // piliers : de lourdes colonnes qui descendent du plafond (on passe dessous)
+    if (D.piliers) for (let k = 1; k <= D.piliers; k++) {
+      const x = Math.round(k * L / (D.piliers + 1)) - 1, bas = sol - 1 - 4 * D.etages - 3;
+      for (let y = 3; y < bas; y++) { met(x, y, '#'); met(x + 1, y, '#'); }
+    }
+    // braseros au sol, et le point d'apparition au milieu
+    for (let x = 4; x < L - 4; x += D.lampes) g[sol - 1][x] = 'L';
+    g[sol - 1][Math.floor(L / 2)] = 'a';
+    return g.map(r => r.join(''));
+  }
+
   function miroir(rows) { return rows.map(r => r.split('').reverse().join('')); }
 
   /*
@@ -649,8 +697,7 @@
     // une dernière pente vers le gardien, son arène, puis la porte
     liste.push(descente(etat));
     const qui = GARDIENS[zone];
-    const fin = qui === 'sonneur' ? SPECIAUX.sonneur : qui === 'agonisant' ? SPECIAUX.agonisant : qui ? SPECIAUX.gardien : null;
-    if (fin) liste.push({ id: qui, rows: pad(fin.rows), arene: true, boss: qui });
+    if (qui) liste.push({ id: qui, rows: areneGeante(qui, graine * 31 + zone), arene: true, boss: qui }); // lot 25
     if (zone !== NB_CERCLES) liste.push({ id: 'fin', rows: pad(oriente(SPECIAUX.fin.rows)) });
     return { rangees: [{ dir, morceaux: liste }] };
   }
@@ -661,5 +708,5 @@
     return y + 1;
   }
 
-  G.Niveaux = { GARDIENS, GENERIQUES, HAUTS, MONTEES, PIEGES, RECITS, SPECIAUX, NB_CERCLES, plan, pente, LIBRE_PENTE, premierSol, miroir, HAUT, PAD };
+  G.Niveaux = { GARDIENS, ARENES, ARENE_L, ARENE_H, areneGeante, GENERIQUES, HAUTS, MONTEES, PIEGES, RECITS, SPECIAUX, NB_CERCLES, plan, pente, LIBRE_PENTE, premierSol, miroir, HAUT, PAD };
 })(window.G);

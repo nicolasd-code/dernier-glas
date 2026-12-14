@@ -255,11 +255,41 @@
     FX.secouer(12); FX.flash('#ffffff', 0.2); G.Son.jouer('gong'); G.Son.jouer('explose', 0.5);
     for (let k = 0; k < 18; k++) FX.particule(cx + (Math.random() - 0.5) * b.w, b.y + Math.random() * b.h, (Math.random() - 0.5) * 120, -60 - Math.random() * 120, 0.8, p >= 3 ? '#ff4d58' : '#ffd27a', 1, FX.EMIS);
     if (p >= 3) { b.vit = (b.vit || 1) * 1.15; b.rage = true; const F = fiche(b.type); if (F && F.morceau3) G.Son.musique('boss:' + b.type + ':3'); }
+    if (G.Mondes) G.Mondes.transition(jeu, b, p); // lot 25 : le monde du gardien s'abîme d'une phase à l'autre
   }
 
   // ---------------------------------------------------------------- mise à jour commune
   // Vrai si l'état commun (choc, transition) a pris la main : le boss ne joue pas son propre tour.
+  // ---------------------------------------------------------------- lot 25 : la fenêtre de combat
+  // L'arène fait la taille d'un niveau (quatre écrans) : le gardien ne reste pas planté au milieu. Il se bat dans une
+  // fenêtre de FEN pixels qui suit le héros, bornée par la vraie arène ; elle remplace l'arène dans son code (b.arene),
+  // la vraie reste dans b.arene.vraie. Ses bords ne sont pas des murs : on ne s'y assomme pas (gardiens.js, murVrai).
+  // Le plafond de la fenêtre monte avec le héros quand il grimpe aux étages (éboulis, cloches et vols le suivent).
+  const FEN = 32 * 16, MARGE_H = 15 * 16;
+  function fenetre(A, jeu) {
+    const Z = { vraie: A, m: A.m, boss: A.boss, solRang: A.solRang, x0: A.x0, x1: A.x1, sol: A.sol, haut: Math.max(A.haut, A.sol - MARGE_H) };
+    const J = jeu && jeu.J;
+    // au début, la fenêtre s'ouvre devant le héros, vers le cœur de l'arène
+    if (J) { const hx = J.x + J.w / 2, c = (A.x0 + A.x1) / 2; centrer(Z, hx + Math.sign(c - hx) * FEN * 0.25); }
+    return Z;
+  }
+  function centrer(Z, c) {
+    const A = Z.vraie;
+    if (A.x1 - A.x0 <= FEN + 2 * 16) { Z.x0 = A.x0; Z.x1 = A.x1; return; } // petite arène : toute l'arène
+    c = U.clamp(c, A.x0 + FEN / 2, A.x1 - FEN / 2);
+    Z.x0 = c - FEN / 2; Z.x1 = c + FEN / 2;
+  }
+  function majFenetre(jeu, b, dt) {
+    const Z = b.arene; if (!Z || !Z.vraie || !jeu.J) return;
+    const J = jeu.J, hx = J.x + J.w / 2, c = (Z.x0 + Z.x1) / 2, marge = FEN * 0.2;
+    if (hx > c + marge) centrer(Z, hx - marge); else if (hx < c - marge) centrer(Z, hx + marge);
+    const A = Z.vraie, cible = U.clamp(J.y + J.h - MARGE_H, A.haut, A.sol - MARGE_H);
+    Z.haut = U.lerp(Z.haut, cible, Math.min(1, dt * 2));
+  }
+
   function maj(jeu, b, dt) {
+    majFenetre(jeu, b, dt);
+    if (G.Mondes) G.Mondes.maj(jeu, b, dt); // lot 25 : l'arène réagit à l'état du gardien
     if (b.chocCd > 0) b.chocCd -= dt;
     if (b.parleT > 0) b.parleT -= dt;
     if (b.gardeT > 0) b.gardeT -= dt;
@@ -293,6 +323,7 @@
 
   // ---------------------------------------------------------------- mort
   function mourir(jeu, b) {
+    if (G.Mondes) G.Mondes.mourir(jeu, b);
     const x = b.x + b.w / 2, y = b.y - 4, F = fiche(b.type);
     focusB = { x: x - 0.5, y: b.y, w: 1, h: b.h }; focusT = 1.6;
     if (F && G.Bulles) G.Bulles.dire('seigneur', F.dit.mort, x, y, { style: cri(F.dit.mort) ? 'cri' : 'parole', nom: F.titre, duree: 3.2 });
@@ -303,6 +334,7 @@
   function heroBlesse(jeu) {
     const b = jeu.boss;
     if (b && !b.mort && b.etat !== 'eveil') parler(b, 'moque', 0.7);
+    if (b && G.Mondes) G.Mondes.blesse(jeu, b);
   }
 
   // Caméra : un court instant sur le boss (transition, mort)
@@ -314,6 +346,7 @@
 
   // ---------------------------------------------------------------- dessin (par-dessus le boss)
   function dessiner(b, ctx, cx, cy, couche) {
+    if (couche === 0 && G.Mondes) G.Mondes.dessiner(G.Jeu, b, ctx, cx, cy);
     if (couche !== 1 || b.mort) return;
     const x = Math.round(b.x + b.w / 2 - cx), t = b.anim;
     if (garde(b) && b.etat !== 'eveil') {
@@ -333,7 +366,7 @@
     if (b.rage && Math.random() < 0.3) FX.particule(b.x + Math.random() * b.w, b.y + b.h * 0.3 + Math.random() * b.h * 0.7, 0, -40, 0.4, '#ff4d58', 1, FX.EMIS);
   }
   function dessinerProjectile(p, ctx, x, y) {
-    if (p.type !== 'eboulis') return false;
+    if (p.type !== 'eboulis') return G.Mondes ? G.Mondes.dessinerProjectile(p, ctx, x, y) : false;
     if (p.actif === false) return true;
     ctx.fillStyle = '#3a3238'; ctx.fillRect(x - 5, y - 5, 10, 10);
     ctx.fillStyle = '#5a5058'; ctx.fillRect(x - 4, y - 5, 6, 4);
@@ -342,5 +375,5 @@
     return true;
   }
 
-  G.Seigneurs = { FICHES, HEROS, SEUILS, CHOC_CD, fiche, creer, debut, carte, garde, frapper, choquer, seuils, transition, maj, mourir, heroBlesse, focus, majFocus, dessiner, dessinerProjectile, dire, parler };
+  G.Seigneurs = { FICHES, HEROS, SEUILS, CHOC_CD, FEN, fenetre, majFenetre, fiche, creer, debut, carte, garde, frapper, choquer, seuils, transition, maj, mourir, heroBlesse, focus, majFocus, dessiner, dessinerProjectile, dire, parler };
 })(window.G);

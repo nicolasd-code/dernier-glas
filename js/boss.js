@@ -17,8 +17,8 @@
 
   const TYPES = {};
 
-  function creer(type, arene, zone) {
-    const D = TYPES[type];
+  function creer(type, vraie, zone) {
+    const D = TYPES[type], arene = G.Seigneurs.fenetre(vraie, G.Jeu); // lot 25 : le gardien combat dans une fenêtre qui suit le héros
     if (D) {
       const b = { type, nom: D.nom, x: (arene.x0 + arene.x1) / 2, y: arene.sol - 30, w: 20, h: 30, vx: 0, vy: 0, face: -1,
         vie: D.vie, vieMax: D.vie, etat: 'eveil', t: 1.6, phase: 1, flash: 0, elan: false, mort: false, anim: 0, arene, epuise: 0, sol: true };
