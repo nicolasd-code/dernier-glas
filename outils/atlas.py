@@ -8,6 +8,8 @@ Le Dernier Glas : fabrique l'atlas des sprites dessinés (lot 12) à partir des 
 Le dossier contient les archives d'OpenGameArt décompressées, chacune dans son sous-dossier (noms d'origine) :
   _gothicvania_patreon_collection/, gothicvania-cemetery-files_1/, gothicvania-town-files/,
   gothicvania_church_files/, gothicvania_swamp_files/
+et (lot 24) ars-notoria/ : spritesheets.zip de « Bosses and monsters spritesheets (Ars Notoria) » (Balmer, d'après
+Stephen Challener / Redshrike, CC-BY 3.0), décompressé tel quel (ars-notoria/spritesheets/...)
 et (lot 16) les packs itch.io de LuizMelo, CC0, décompressés tels quels : Huntress/, Hero Knight/, Fantasy Warrior/
 
 Produit :
@@ -46,6 +48,11 @@ NOYE_FEU = [((170, 220), 350, 1.0, 1.0)]                    # crinière bleue ->
 # Lot 16 : les crânes volants sortaient de l'ombre comme sous un projecteur. Os -> brun sang, plus sombres
 CRANE_SOMBRE = [((0, 360), 356, 1.5, 0.5, 'os')]     # corbeau : os rouge sang
 CRANE2_SOMBRE = [((0, 360), 322, 1.4, 0.48, 'os')]   # harpie : lie-de-vin
+# Lot 24 : l'Agonisant (Andromalius, d'Ars Notoria : chair verte -> chair à vif) ; ses tentacules et colonnes (violet
+# -> sang)
+CHAIR = [((50, 170), 352, 0.95, 1.05)]
+SANG = [((200, 360), 352, 1.1, 0.8)]
+AN = 'ars-notoria/spritesheets/'  # Bosses and monsters spritesheets (Ars Notoria), Balmer d'après Redshrike, CC-BY 3.0
 
 # nom : (fichier ou liste de fichiers, nombre d'images (planche) ou None (une image par fichier), tourné vers la gauche ?, recoloration)
 ANIMS = {
@@ -97,16 +104,30 @@ ANIMS = {
     'ange.repos': ([E + 'angel/sprites/idle/angel%d.png' % i for i in range(1, 9)], None, False, None),
     'ange.attaque': ([E + 'angel/sprites/angel-attack/angel-attack-%d.png' % i for i in range(1, 4)], None, False, None),
     'veuve': ([C + 'ghost-halo/ghost-halo-%d.png' % i for i in range(1, 5)], None, False, None),
+    # Lot 24 : les deux derniers boss dessinés à la main reçoivent un vrai sprite (planches en grille : (colonnes,
+    # rangées, première image, nombre))
+    'aldric.1': (AN + 'mage-1-85x94.png', (4, 2, 0, 8), False, None),     # Aldric, phase 1 : la robe qui flotte
+    'aldric.2': (AN + 'mage-2-122x110.png', (4, 2, 0, 8), False, None),   # phase 2 : il incante
+    'aldric.3': (AN + 'mage-3-87x110.png', (4, 2, 0, 8), False, None),    # phase 3 : il devient ronces
+    'dieu.repos': (AN + 'andromalius-57x88.png', (8, 3, 0, 16), True, CHAIR),
+    'dieu.face': (AN + 'andromalius-57x88.png', (8, 3, 16, 8), False, CHAIR),
+    'tentacule.monte': (AN + 'tentacles-25x90.png', (8, 3, 8, 8), False, SANG),
+    'tentacule.ondule': (AN + 'tentacles-25x90.png', (8, 3, 16, 8), False, SANG),
+    'colonne.monte': (AN + 'acid2-14x67.png', (8, 3, 0, 8), False, SANG),
+    'colonne.tient': (AN + 'acid2-14x67.png', (8, 3, 8, 8), False, SANG),
 }
 # Échelle propre (pixels d'image par unité de jeu) quand elle n'est pas HD : la Veuve, petite planche, est dessinée
 # en gros pixels pour tenir son rôle de gardienne
-ECHELLES = {'veuve': 1}
+ECHELLES = {'veuve': 1,
+            # lot 24 : Aldric et le dieu de chair, ramenés à la taille de leur boîte (le gigantisme fait le reste)
+            'aldric.1': 2.4, 'aldric.2': 2.4, 'aldric.3': 2.4, 'dieu.repos': 1.6, 'dieu.face': 1.6,
+            'tentacule.monte': 1.6, 'tentacule.ondule': 1.6, 'colonne.monte': 1.2, 'colonne.tient': 1.2}
 # Animations réduites de moitié avant d'entrer dans l'atlas (formes simples, trop grandes pour leur rôle)
 REDUITES = {'crane', 'crane2'}
 # Animations en l'air : le point d'appui suit le bas de chaque image (pas de sol commun)
 EN_L_AIR = {'ch.jump', 'sa.saut', 'sa.chute', 'pe.saut', 'pe.chute', 'fo.saut', 'fo.chute',
             'crane', 'crane2', 'spectre', 'spectre.cri', 'fantome', 'bouc.boule', 'demon.repos', 'demon.attaque',
-            'demon.souffle', 'ange.repos', 'ange.attaque', 'veuve'}
+            'demon.souffle', 'ange.repos', 'ange.attaque', 'veuve', 'dieu.repos', 'dieu.face'}
 
 # Héros des packs LuizMelo : toutes les planches d'un même personnage partagent le même cadre, donc le même point
 # d'appui (celui du repos) : sans ça le héros glisse d'un pixel ou deux à chaque changement de pose. Les coups, joués
@@ -178,6 +199,10 @@ def images(src, n, racine):
     if isinstance(src, list):
         return [Image.open(os.path.join(racine, f)).convert('RGBA') for f in src]
     im = Image.open(os.path.join(racine, src)).convert('RGBA')
+    if isinstance(n, tuple):  # planche en grille, lue rangée par rangée
+        cols, rangs, debut, nb = n
+        fw, fh = im.width // cols, im.height // rangs
+        return [im.crop(((k % cols) * fw, (k // cols) * fh, (k % cols + 1) * fw, (k // cols + 1) * fh)) for k in range(debut, debut + nb)]
     fw = im.width // n
     return [im.crop((i * fw, 0, (i + 1) * fw, im.height)) for i in range(n)]
 

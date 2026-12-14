@@ -2,9 +2,10 @@
 
 > *Il n'y aura pas d'aube. Chasse quand même.*
 
-**Version 4.1.0 « Le Vrai Rock »** · jeu d'action-plateforme en pixel art, gothique et sanglant, jouable dans le
+**Version 4.2.0 « Les Seigneurs »** · jeu d'action-plateforme en pixel art, gothique et sanglant, jouable dans le
 navigateur (ordinateur, téléphone, manette). Le Chasseur, les ennemis, cinq gardiens et les décors des six premiers
-cercles sont dessinés par Luis Zuno (GothicVania, domaine public), les trois autres classes par LuizMelo (CC0). La
+cercles sont dessinés par Luis Zuno (GothicVania, domaine public), les trois autres classes par LuizMelo (CC0), Frère
+Aldric et l'Agonisant par Balmer d'après Redshrike (Ars Notoria, CC-BY 3.0). La
 musique est du **vrai rock et du métal** enregistrés, libres (22 morceaux d'OpenGameArt, tirés au hasard), doublés au
 besoin d'un rock synthétisé ; les bruitages sont synthétisés et doublés d'enregistrements CC0. Le reste est produit
 par le code.
@@ -31,7 +32,10 @@ Tu es l'un des derniers chasseurs. Tu descends aussi, cercle après cercle, jusq
    sauvegardée, la cloche y rend les cœurs et la gnôle.
 5. **Communier** à l'autel : dépenser ses échos pour monter en rang (Force, Vigueur, Célérité, Foi) et éveiller des
    talents. Le héros change d'apparence avec ce qu'il devient.
-6. **Affronter le gardien** du cercle (un par cercle, deux phases chacun), choisir une relique, descendre.
+6. **Affronter le gardien** du cercle, choisir une relique, descendre. Chaque gardien est un **seigneur géant** :
+   carte-titre, musique à lui, **trois phases** (à 66 % et 33 %, avec éboulis et colère), des répliques, et une
+   **garde** : quand il arme ou déchaîne une attaque, il est INTOUCHABLE… sauf à **élan 5**, où le coup le perce et
+   le laisse **CHOQUÉ** (« ?! ») : grande fenêtre de dégâts, et le héros lui répond.
 
 ### Les sept cercles
 
@@ -179,6 +183,7 @@ js/
   combat.js           ruée qui frappe (chaîne, pogo, boucliers), Arts, projectiles, mises à mort, bain de sang
   boss.js             les gardiens : registre G.Boss.TYPES, le Sonneur et l'Agonisant
   gardiens.js         les cinq gardiens des cercles 1, 3 à 6 (attaques, phases, projectiles)
+  seigneurs.js        couche commune des gardiens : gigantisme, garde et CHOQUÉ, phases, répliques, carte-titre
   bulles.js           bulles de texte (DOM) accrochées au monde
   elements.js         zones calmes, autels, stèles, témoins, pièges, ex-voto
   cinematique.js      scènes d'entrée des gardiens
@@ -268,7 +273,7 @@ Dessine la carte d'un cercle (`outils/captures/carte-3.png`) : zones calmes en v
 
 ## Version
 
-**4.1.0 « Le Vrai Rock »** : voir [CHANGELOG.md](CHANGELOG.md) pour le détail, et [PLAN.md](PLAN.md) pour la
+**4.2.0 « Les Seigneurs »** : voir [CHANGELOG.md](CHANGELOG.md) pour le détail, et [PLAN.md](PLAN.md) pour la
 méthode et la suite.
 
 La numérotation suit [SemVer](https://semver.org/lang/fr/) : majeur quand la sauvegarde ou la structure du jeu change,
@@ -283,6 +288,9 @@ Conception, code, pixel art procédural, sons et textes : le projet *Le Dernier 
 [docs/ASSETS.md](docs/ASSETS.md)). Merci à lui.
 **Sprites de la Saignée, du Pénitent et de la Fossoyeuse** : packs *Huntress*, *Hero Knight* et *Fantasy Warrior* de
 **LuizMelo**, CC0 ([itch.io](https://luizmelo.itch.io/)). Merci à lui aussi.
+**Sprites de Frère Aldric et de l'Agonisant** (et ses tentacules) : *Bosses and monsters spritesheets (Ars Notoria)*
+par **Balmer**, d'après les sprites originaux de **Stephen Challener (Redshrike)**, CC-BY 3.0
+([OpenGameArt.org](https://opengameart.org/content/bosses-and-monsters-spritesheets-ars-notoria)) ; recolorés.
 **Musique** (OpenGameArt) : **Ragnar Random** (*Rock Music Pack*), **Emma_MA** (*Megasong*), **The Real Monoton
 Artist** (*Metal Song – Energetic*), **nene** (*Fight for Better Future*, *Once More*, *Boss Battle #8, #9, #10*),
 **vitalezzz** (*Silver Bullet*, *Devoted Guard*, *Unholy Surge*), tous CC0 ; *Heavy Metal Riffs* : **Music by

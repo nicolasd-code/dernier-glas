@@ -19,7 +19,8 @@
     tue: [16, null], tueAerien: [26, '+MORT AÉRIENNE'], tueRuee: [30, '+TRAVERSÉE MORTELLE'], massacre: [50, '+MASSACRE'],
     visceral: [40, '+VISCÉRAL'], execution: [34, '+EXÉCUTION'], piege: [45, '+PIÈGÉ'], ecrase: [28, '+ÉCRASÉ'],
     explose: [36, '+DÉFLAGRATION'], bainDeSang: [12, null],
-    revers: [20, null], estoc: [40, '+ESTOC'], pietine: [22, '+PIÉTINÉ'], pogo: [16, null], ricochet: [18, null], exvoto: [30, '+EX-VOTO']
+    revers: [20, null], estoc: [40, '+ESTOC'], pietine: [22, '+PIÉTINÉ'], pogo: [16, null], ricochet: [18, null], exvoto: [30, '+EX-VOTO'],
+    choque: [60, '+CHOQUÉ']
   };
   // seuils de points ; au-delà du dernier, SSS
   const RANGS = [

@@ -73,7 +73,7 @@ const { servir } = require('./serveur');
       if (k % 2 === 0) await touche('KeyL', 60);
       await attendre(300);
       await page.keyboard.up(dir);
-      if (k % 4 === 1) await page.evaluate(() => { const b = G.Jeu.boss; if (b && !b.mort && b.etat !== 'eveil') G.Boss.toucher(G.Jeu, b, b.vieMax * 0.07, 1); });
+      if (k % 4 === 1) await page.evaluate(k => { const b = G.Jeu.boss; if (b && !b.mort && b.etat !== 'eveil') { const J = G.Jeu.J, e = J.elan; if (k % 8 === 1) J.elan = 5; G.Boss.toucher(G.Jeu, b, b.vieMax * 0.07, 1); J.elan = e; } }, k);
       if (k === 10) await capture(z + '-a');
       if (k === 26) await capture(z + '-b');
       k++;
@@ -86,7 +86,8 @@ const { servir } = require('./serveur');
     verifier(!r.hors.length, `il reste dans l'arène, position valide (${r.hors.join(', ') || 'ok'})`);
     verifier(r.phase >= 2, `il passe en seconde phase (vie ${Math.round(r.vie * 100)} %)`);
     // mise à mort
-    await page.evaluate(() => { const b = G.Jeu.boss; G.Boss.toucher(G.Jeu, b, b.vie + 10, 1); });
+    // lot 24 : le coup de grâce part à élan 5 (il perce la garde, quel que soit l'état du boss)
+    await page.evaluate(() => { const b = G.Jeu.boss, J = G.Jeu.J; J.elan = 5; G.Boss.toucher(G.Jeu, b, b.vie + 10, 1); J.elan = 1; });
     await attendre(2500);
     const fin = await page.evaluate(() => ({ mort: !G.Jeu.boss || G.Jeu.boss.mort, arene: G.Jeu.arenes.find(a => a.boss).etat, etat: G.Jeu.etat }));
     verifier(fin.mort && (fin.arene === 'fini' || fin.arene === 'finale' || fin.etat === 'fin'), `il meurt et l'arène se rouvre (${fin.arene}, ${fin.etat})`);

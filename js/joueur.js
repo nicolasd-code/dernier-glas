@@ -578,6 +578,7 @@
       FX.ames(J.x + J.w / 2, J.y + J.h / 2, 12, '#b7abc3');
     }
     if (J.vie <= 0) { J.vie = 0; jeu.chute(); }
+    else if (jeu.boss && G.Seigneurs) G.Seigneurs.heroBlesse(jeu); // lot 24 : le boss se moque
   }
 
   function soigner(J, v) { J.vie = Math.min(J.vieMax, quart(J.vie + v)); }

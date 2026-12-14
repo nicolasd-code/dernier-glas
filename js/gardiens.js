@@ -16,6 +16,7 @@
  *  - chaque gardien offre une fenêtre claire (assommé, à terre, épuisé) où il prend une fois et demie les dégâts ;
  *  - un coup simple ôte un cœur, un gros coup (charge, plongeon) deux.
  * Sprites : GothicVania (Luis Zuno, domaine public), via G.Atlas.gardiens ; sans atlas, une silhouette sombre.
+ * Lot 24 : la garde, le CHOQUÉ à élan 5, les trois phases, les répliques et le gigantisme (b.E) vivent dans seigneurs.js.
  */
 (function (G) {
   'use strict';
@@ -33,7 +34,8 @@
   function dessinerImage(ctx, img, b, x, y, couche, face) {
     if (couche === 1 && img && img.hd) return; // pas de calque lumineux pour les images dessinées
     if (!img) { if (couche === 0) silhouette(ctx, b, x, y); return; }
-    G.Pixel.dessiner(ctx, img, x, y, face || b.face, b.flash > 0 ? 1 : 0);
+    // lot 24 : le gigantisme (b.E, seigneurs.js) agrandit l'image autour des pieds
+    G.Boss.echelle(ctx, x, y, b.E, () => G.Pixel.dessiner(ctx, img, x, y, face || b.face, b.flash > 0 ? 1 : 0));
   }
   // Repli sans atlas : une masse sombre, deux yeux rouges
   function silhouette(ctx, b, x, y) {
@@ -112,25 +114,24 @@
 
   // ---------------------------------------------------------------- 1. Maître Ansel, le Bouc du Bûcher
   const bouc = {
-    nom: 'Maître Ansel, le Bouc du Bûcher', vie: 460, seuils: [0.5], cri: ['LE BÛCHER S’ALLUME'],
+    nom: 'Maître Ansel, le Bouc du Bûcher', vie: 460,
     creer(b) { b.w = 18; b.h = 30; b.x = b.arene.x1 - 100; b.y = b.arene.sol - b.h; },
     phase(b) { b.vit = 1.2; },
     maj(b, dt, jeu) {
       const A = b.arene, [jx] = heros(jeu), [bx] = centre(b), d = Math.abs(jx - bx);
-      majProjectiles(jeu, dt, A);
       if (!debut(b, dt)) switch (b.etat) {
         case 'repos':
-          b.face = jx > bx ? 1 : -1; b.vx = b.face * (b.phase === 2 ? 55 : 40);
+          b.face = jx > bx ? 1 : -1; b.vx = b.face * (b.phase >= 2 ? 55 : 40);
           if (b.t <= 0) {
-            const att = b.phase === 2 && Math.random() < 0.3 ? 'brasier'
+            const att = b.phase >= 2 && Math.random() < 0.3 ? 'brasier'
               : tirer(d < 80 ? [['souffle', 4], ['bond', 3], ['charge', 3]] : [['charge', 4.5], ['souffle', 3.5], ['bond', 2]]);
             armer(b, att, { souffle: 0.55, bond: 0.45, charge: 0.6, brasier: 0.7 }[att]);
           }
           break;
         case 'souffleArmer': if (b.t <= 0) {
-          const n = b.phase === 2 ? 5 : 3;
-          for (let k = 0; k < n; k++) proj(jeu, { type: 'bouleFeu', x: bx + b.face * 10, y: b.y + 9, vx: b.face * 160, vy: (k - (n - 1) / 2) * 35, r: 4, deg: 16 });
-          G.Son.jouer('projectile'); FX.lumiere(bx + b.face * 10, b.y + 9, 40, 0.8, 0.2, '#ff8a2a');
+          const n = b.phase >= 2 ? 5 : 3;
+          for (let k = 0; k < n; k++) proj(jeu, { type: 'bouleFeu', x: bx + b.face * 10 * b.E, y: b.y + 9 * b.E, vx: b.face * 160, vy: (k - (n - 1) / 2) * 35, r: 4, deg: 16 });
+          G.Son.jouer('projectile'); FX.lumiere(bx + b.face * 10 * b.E, b.y + 9 * b.E, 40, 0.8, 0.2, '#ff8a2a');
           b.etat = 'souffle'; b.t = 0.35; b.elan = false;
         } break;
         case 'souffle': if (b.t <= 0) repos(b, 0.55); break;
@@ -178,18 +179,17 @@
       else img = image('bouc', 'repos', t * (b.etat === 'charge' ? 18 : 8));
       const tr = b.etat === 'chargeArmer' || b.etat === 'assomme' ? (Math.random() - 0.5) * 2 : 0;
       dessinerImage(ctx, img, b, x + tr, y, couche);
-      if (couche === 1 && b.phase === 2) { ctx.globalAlpha = 0.25; ctx.fillStyle = '#ff6a1a'; ctx.fillRect(Math.round(x - 10), Math.round(y - 34), 20, 34); ctx.globalAlpha = 1; }
+      if (couche === 1 && b.phase >= 2) { const E = b.E || 1; ctx.globalAlpha = 0.25; ctx.fillStyle = '#ff6a1a'; ctx.fillRect(Math.round(x - 10 * E), Math.round(y - 34 * E), 20 * E, 34 * E); ctx.globalAlpha = 1; }
     }
   };
 
   // ---------------------------------------------------------------- 3. Le Trésorier des Ossuaires
   const avare = {
-    nom: 'Le Trésorier des Ossuaires', vie: 720, seuils: [0.5], cri: ['IL COMPTE'],
+    nom: 'Le Trésorier des Ossuaires', vie: 720,
     creer(b) { b.w = 34; b.h = 44; b.vole = true; b.x = (b.arene.x0 + b.arene.x1) / 2 - 17; b.y = b.arene.sol - 220; b.cible = null; },
     phase(b) { b.vit = 1.15; },
     maj(b, dt, jeu) {
       const A = b.arene, [jx, jy] = heros(jeu), [bx, by] = centre(b), haut = A.sol - 120;
-      majProjectiles(jeu, dt, A);
       if (b.etat === 'eveil') voler(b, dt, bx, haut, 1.2);
       if (!debut(b, dt)) switch (b.etat) {
         case 'repos': {
@@ -197,12 +197,12 @@
           if (!b.cible || Math.random() < dt * 0.6) b.cible = { x: A.x0 + 70 + Math.random() * (A.x1 - A.x0 - 140), y: haut + Math.random() * 30 };
           voler(b, dt, b.cible.x, b.cible.y + Math.sin(b.anim * 2) * 6, 1.3);
           if (b.t <= 0) {
-            const att = tirer(b.phase === 2 ? [['souffle', 3], ['oboles', 2.5], ['plongee', 3], ['chaines', 3]] : [['souffle', 3.5], ['oboles', 3], ['plongee', 3.5]]);
+            const att = tirer(b.phase >= 2 ? [['souffle', 3], ['oboles', 2.5], ['plongee', 3], ['chaines', 3]] : [['souffle', 3.5], ['oboles', 3], ['plongee', 3.5]]);
             armer(b, att, { souffle: 1.0, oboles: 0.5, plongee: 0.65, chaines: 0.6 }[att]);
             if (att === 'souffle') { b.bord = jx > (A.x0 + A.x1) / 2 ? -1 : 1; } // il va au bord opposé au héros
             if (att === 'plongee') { b.cible = { x: U.clamp(jx, A.x0 + 30, A.x1 - 30), y: haut }; // y : sert au retour en vol (sans lui, b.y devenait NaN)
  marque(jeu, b.cible.x, A.sol - 2, 0.65, 14); }
-            if (b.phase === 2 && Math.random() < 0.3 && jeu.ennemis.filter(e => !e.mort).length < 3) jeu.invoquer('corbeau', 1, bx, by);
+            if (b.phase >= 2 && Math.random() < 0.3 && jeu.ennemis.filter(e => !e.mort).length < 3) jeu.invoquer('corbeau', 1, bx, by);
           }
           break;
         }
@@ -218,7 +218,7 @@
         }
         case 'souffle': if (b.t <= 0) { b.jet = null; repos(b, 0.6); } break;
         case 'obolesArmer': voler(b, dt, bx, haut - 10, 2); if (b.t <= 0) {
-          const n = b.phase === 2 ? 7 : 5;
+          const n = b.phase >= 2 ? 7 : 5;
           for (let k = 0; k < n; k++) proj(jeu, { type: 'obole', x: bx, y: by + 8, vx: (Math.random() * 2 - 1) * 150, vy: -120 - Math.random() * 100, grav: 600, rebonds: 2, r: 3, vie: 3.2, deg: 14, traverse: true });
           G.Son.jouer('projectile'); FX.etincelles(bx, by + 8, 10, '#ffd27a');
           repos(b, 0.8);
@@ -236,7 +236,7 @@
         case 'chainesArmer': voler(b, dt, bx, haut, 2); if (b.t <= 0) {
           const dep = jx > bx ? A.x0 + 8 : A.x1 - 8, dir = jx > bx ? 1 : -1;
           proj(jeu, { type: 'chaineSol', x: dep, y: A.sol - 6, vx: dir * 230, r: 10, h: 12, vie: (A.x1 - A.x0) / 230, deg: 16, persiste: true, traverse: true });
-          if (b.phase === 2) jeu.retards.push({ t: 0.7, f: () => proj(jeu, { type: 'chaineSol', x: A.x0 + A.x1 - dep, y: A.sol - 6, vx: -dir * 230, r: 10, h: 12, vie: (A.x1 - A.x0) / 230, deg: 16, persiste: true, traverse: true }) });
+          if (b.phase >= 2) jeu.retards.push({ t: 0.7, f: () => proj(jeu, { type: 'chaineSol', x: A.x0 + A.x1 - dep, y: A.sol - 6, vx: -dir * 230, r: 10, h: 12, vie: (A.x1 - A.x0) / 230, deg: 16, persiste: true, traverse: true }) });
           G.Son.jouer('lameLourde'); repos(b, 1.2);
         } break;
       }
@@ -246,7 +246,7 @@
       contact(b, jeu, b.etat === 'plongee' ? 22 : 14, 4);
     },
     dessiner(b, ctx, cx, cy, couche) {
-      const x = b.x + b.w / 2 - cx, y = b.y + b.h - cy + 8, t = b.anim;
+      const x = b.x + b.w / 2 - cx, y = b.y + b.h - cy + 8 * (b.E || 1), t = b.anim;
       let img;
       if (b.etat === 'souffleArmer' || b.etat === 'souffle') img = image('avare', 'attaque', b.etat === 'souffle' ? 4 + t * 10 % 3 : Math.min(3, (1 - b.t) * 4));
       else if (b.etat === 'plongee' || b.etat === 'aTerre') img = image('avare', 'attaque', 2);
@@ -257,19 +257,18 @@
 
   // ---------------------------------------------------------------- 4. Le Destrier du Batelier
   const destrier = {
-    nom: 'Le Destrier du Batelier', vie: 760, seuils: [0.5], cri: ['LA RAGE MONTE'],
+    nom: 'Le Destrier du Batelier', vie: 760,
     creer(b) { b.w = 44; b.h = 32; b.x = b.arene.x1 - 110; b.y = b.arene.sol - b.h; },
     phase(b) { b.vit = 1.15; },
     maj(b, dt, jeu) {
       const A = b.arene, [jx] = heros(jeu), [bx] = centre(b);
-      majProjectiles(jeu, dt, A);
       if (!debut(b, dt)) switch (b.etat) {
         case 'repos':
           b.face = jx > bx ? 1 : -1; b.vx = b.face * 28;
           if (b.t <= 0) {
             const att = tirer([['charge', 4.5], ['cabre', 3], ['saut', 2.5]]);
             armer(b, att, { charge: 0.75, cabre: 0.55, saut: 0.4 }[att]);
-            b.charges = b.phase === 2 ? 2 : 1;
+            b.charges = b.phase >= 2 ? 2 : 1;
           }
           break;
         case 'chargeArmer':
@@ -279,14 +278,14 @@
           break;
         case 'charge':
           if (Math.random() < 0.7) FX.poussiere(bx - b.face * 20, A.sol, 1, -b.face, '#7a1a2a');
-          if (b.phase === 2 && (b.trace += Math.abs(b.vx) * dt) > 46) {
+          if (b.phase >= 2 && (b.trace += Math.abs(b.vx) * dt) > 46) {
             b.trace = 0;
             proj(jeu, { type: 'flamme', x: bx - b.face * 22, y: A.sol - 5, r: 6, h: 10, vie: 1.8, attente: 0.15, deg: 14, persiste: true, traverse: true });
           }
           break;
         case 'cabreArmer': if (b.t <= 0) {
           b.elan = false; ondes(jeu, bx + b.face * 16, A.sol, 18); choc(jeu, bx, A.sol, 9);
-          if (b.phase === 2) jeu.retards.push({ t: 0.35, f: () => { ondes(jeu, b.x + b.w / 2, A.sol, 18); choc(jeu, b.x + b.w / 2, A.sol, 6); } });
+          if (b.phase >= 2) jeu.retards.push({ t: 0.35, f: () => { ondes(jeu, b.x + b.w / 2, A.sol, 18); choc(jeu, b.x + b.w / 2, A.sol, 6); } });
           repos(b, 0.7);
         } break;
         case 'sautArmer': if (b.t <= 0) {
@@ -301,7 +300,7 @@
       if (b.etat === 'charge' && mur) {
         b.x -= mur * 4; choc(jeu, bx, A.sol, 12); FX.etincelles(bx + mur * 22, b.y + 10, 12, '#ffd27a'); G.Son.jouer('gong');
         if (--b.charges > 0) { b.face = -mur; armer(b, 'charge', 0.35); }
-        else assomme(b, b.phase === 2 ? 1.1 : 1.4);
+        else assomme(b, b.phase >= 2 ? 1.1 : 1.4);
       }
       contact(b, jeu, b.etat === 'charge' ? 24 : 14, 4);
     },
@@ -316,12 +315,11 @@
 
   // ---------------------------------------------------------------- 5. Sœur Ysolde, l'Hérésiarque
   const heresiarque = {
-    nom: 'Sœur Ysolde, l’Hérésiarque', vie: 820, seuils: [0.5], cri: ['ELLE A DOUTÉ'],
+    nom: 'Sœur Ysolde, l’Hérésiarque', vie: 820,
     creer(b) { b.w = 22; b.h = 40; b.vole = true; b.x = (b.arene.x0 + b.arene.x1) / 2 - 11; b.y = b.arene.sol - 220; },
     phase(b) { b.vit = 1.15; },
     maj(b, dt, jeu) {
       const A = b.arene, [jx, jy] = heros(jeu), [bx, by] = centre(b), haut = A.sol - 110;
-      majProjectiles(jeu, dt, A);
       if (b.etat === 'eveil') voler(b, dt, bx, haut, 1.2);
       if (!debut(b, dt)) switch (b.etat) {
         case 'repos':
@@ -329,12 +327,12 @@
           if (!b.cible || Math.random() < dt * 0.7) b.cible = { x: A.x0 + 60 + Math.random() * (A.x1 - A.x0 - 120), y: haut + Math.random() * 40 };
           voler(b, dt, b.cible.x, b.cible.y + Math.sin(b.anim * 2.4) * 8, 1.5);
           if (b.t <= 0) {
-            if (b.phase === 2 && Math.random() < 0.35) { // elle disparaît et reparaît de l'autre côté
+            if (b.phase >= 2 && Math.random() < 0.35) { // elle disparaît et reparaît de l'autre côté
               FX.etincelles(bx, by, 14, '#fff6d8'); FX.flash('#fff6d8', 0.12);
               b.x = (jx > (A.x0 + A.x1) / 2 ? A.x0 + 60 : A.x1 - 60) - b.w / 2; b.y = haut - b.h / 2; b.cible = null;
               FX.etincelles(b.x + b.w / 2, b.y + b.h / 2, 14, '#fff6d8'); G.Son.jouer('nova', 0.5);
             }
-            const att = tirer(b.phase === 2 ? [['plumes', 3], ['jugement', 2.5], ['plongee', 2.5], ['croix', 3]] : [['plumes', 4], ['jugement', 3], ['plongee', 3]]);
+            const att = tirer(b.phase >= 2 ? [['plumes', 3], ['jugement', 2.5], ['plongee', 2.5], ['croix', 3]] : [['plumes', 4], ['jugement', 3], ['plongee', 3]]);
             armer(b, att, { plumes: 0.5, jugement: 0.5, plongee: 0.65, croix: 0.85 }[att]);
             if (att === 'croix') {
               const cxx = U.clamp(jx, A.x0 + 10, A.x1 - 10), cyy = U.clamp(jy, A.haut + 20, A.sol - 10);
@@ -344,14 +342,14 @@
           }
           break;
         case 'plumesArmer': if (b.t <= 0) {
-          const n = b.phase === 2 ? 7 : 5, a0 = Math.atan2(jy - by, jx - bx);
+          const n = b.phase >= 2 ? 7 : 5, a0 = Math.atan2(jy - by, jx - bx);
           const vague = w => { for (let k = 0; k < n; k++) { const a = a0 + (k - (n - 1) / 2) * 0.2 + w * 0.1; proj(jeu, { type: 'plume', x: bx, y: by, vx: Math.cos(a) * 150, vy: Math.sin(a) * 150, r: 3, vie: 3, deg: 16 }); } G.Son.jouer('projectile'); };
-          vague(0); if (b.phase === 2) jeu.retards.push({ t: 0.4, f: () => vague(1) });
+          vague(0); if (b.phase >= 2) jeu.retards.push({ t: 0.4, f: () => vague(1) });
           b.etat = 'chante'; b.t = 0.5; b.elan = false;
         } break;
         case 'chante': if (b.t <= 0) repos(b, 0.5); break;
         case 'jugementArmer': if (b.t <= 0) {
-          const n = b.phase === 2 ? 5 : 3;
+          const n = b.phase >= 2 ? 5 : 3;
           for (let k = 0; k < n; k++) {
             const x = U.clamp(jx + (k - (n - 1) / 2) * 52 + (Math.random() - 0.5) * 16, A.x0 + 12, A.x1 - 12), att = 0.8 + k * 0.12;
             marque(jeu, x, A.sol - 2, att, 10);
@@ -378,7 +376,7 @@
       contact(b, jeu, b.etat === 'plongee' ? 22 : 14, 3);
     },
     dessiner(b, ctx, cx, cy, couche) {
-      const x = b.x + b.w / 2 - cx, y = b.y + b.h - cy + 6, t = b.anim;
+      const x = b.x + b.w / 2 - cx, y = b.y + b.h - cy + 6 * (b.E || 1), t = b.anim;
       const img = b.etat === 'plongee' || b.etat === 'plongeeArmer' || b.etat === 'plumesArmer' || b.etat === 'aTerre'
         ? image('heresiarque', 'attaque', b.etat === 'plongee' ? 2 : b.etat === 'aTerre' ? 0 : 1)
         : image('heresiarque', 'repos', t * 9);
@@ -388,12 +386,12 @@
 
   // ---------------------------------------------------------------- 6. La Veuve à la Lanterne
   const veuve = {
-    nom: 'La Veuve à la Lanterne', vie: 860, seuils: [0.5], cri: ['ELLE LÂCHE LA CORDE'],
+    nom: 'La Veuve à la Lanterne', vie: 860,
     creer(b) {
       const A = b.arene;
       b.w = 22; b.h = 46;
       b.pivot = { x: (A.x0 + A.x1) / 2, y: A.haut };
-      b.corde = Math.max(60, A.sol - 44 - A.haut - b.h);
+      b.corde = Math.max(60, A.sol - 44 - A.haut - b.h * 2); // b.h sera doublé par le gigantisme (seigneurs.js)
       b.ang = 0; b.serie = 0; b.x = b.pivot.x - b.w / 2; b.y = b.pivot.y + b.corde; b.vole = true;
     },
     phase(b, p, jeu) {
@@ -403,7 +401,6 @@
     },
     maj(b, dt, jeu) {
       const A = b.arene, [jx, jy] = heros(jeu), [bx, by] = centre(b);
-      majProjectiles(jeu, dt, A);
       // le balancement, tant qu'elle tient à sa corde (il s'arrête quand elle « respire »)
       if (!b.libre) {
         const amp = b.etat === 'souffle' ? 0 : 0.75;
@@ -451,13 +448,13 @@
       contact(b, jeu, 14, 4);
     },
     dessiner(b, ctx, cx, cy, couche) {
-      const x = b.x + b.w / 2 - cx, y = b.y + b.h - cy + 8, t = b.anim;
+      const x = b.x + b.w / 2 - cx, y = b.y + b.h - cy + 8 * (b.E || 1), t = b.anim;
       if (couche === 0 && !b.libre) {
         // la corde, du plafond à la nuque
         const px = b.pivot.x - cx, py = b.pivot.y - cy, hx = x, hy = b.y - cy + 2;
         ctx.fillStyle = '#6a5038';
-        const n = Math.ceil(Math.hypot(hx - px, hy - py));
-        for (let k = 0; k <= n; k += 1) ctx.fillRect(Math.round(px + (hx - px) * k / n), Math.round(py + (hy - py) * k / n), 1, 1);
+        const n = Math.ceil(Math.hypot(hx - px, hy - py)), E = b.E || 1;
+        for (let k = 0; k <= n; k += 1) ctx.fillRect(Math.round(px + (hx - px) * k / n), Math.round(py + (hy - py) * k / n), E, 1);
       }
       const img = image('veuve', 'flotte', t * (b.etat === 'souffle' ? 3 : 7));
       if (b.libre) ctx.globalAlpha = 0.8 + 0.2 * Math.sin(t * 6);
@@ -556,7 +553,8 @@
   }
 
   const TYPES = { bouc, avare, destrier, heresiarque, veuve };
+  // les seuils de phase, les cris et les répliques sont dans seigneurs.js (lot 24)
   for (const k in TYPES) G.Boss.TYPES[k] = TYPES[k];
   // le gardien de chaque cercle est désigné dans niveaux.js (G.Niveaux.GARDIENS)
-  G.Gardiens = { TYPES, dessinerProjectile };
+  G.Gardiens = { TYPES, dessinerProjectile, majProjectiles };
 })(window.G);

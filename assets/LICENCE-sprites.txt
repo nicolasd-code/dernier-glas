@@ -20,3 +20,12 @@ Can be used in commercial and non-commercial projects.
 ---
 Assemblage en atlas, recolorations (pourpre de saignée, crânes rouge sang, noyé), traînées de coup retirées et retournements : outils/atlas.py du projet
 « Le Dernier Glas ». La musique des packs n'est pas incluse.
+
+---
+Images de Frère Aldric (mage-1, mage-2, mage-3), de l'Agonisant (andromalius), de ses tentacules (tentacles) et des
+colonnes de sang (acid2) : « Bosses and monsters spritesheets (Ars Notoria) »
+https://opengameart.org/content/bosses-and-monsters-spritesheets-ars-notoria
+
+Made by Balmer, based on original sprites by Stephen Challener (Redshrike), hosted by OpenGameArt.org.
+License: CC-BY 3.0 (https://creativecommons.org/licenses/by/3.0/)
+Changes: recolored (flesh and blood tones), cut into frames and packed into sprites.png by outils/atlas.py.

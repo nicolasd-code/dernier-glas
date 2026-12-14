@@ -378,7 +378,7 @@
     jeu.projectiles = []; jeu.retards = []; jeu.butins = [];
     // arènes et boss reprennent du début
     for (const a of jeu.arenes) if (a.etat !== 'fini' && a.etat !== 'finale') { a.etat = 'attente'; fermer(a, false); } // lot 21 : la finale reste
-    jeu.boss = null; jeu.arene = null;
+    jeu.boss = null; jeu.arene = null; G.Bulles.cacher('seigneur');
     peupler();
     G.Joueur.placer(J, jeu.point.x, jeu.point.y);
     jeu.cam.x = U.clamp(J.x - VW / 2, 0, jeu.niv.pxW - VW); jeu.cam.y = U.clamp(J.y - VH * 0.56, 0, jeu.niv.pxH - VH);
@@ -443,7 +443,7 @@
       const kB = G.Reglages.difficulte().vieB; // lot 14
       jeu.boss.vie = jeu.boss.vieMax = Math.round(jeu.boss.vieMax * kB);
       jeu.vus.add(a.boss);
-      const go = () => { G.Son.musique('boss'); G.UI.boss(jeu.boss); };
+      const go = () => { G.UI.boss(jeu.boss); if (jeu.boss) G.Seigneurs.debut(jeu, jeu.boss); }; // lot 24 : carte-titre, morceau du boss
       if (!cine || !G.Cinematique.jouer(jeu, a.boss, { boss: jeu.boss }, go)) go();
     }
   }
@@ -610,6 +610,7 @@
     }
     U.purger(jeu.ennemis);
     if (jeu.boss) G.Boss.maj(jeu.boss, dt, jeu);
+    G.Seigneurs.majFocus(dt);
     majFinale(dt);
     G.Combat.majProjectiles(jeu, dt);
     G.Combat.majButins(jeu, dt);
@@ -642,7 +643,16 @@
     let tx = J.x + J.w / 2 + cam.av - VW / 2;
     cam.vy = U.lerp(cam.vy || 0, J.sol ? 0 : U.clamp(J.vy * 0.16, -30, 60), 1 - Math.exp(-4 * dt));
     let ty = J.y + J.h / 2 - VH * 0.56 + cam.vy;
-    const f = G.Cinematique.focus(); // en cinématique, la caméra suit le cadrage de la scène
+    // lot 24 : en combat de boss, la caméra cadre aussi le boss (il est grand : on veut le voir venir)
+    const B = jeu.boss;
+    if (B && !B.mort && jeu.arene) {
+      const hx = J.x + J.w / 2, hy = J.y + J.h / 2, bx = B.x + B.w / 2, d = bx - hx;
+      // les deux à l'écran si possible, sinon le héros d'un côté et le regard vers le boss
+      tx = Math.abs(d) < VW - 90 ? (bx + hx) / 2 - VW / 2 : hx - VW / 2 + Math.sign(d) * (VW / 2 - 60);
+      // en hauteur : remonter pour voir le haut du boss, sans perdre le héros en bas de l'écran
+      ty = Math.max(hy - VH + 44, Math.min(ty, B.y - 18));
+    }
+    const f = G.Cinematique.focus() || G.Seigneurs.focus(); // en cinématique (ou phase de boss), la caméra suit le cadrage de la scène
     if (f) { tx = f.x - VW / 2; ty = f.y - VH * 0.5; }
     let x0 = 0, x1 = niv.pxW - VW;
     if (jeu.arene) { const a = jeu.arene; x0 = a.x0; x1 = a.x1 - VW; if (x1 < x0) x0 = x1 = (a.x0 + a.x1 - VW) / 2; }

@@ -160,6 +160,22 @@ body.portrait #barre-boss { top: calc(var(--zone-jeu) - 42px); bottom: auto; }
 #nom-boss { margin: 0; font-family: var(--f-titre); font-size: 1.15rem; color: var(--texte); text-shadow: 0 1px 0 #000, 0 0 12px #000; }
 #barre-boss .jauge { height: 7px; background: rgba(20, 8, 14, 0.85); border: 1px solid var(--or); border-radius: 1px; overflow: hidden; }
 #vie-boss { display: block; height: 100%; width: 100%; background: linear-gradient(#ff4d58, #8a0d1e); transform-origin: left; }
+/* lot 24 : les trois phases se lisent sur la jauge */
+#barre-boss .jauge { position: relative; }
+#barre-boss .jauge::before, #barre-boss .jauge::after { content: ''; position: absolute; top: 0; bottom: 0; width: 1px; background: rgba(255, 246, 216, 0.75); z-index: 1; }
+#barre-boss .jauge::before { left: 33%; } #barre-boss .jauge::after { left: 66%; }
+/* lot 24 : carte-titre du boss, plein écran, entre deux traits d'or */
+#carte-seigneur { position: absolute; left: 0; right: 0; top: 30%; text-align: center; pointer-events: none; display: grid; gap: 2px; padding-block: 14px;
+  background: linear-gradient(90deg, transparent, rgba(8, 2, 6, 0.82) 22%, rgba(8, 2, 6, 0.82) 78%, transparent);
+  border-block: 1px solid transparent; border-image: linear-gradient(90deg, transparent, var(--or) 30%, var(--or) 70%, transparent) 1;
+  animation: carte-seigneur 3.6s ease both; z-index: 12; }
+body.portrait #carte-seigneur { top: calc(var(--zone-jeu) * 0.3); }
+#carte-seigneur p { margin: 0; }
+.cs-peche { font-family: var(--f-recit); font-style: italic; color: var(--texte-2); font-size: clamp(0.85rem, 2.4vw, 1.05rem); letter-spacing: 0.12em; text-transform: uppercase; }
+.cs-nom { font-family: var(--f-titre); font-weight: 900; font-size: clamp(2.4rem, 9vw, 4.6rem); line-height: 1; color: #fff3dc; text-shadow: 0 0 22px rgba(181, 24, 45, 0.9), 0 3px 0 #000; letter-spacing: 0.02em; }
+.cs-surnom { font-family: var(--f-titre); font-size: clamp(1.1rem, 3.6vw, 1.7rem); color: var(--or-clair); text-shadow: 0 2px 0 #000; }
+@keyframes carte-seigneur { 0% { opacity: 0; transform: scale(1.25); letter-spacing: 0.4em; } 12% { opacity: 1; transform: scale(1); letter-spacing: normal; } 82% { opacity: 1; } 100% { opacity: 0; } }
+@media (prefers-reduced-motion: reduce) { #carte-seigneur { animation: none; } }
 #annonce { position: absolute; left: 0; right: 0; top: 22%; text-align: center; display: grid; gap: 4px; animation: annonce 3.2s ease both; padding-inline: 16px; }
 body.portrait #annonce { top: calc(var(--zone-jeu) * 0.25); }
 .annonce-titre { margin: 0; font-family: var(--f-titre); font-weight: 900; font-size: clamp(2rem, 7vw, 3.4rem); color: var(--texte); line-height: 1; text-shadow: 0 0 18px rgba(0, 0, 0, 0.9), 0 2px 0 #000; letter-spacing: 0.03em; }

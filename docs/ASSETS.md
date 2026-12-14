@@ -107,6 +107,18 @@ Merci à lui : [patreon.com/ansimuz](https://www.patreon.com/ansimuz), [pixelgam
 
 **Non utilisé** : la musique des packs (Pascal Belisle) demande un crédit.
 
+### Frère Aldric et l'Agonisant (lot 24, 4.2.0)
+
+[Bosses and monsters spritesheets (Ars Notoria)](https://opengameart.org/content/bosses-and-monsters-spritesheets-ars-notoria),
+par **Balmer**, d'après les sprites originaux de **Stephen Challener (Redshrike)**, hébergés sur OpenGameArt.org.
+Licence **CC-BY 3.0** (crédit obligatoire, fait ici, dans le README et dans `assets/LICENCE-sprites.txt`).
+
+| Pris dans le pack | Devient dans le jeu |
+|-------------------|---------------------|
+| mage 1, 2 et 3 | Frère Aldric, une forme par phase (robe, incantation, ronces) |
+| Andromalius (profil et face) | l'Agonisant, recoloré en chair à vif |
+| tentacles, acid 2 | ses tentacules et colonnes de sang (recolorées) |
+
 ### Musique et bruitages (lot 19, 4.1.0)
 
 22 morceaux dans `assets/musique/` et 77 bruitages dans `assets/sons/`, tous d'OpenGameArt, licence lue sur la page de

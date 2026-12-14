@@ -466,11 +466,14 @@
   };
   const LISTES = {
     titre: ['chateau-nosferatu', 'tour-du-vampire'],
-    route: ['megasong', 'metal-energique', 'meilleur-avenir', 'encore-une-fois', 'garde-devoue', 'marteau-du-berserker',
-      'diable-artificiel', 'dernier-pic', 'destruction', 'gnose', 'vitesse', 'thrash-plutonien', 'tour-du-vampire', 'riffs-3hr'],
-    boss: ['boss-8', 'boss-9', 'boss-10', 'balle-d-argent', 'deferlante-impie', 'monolithe'],
+    // lot 24 : le marteau du berserker (le Destrier) et le thrash plutonien (l'Agonisant, dernière phase) quittent la route
+    route: ['megasong', 'metal-energique', 'meilleur-avenir', 'encore-une-fois', 'garde-devoue',
+      'diable-artificiel', 'dernier-pic', 'destruction', 'gnose', 'vitesse', 'tour-du-vampire', 'riffs-3hr'],
+    // chaque boss a son morceau (G.Seigneurs.FICHES[type].morceau) ; cette liste sert de repli
+    boss: ['boss-8', 'boss-9', 'boss-10', 'balle-d-argent', 'deferlante-impie', 'monolithe', 'marteau-du-berserker', 'thrash-plutonien'],
     'fin-cloche': ['monde-obscur'], 'fin-boule': ['megasong', 'vitesse'], fin: ['monde-obscur']
   };
+  const estBoss = n => typeof n === 'string' && n.indexOf('boss') === 0; // « boss » ou « boss:bouc » (lot 24)
   const Disque = {
     nom: 'titre', liste: null, lecteur: null, recents: [], echecs: new Set(), calme: false, cible: 0, vitesse: 1, suspendu: false,
     actif: () => RG.lire('musique') === 'disque',
@@ -493,8 +496,16 @@
     changer(nom) {
       this.nom = nom;
       if (!ctx) return;
-      if (!this.actif()) { this.arreter(); Musique.taire(false); Musique.changer(nom); return; }
+      if (!this.actif()) { this.arreter(); Musique.taire(false); Musique.changer(estBoss(nom) ? 'boss' : nom); return; }
       this.calme = nom === 'calme';
+      // lot 24 : « boss:bouc » joue le morceau du Bouc, « boss:agonisant:3 » celui de la dernière phase
+      if (estBoss(nom) && nom !== 'boss') {
+        const [, type, p] = nom.split(':'), F = G.Seigneurs && G.Seigneurs.fiche(type);
+        const id = F && (p === '3' && F.morceau3 ? F.morceau3 : F.morceau);
+        this.liste = 'boss';
+        if (id && !this.echecs.has(id)) { if (!(this.lecteur && this.lecteur.id === id && !this.lecteur.fini)) this.lancer(id); return; }
+        this.lancer(this.tirer('boss')); return;
+      }
       let liste = nom === 'titre' || nom === 'boss' ? nom : nom === 'fin' ? ('fin-' + ((G.Jeu && G.Jeu.finType) || 'cloche')) : 'route';
       if (!LISTES[liste]) liste = 'fin';
       // on garde le morceau en cours quand on passe d'un morceau de route à un sanctuaire (ou l'inverse)
@@ -503,7 +514,7 @@
       this.lancer(this.tirer(liste));
     },
     lancer(id) {
-      if (!id) { this.arreter(); Musique.taire(false); Musique.changer(this.nom); return; } // plus rien : le synthé
+      if (!id) { this.arreter(); Musique.taire(false); Musique.changer(estBoss(this.nom) ? 'boss' : this.nom); return; } // plus rien : le synthé
       Musique.taire(true);
       const a = new Audio(), L = { id, a, g: ctx.createGain(), fini: false };
       a.crossOrigin = 'anonymous'; // servi d'ailleurs sans CORS : erreur franche (donc repli), pas un silence
@@ -546,7 +557,8 @@
       if (!this.lecteur || !this.actif()) return;
       const J = G.Jeu && G.Jeu.J, enJeu = G.Jeu && (G.Jeu.etat === 'jeu');
       // cinq fois plus vite : le morceau accélère un peu au palier 5, davantage en Frénésie
-      const v = !J || !enJeu ? 1 : J.frenesieT > 0 ? 1.1 : J.elan >= 5 ? 1.05 : 1;
+      const rage = G.Jeu && G.Jeu.boss && G.Jeu.boss.rage && !G.Jeu.boss.mort; // lot 24 : dernière phase d'un boss
+      const v = !J || !enJeu ? 1 : J.frenesieT > 0 ? 1.1 : J.elan >= 5 || rage ? 1.05 + (rage && J.elan >= 5 ? 0.03 : 0) : 1;
       if (v !== this.vitesse) { this.vitesse = v; try { this.lecteur.a.playbackRate = v; } catch (e) { /* ancien navigateur */ } }
       else if (this.lecteur.a.playbackRate !== v) try { this.lecteur.a.playbackRate = v; } catch (e) { /* idem */ }
       this.regler();
@@ -563,15 +575,17 @@
       bandeau.style.cssText = 'position:fixed;left:50%;bottom:14px;transform:translateX(-50%);z-index:30;pointer-events:none;font:600 13px/1.2 system-ui,sans-serif;letter-spacing:.04em;color:#f3d48e;background:rgba(10,4,8,.72);border:1px solid rgba(243,212,142,.35);padding:5px 12px;border-radius:12px;opacity:0;transition:opacity .6s';
       document.body.appendChild(bandeau);
     }
+    const bb = document.getElementById('barre-boss'); // lot 24 : au-dessus de la jauge du boss
+    bandeau.style.bottom = bb && !bb.hidden ? '58px' : '14px';
     bandeau.textContent = texte; bandeau.style.opacity = '1';
     clearTimeout(bandeauT); bandeauT = setTimeout(() => { bandeau.style.opacity = '0'; }, 4200);
   }
 
-  S.musique = nom => { if (ctx) Disque.changer(nom); else { Disque.nom = nom; Musique.choisir(nom); } };
+  S.musique = nom => { if (ctx) Disque.changer(nom); else { Disque.nom = nom; Musique.choisir(estBoss(nom) ? 'boss' : nom); } };
   RG.ecouter(cle => {
     if (cle !== 'musique' || !ctx) return;
     if (Disque.actif()) { Disque.liste = null; Disque.changer(Disque.nom); }
-    else { Disque.arreter(); Musique.taire(false); if (Musique.bourdon) { Musique.choisir(Disque.nom); Musique.pas = 0; } }
+    else { Disque.arreter(); Musique.taire(false); if (Musique.bourdon) { Musique.choisir(estBoss(Disque.nom) ? 'boss' : Disque.nom); Musique.pas = 0; } }
   });
   S.intensite = v => { Musique.cible = Math.max(0, Math.min(1, v)); Disque.cible = Musique.cible; };
   S.morceau = () => Disque.lecteur ? Disque.lecteur.id : null; // pour les essais

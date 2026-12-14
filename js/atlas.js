@@ -43,7 +43,10 @@
     avare: { repos: 'demon.repos', attaque: 'demon.attaque', souffle: 'demon.souffle' },
     destrier: { repos: 'cheval.repos', galop: 'cheval.galop' },
     heresiarque: { repos: 'ange.repos', attaque: 'ange.attaque' },
-    veuve: { flotte: 'veuve' }
+    veuve: { flotte: 'veuve' },
+    // lot 24 : Ars Notoria (Balmer d'après Redshrike, CC-BY 3.0)
+    sonneur: { p1: 'aldric.1', p2: 'aldric.2', p3: 'aldric.3' },
+    agonisant: { repos: 'dieu.repos', face: 'dieu.face', tentMonte: 'tentacule.monte', tentOndule: 'tentacule.ondule', colMonte: 'colonne.monte', colTient: 'colonne.tient' }
   };
 
   const A = (G.Atlas = { pret: false, actif: false, jeux: null, proceduraux: null, gardiens: null });

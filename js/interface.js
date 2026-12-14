@@ -163,7 +163,7 @@
     },
     boss(b) {
       $('barre-boss').hidden = !b;
-      if (b) { $('nom-boss').textContent = b.nom; this.annonce(b.nom, R.bestiaire[b.type].texte, 'boss', 4.5); }
+      if (b) $('nom-boss').textContent = b.nom; // lot 24 : la carte-titre (seigneurs.js) remplace l'annonce
     },
     majBoss(b) { if (b && !b.mort) $('vie-boss').style.transform = 'scaleX(' + Math.max(0, b.vie / b.vieMax) + ')'; },
     majBoutons(J) {

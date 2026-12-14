@@ -2,6 +2,38 @@
 
 Format inspiré de [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/), numérotation [SemVer](https://semver.org/lang/fr/).
 
+## [4.2.0] « Les Seigneurs » : 2026-12-14
+
+Lot 24 (plan v6) : le socle des combats de gardiens, qui étaient la partie la plus frustrante du jeu. Le format de
+sauvegarde ne change pas.
+
+### Ajouté
+- **La garde et le CHOQUÉ** : quand un gardien arme ou déchaîne une attaque (brasier, glas, oboles, cabrade, chant,
+  corde, larmes, regard), il est **INTOUCHABLE** (étincelles, le héros rebondit). Mais un coup porté à **élan 5**
+  perce toujours la garde : le gardien est **CHOQUÉ** (« ?! » au-dessus de la tête, ralenti, secousse, gong), à terre
+  1,6 s et prend une fois et demie les dégâts. Il lui faut 5 s pour s'en remettre (« PERCÉ ! » entre-temps).
+- **Trois phases** pour chacun, à 66 % et 33 % de vie (repères sur la barre) : la caméra se tourne vers lui, il
+  parle, l'arène tremble et des **éboulis** marqués tombent ; en phase 3 il entre en **rage** (plus vif, autre morceau
+  pour l'Agonisant, le rock accélère).
+- **Des répliques** dans des bulles : il se moque quand il vous blesse, crie quand il est choqué, change de ton à
+  chaque phase, a ses derniers mots. Le héros répond, avec un ton propre à chaque classe.
+- **Carte-titre** à l'entrée de l'arène : cercle, péché, nom et surnom du gardien.
+- **Une musique par gardien** (plus tirée au hasard) : *Unholy Surge* pour Ansel, *Boss Battle #9* pour Aldric,
+  *Silver Bullet* pour le Trésorier, *Hammer of the Berserker* pour le Destrier, *Boss Battle #8* pour Ysolde,
+  *Monolith* pour la Veuve, *Boss Battle #10* puis *Plutonian Thrash* pour l'Agonisant.
+- **Frère Aldric et l'Agonisant ont de vrais sprites dessinés** (Ars Notoria, Balmer d'après Redshrike, CC-BY 3.0) :
+  Aldric change de forme à chaque phase (robe, incantation, ronces noires) ; l'Agonisant est un dieu de chair à
+  tentacules, qui se tourne de face pour pleurer et regarder ; ses mains sont des tentacules de sang.
+
+### Changé
+- **Les gardiens sont des géants** : 2 à 2,4 fois plus grands, attaques et cordes à l'échelle.
+- La caméra cadre le héros et le gardien ensemble pendant le combat.
+- Le bandeau « ♪ » remonte au-dessus de la barre de vie du gardien.
+
+### Technique
+- `js/seigneurs.js` : la couche commune (fiches, garde, CHOQUÉ, phases, répliques, carte-titre, éboulis).
+- `outils/essai-gardiens.js` frappe à élan 5 pour percer la garde.
+
 ## [4.1.0] « Le Vrai Rock » : 2026-12-14
 
 Lot 19 : la vraie musique, enfin, et des bruitages enregistrés. Choix du joueur : « toutes, varie, surprends-moi ».
