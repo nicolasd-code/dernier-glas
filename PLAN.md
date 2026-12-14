@@ -408,13 +408,13 @@ Ce que le joueur a dit, point par point, et ce qu'on en fait :
 - Le lointain s'assombrit avec la profondeur réelle et non plus avec la rangée.
 - Recette : explorateur et vérificateur de niveaux sur 35 niveaux, fumée, performance du chargement.
 
-### Lot 24 : arènes verticales et gardiens rapides (point 4)
+### Lot 24 (v5) : arènes verticales et gardiens rapides (point 4) : repris dans la version 6
 
 - L'arène devient un morceau de niveau : haute (deux à trois écrans), étages, murs pour rebondir ; le gardien s'y
   déplace en hauteur (plongeons, montées, sauts d'étage) avec des attaques plus rapides et lisibles.
 - Sprites pour les gardiens encore dessinés à la main.
 
-### Lot 25 : la finale géante (point 7)
+### Lot 25 (v5) : la finale géante (point 7) : repris dans la version 6
 
 - Le dieu agonisant occupe l'écran ; la cloche est immense ; une longue piste d'élan mène à sa tête.
 - Chaos : débris, cloches qui tombent, ennemis qui affluent ; le héros commente, se moque, se voit (caméra plus
@@ -433,6 +433,53 @@ Ce que le joueur a dit, point par point, et ce qu'on en fait :
 - Morceaux nouveaux par cercle.
 
 Ordre : 19 (dès le choix des musiques) → 23 → 24 → 25 → 26 → 27 → 22.
+
+Retour du playtest de la 4.1 (partie finie en 13:31, zéro mort) : « le jeu se fait bien, mais il reste frustrant,
+surtout les combats de boss ». Le lot 23 reste à reprendre plus tard ; les lots 24 et 25 fusionnent dans la version 6.
+
+## 5 quater. Version 6 : « Les Seigneurs » (les boss, retours du playtest de la 4.1)
+
+| Demande | Décision |
+|---------|----------|
+| des boss plus impressionnants (sprites) | **gigantisme** : chaque gardien est dessiné deux fois plus grand, Aldric reçoit un vrai sprite, l'Agonisant devient une tête qui remplit l'écran |
+| de vraies mécaniques, de vrais caractères | une mécanique propre par boss, liée à son péché ; des **répliques en combat** (il se moque quand il touche, il râle quand il prend, il parle en changeant de phase, il a un dernier mot) ; le héros répond |
+| de grandes arènes, parfois de la taille d'un niveau | arènes hautes et larges, à étages, pensées pour l'élan (murs pour rebondir, longues pistes) |
+| de belles cinématiques | carte-titre du boss (nom, surnom), plans de transition entre les phases, mort ralentie avec dernier mot |
+| des musiques uniques | un morceau à chaque boss, qui accélère dans la dernière phase |
+| des phases si besoin | trois phases par boss ; à chaque passage, le boss est intouchable le temps d'une courte scène, et l'arène change |
+| toujours pouvoir lui faire mal à élan 5, même invulnérable, et le boss est **choqué** | à élan 5 (ou plus), la ruée **perce la garde** ; le boss est CHOQUÉ : « ?! », il en tombe, il bafouille, il prend une fois et demie les dégâts |
+| le boss géant a un lien direct avec son monde et son état | l'arène **vit avec le boss** : sa vie, sa phase, sa colère changent le décor (bûchers qui s'allument, fleuve de sang qui monte, cordes qui tombent, monde qui s'effondre) |
+
+### Lot 24 « Les Seigneurs » : le socle des boss (4.2.0)
+
+- Échelle par boss (dessin et boîtes de coup) ; la caméra recule un peu en arène.
+- Garde : intouchable pendant l'éveil, les transitions de phase et les états propres au boss (en vol haut, à la
+  corde, en prière). Coup normal : « INTOUCHABLE », étincelles, le héros est repoussé. **Coup à élan 5 ou plus :
+  CHOQUÉ**, même hors garde (une fois toutes les quelques secondes) : grand « ?! », le boss tombe, réplique choquée,
+  réplique du héros, fenêtre de dégâts ×1,5.
+- Répliques en combat (R.seigneurs) : moquerie quand il touche, plainte quand il prend un estoc, cri de phase,
+  « choqué », dernier mot ; le héros répond (cynique, par classe ; le Pénitent par gestes).
+- Carte-titre plein écran (nom + surnom) ; mort ralentie, dernier mot, « SA CLOCHE S'EST TUE ».
+- Un morceau par boss (la liste « boss » devient sept morceaux nommés) ; dernière phase : le morceau accélère.
+- Trois phases pour tous ; chaque passage : scène courte (boss intouchable, caméra sur lui, cri), débris, l'arène change.
+
+### Lot 25 « Les Arènes » : le boss et son monde (4.3.0)
+
+- Arènes plus grandes (48 × 30 tuiles, étages de planches, murs pour rebondir) ; les marcheurs sautent d'étage en
+  étage vers le héros, les volants occupent toute la hauteur.
+- Le monde suit le boss :
+  1. Ansel (Crédulité) : les bûchers de la place s'allument avec lui ; en dernière phase, le sol se met à brûler
+     par vagues annoncées, seules les planches protègent.
+  2. Aldric : chaque coup fait sonner le clocher ; cloches qui tombent ; en dernière phase il remonte à sa corde.
+  3. Le Trésorier (Avarice) : il vole les échos du héros à chaque coup porté ; on les récupère au double en le tuant.
+  4. Le Destrier (Colère) : le fleuve de sang monte avec sa rage ; en dernière phase on se bat sur les planches.
+  5. Ysolde (Hérésie) : la lumière baisse avec sa foi ; en dernière phase seule son auréole éclaire.
+  6. La Veuve (Désespoir) : les pendus du plafond se balancent ; en dernière phase elle tranche les cordes.
+  7. L'Agonisant : l'arène est son corps (chair qui bat au rythme de son cœur, mains qui surgissent des murs,
+     plafond qui s'effondre) ; tête géante en fond, la finale garde la piste d'élan.
+- Sprites : Aldric (le sorcier du pack Church de GothicVania, recoloré en moine) ; l'Agonisant peint en grand.
+
+Ordre : 24 → 25 → 26 → 27 → 22 ; le lot 23 sera repris (pentes et chemins annexes) quand le temps le permettra.
 
 ---
 
