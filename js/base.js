@@ -8,8 +8,8 @@
   const G = (window.G = window.G || {});
 
   // Version du jeu (gestion sémantique : MAJEUR.MINEUR.CORRECTIF). À changer avec CHANGELOG.md.
-  G.VERSION = '4.3.0';
-  G.VERSION_NOM = 'Les Arènes';
+  G.VERSION = '4.4.0';
+  G.VERSION_NOM = 'Le Palmarès';
 
   G.T = 16;          // taille d'une tuile
   G.VUE_H = 192;     // hauteur de la vue en pixels de jeu (paysage)

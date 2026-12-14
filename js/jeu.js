@@ -84,6 +84,7 @@
     jeu.J = G.Joueur.creer(classe);
     jeu.echos = 0; jeu.echosTotal = 0; jeu.tues = 0; jeu.morts = 0; jeu.temps = 0; jeu.comboMax = 0;
     jeu.exvoto = {}; jeu.parCercle = {};
+    G.Palmares.nouvellePartie(jeu, 0);
     jeu.graine = (Math.random() * 1e9) | 0;
     chargerZone(1, null, true);
     // lot 16 : le prologue (grille du cachot, l'ordre du Prieur), puis le titre du cercle
@@ -123,6 +124,7 @@
     const J = (jeu.J = G.Joueur.creer(sauve.classe));
     jeu.echos = sauve.echos || 0; jeu.echosTotal = sauve.echosTotal || jeu.echos; jeu.tues = sauve.tues || 0; jeu.morts = sauve.morts || 0;
     jeu.temps = sauve.temps || 0; jeu.comboMax = sauve.comboMax || 0;
+    G.Palmares.nouvellePartie(jeu, sauve.elanMeilleur);
     jeu.graine = sauve.graine || 1;
     jeu.exvoto = sauve.exvoto || {};
     jeu.parCercle = sauve.parCercle || {};
@@ -138,7 +140,7 @@
     if (jeu.construction) return; // le mode construction ne touche pas à la vraie partie
     G.stock.ecrire('partie', {
       version: VERSION_SAUVE, classe: jeu.classe, zone: jeu.zone, point: jeu.point,
-      echos: Math.floor(jeu.echos), echosTotal: Math.floor(jeu.echosTotal), tues: jeu.tues, morts: jeu.morts, temps: jeu.temps, comboMax: jeu.comboMax,
+      echos: Math.floor(jeu.echos), echosTotal: Math.floor(jeu.echosTotal), tues: jeu.tues, morts: jeu.morts, temps: jeu.temps, comboMax: jeu.comboMax, elanMeilleur: jeu.elanMeilleur || 0,
       reliques: J.reliques, graine: jeu.graine, profil: J.profil, exvoto: jeu.exvoto, parCercle: jeu.parCercle
     });
   }
@@ -582,12 +584,8 @@
   }
   jeu.telemetrie = telemetrie;
 
-  function enregistrerFin() {
-    const rec = G.stock.lire('records', {});
-    const k = jeu.classe;
-    if (!rec[k] || jeu.temps < rec[k].temps) rec[k] = { temps: jeu.temps, echos: Math.floor(jeu.echos), morts: jeu.morts };
-    G.stock.ecrire('records', rec);
-  }
+  // 4.4.0 : le palmarès (palmares.js) remplace les « records » de la v3 (il les reprend à la première lecture)
+  function enregistrerFin() { jeu.recordsBattus = G.Palmares.fin(jeu); }
   function finirZone() {
     noterCercle();
     jeu.etat = 'relique';
@@ -607,6 +605,7 @@
     jeu.t += dt;
     const J = jeu.J, niv = jeu.niv;
     if (jeu.etat === 'jeu') { jeu.temps += dt; if (!jeu.construction) cercleCourant().temps += dt; }
+    G.Palmares.maj(jeu, dt); // 4.4.0 : records en direct (mises à mort, combo, élan 5 tenu)
     // lot 18 : la flamme ramène le héros à la cloche ; sa réplique le suit un instant
     if (jeu.etat === 'mort' && jeu.retourT > 0) { jeu.retourT -= dt; if (jeu.retourT <= 0) { jeu.renaitre(); return; } }
     if (jeu.repliqueT > 0) { jeu.repliqueT -= dt; G.Bulles.deplacer('resurrection', J.x + J.w / 2, J.y - 18); }
@@ -1029,6 +1028,11 @@
     }
     const pulse = p >= 5 && Math.sin(jeu.t * 14) > 0;
     G.Pixel.texte(g, '×' + p, x + n * (L + 1) + 3, y - 2, pulse ? '#ffffff' : c);
+    // 4.4.0 : le chrono de l'élan 5 tenu (doré quand il bat le record de la classe)
+    if (p >= 5 && jeu.elanSerie >= 0.5) {
+      const rec = ((jeu.recordsDebut || {}).elan) || 0, s = (Math.floor(jeu.elanSerie * 10) / 10).toFixed(1).replace('.', ',') + ' SEC';
+      G.Pixel.texte(g, s, x + n * (L + 1) + 14, y - 2, rec && jeu.elanSerie > rec ? '#ffd27a' : '#c8bca4');
+    }
   }
 
   // ---------------------------------------------------------------- boucle

@@ -189,7 +189,7 @@
         if (jeu.etat !== 'jeu') return;
         jeu.etat = 'pause'; G.Entree.relacherTout(); G.Son.suspendre(true);
         const Z = R.zones[jeu.zone];
-        $('pause-info').textContent = Z.num + ' : ' + Z.nom + '. ' + G.RPG.titre(jeu.J) + '. ' + G.util.format(jeu.echos) + ' échos, ' + jeu.tues + ' mises à mort, ' + jeu.morts + ' morts. Ex-voto : ' + jeu.nbExvoto() + ' (' + ((jeu.exvoto[jeu.zone] || []).length) + '/3 dans ce cercle).';
+        $('pause-info').textContent = Z.num + ' : ' + Z.nom + '. ' + G.RPG.titre(jeu.J) + '. ' + G.util.format(jeu.echos) + ' échos, ' + jeu.tues + ' mises à mort, ' + jeu.morts + ' morts. Ex-voto : ' + jeu.nbExvoto() + ' (' + ((jeu.exvoto[jeu.zone] || []).length) + '/3 dans ce cercle). Temps : ' + G.util.temps(jeu.temps) + ', élan 5 tenu ' + G.Palmares.secondes(jeu.elanMeilleur) + '.' + (G.Palmares.texte(jeu.classe) ? ' Records ' + R.classes[jeu.classe].nom + ' : ' + G.Palmares.texte(jeu.classe) + '.' : '');
         $('pause-reliques').innerHTML = jeu.J.reliques.map(id => '<span>' + R.reliques.find(r => r.id === id).nom + '</span>').join('');
         majReglages();
         montrer('pause');
@@ -232,8 +232,8 @@
         if (p < TEXTE.length) { aff(); return; }
         $('fin-texte').textContent = 'Le Dernier Glas';
         $('fin-texte').style.fontFamily = 'var(--f-titre)';
-        const st = $('fin-stats');
-        st.innerHTML = '<dl style="display:contents"><dt>Fin</dt><dd>' + (type === 'boule' ? 'Le coup de boule' : 'La cloche') + '</dd><dt>Classe</dt><dd>' + R.classes[jeu.classe].nom + '</dd><dt>Temps</dt><dd>' + G.util.temps(jeu.temps) + '</dd><dt>Rang</dt><dd>' + G.RPG.titre(jeu.J) + '</dd><dt>Échos de sang</dt><dd>' + G.util.format(jeu.echosTotal) + '</dd><dt>Mises à mort</dt><dd>' + jeu.tues + '</dd><dt>Plus long combo</dt><dd>×' + jeu.comboMax + '</dd><dt>Morts</dt><dd>' + jeu.morts + '</dd><dt>Difficulté</dt><dd>' + G.Reglages.difficulte().nom + '</dd></dl>' + tableCercles(jeu.parCercle || {});
+        const st = $('fin-stats'), B = jeu.recordsBattus || {}, rec = k => (B[k] ? ' <strong class="record">record !</strong>' : '');
+        st.innerHTML = '<dl style="display:contents"><dt>Fin</dt><dd>' + (type === 'boule' ? 'Le coup de boule' : 'La cloche') + '</dd><dt>Classe</dt><dd>' + R.classes[jeu.classe].nom + '</dd><dt>Temps</dt><dd>' + G.util.temps(jeu.temps) + rec('temps') + '</dd><dt>Rang</dt><dd>' + G.RPG.titre(jeu.J) + '</dd><dt>Échos de sang</dt><dd>' + G.util.format(jeu.echosTotal) + '</dd><dt>Mises à mort</dt><dd>' + jeu.tues + rec('tues') + '</dd><dt>Plus long combo</dt><dd>×' + jeu.comboMax + rec('combo') + '</dd><dt>Élan 5 tenu</dt><dd>' + G.Palmares.secondes(jeu.elanMeilleur) + rec('elan') + '</dd><dt>Morts</dt><dd>' + jeu.morts + '</dd><dt>Difficulté</dt><dd>' + G.Reglages.difficulte().nom + '</dd></dl>' + tableCercles(jeu.parCercle || {});
         st.hidden = false; $('fin-pied').hidden = true; $('b-fin-titre').hidden = false;
       };
     }
@@ -316,9 +316,13 @@
     for (const z of Object.keys(R.temoins)) if (vus.has('temoin:' + z)) lus.push('<dt>' + R.temoins[z].nom + '</dt><dd>' + R.temoins[z].lignes.join(' ') + '</dd>');
     if (lus.length) h += '<section><h3>Inscriptions et témoins</h3><dl>' + lus.join('') + '</dl></section>';
     h += '<section><h3>L’Envers</h3><dl><dd>' + R.envers + '</dd></dl></section>';
-    const rec = G.stock.lire('records', {});
-    const lignes = Object.keys(rec).map(k => '<dt>' + R.classes[k].nom + '</dt><dd>' + G.util.temps(rec[k].temps) + ', ' + G.util.format(rec[k].echos) + ' échos, ' + rec[k].morts + ' morts</dd>');
-    if (lignes.length) h += '<section><h3>Tes meilleures nuits</h3><dl>' + lignes.join('') + '</dl></section>';
+    // 4.4.0 : le palmarès, par classe (plus petit temps, plus de mises à mort, élan 5 tenu le plus longtemps, combo)
+    const pal = G.Palmares.lire(), cl = Object.keys(pal).filter(k => R.classes[k] && Object.keys(pal[k]).length);
+    if (cl.length) h = '<section><h3>Tes records</h3><p class="note-tele">Gardés sur cet appareil. Le temps compte une partie finie ; le reste s’enregistre en jouant.</p>' +
+      '<table class="table-cercles"><tr><th>Classe</th><th>Meilleur temps</th><th>Mises à mort</th><th>Élan 5 tenu</th><th>Combo</th></tr>' + cl.map(k => {
+        const r = pal[k];
+        return '<tr><td>' + R.classes[k].nom + '</td><td>' + (r.temps ? G.util.temps(r.temps) : '-') + '</td><td>' + (r.tues || 0) + '</td><td>' + (r.elan ? G.Palmares.secondes(r.elan) : '-') + '</td><td>' + (r.combo ? '×' + r.combo : '-') + '</td></tr>';
+      }).join('') + '</table></section>' + h; // en tête des Chroniques
     const t = jeu.telemetrie(), zs = Object.keys(t.cercles).sort((a, b) => a - b);
     if (zs.length) {
       const pire = zs.reduce((m, z) => (t.cercles[z].morts > (m ? t.cercles[m].morts : -1) ? z : m), null);

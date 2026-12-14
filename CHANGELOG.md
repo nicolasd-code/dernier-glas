@@ -2,6 +2,25 @@
 
 Format inspiré de [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/), numérotation [SemVer](https://semver.org/lang/fr/).
 
+## [4.4.0] « Le Palmarès » : 2026-12-14
+
+Retour du joueur, en pleine partie sur téléphone : « les scores sont enregistrés ? Le but, c'est le plus petit temps,
+le plus de kills, ou garder son élan le plus longtemps. »
+
+### Ajouté
+- **Le palmarès**, par classe et sur l'appareil : plus petit temps pour finir le jeu, plus de mises à mort dans une
+  partie, **élan 5 tenu le plus longtemps** d'affilée (en secondes), plus long combo.
+- Les records **s'écrivent en jouant** (toutes les demi-secondes) : une partie abandonnée ou un téléphone qui
+  s'éteint ne perd rien. Le temps, lui, compte à la fin d'une partie.
+- **« RECORD ! »** s'annonce (une fois par partie et par record) quand on bat un ancien record.
+- **Chrono de l'élan 5** à côté de la jauge (« 5,8 SEC »), doré quand il dépasse le record.
+- Les records sont **en tête des Chroniques** (tableau par classe), dans la **pause** (avec le temps de la partie en
+  cours), et l'**écran de fin** marque ceux qui viennent de tomber.
+
+### Changé
+- Les « meilleures nuits » de la v3 (temps de fin seulement) sont reprises dans le palmarès à la première lecture.
+- La sauvegarde garde l'élan 5 le plus long de la partie en cours (champ ajouté, format compatible).
+
 ## [4.3.0] « Les Arènes » : 2026-12-14
 
 Lot 25 (plan v6) : « les arènes sont trop petites, je parlais d'une arène de la taille d'un niveau ». Le format de

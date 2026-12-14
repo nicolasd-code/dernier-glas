@@ -2,7 +2,7 @@
 
 > *Il n'y aura pas d'aube. Chasse quand même.*
 
-**Version 4.3.0 « Les Arènes »** · jeu d'action-plateforme en pixel art, gothique et sanglant, jouable dans le
+**Version 4.4.0 « Le Palmarès »** · jeu d'action-plateforme en pixel art, gothique et sanglant, jouable dans le
 navigateur (ordinateur, téléphone, manette). Le Chasseur, les ennemis, cinq gardiens et les décors des six premiers
 cercles sont dessinés par Luis Zuno (GothicVania, domaine public), les trois autres classes par LuizMelo (CC0), Frère
 Aldric et l'Agonisant par Balmer d'après Redshrike (Ars Notoria, CC-BY 3.0). La
@@ -95,6 +95,10 @@ Base commune : **double saut** et **une ruée** en l'air. Chaque classe change u
   Toujours passables.
 - Tout ce qui a été lu ou entendu s'ajoute aux **Chroniques** (lore, bestiaire, inscriptions, témoins), avec **ta nuit
   en chiffres** : temps, morts et morts face au gardien, cercle par cercle (gardé sur l'appareil, rien n'est envoyé).
+- **Tes records**, par classe, en tête des Chroniques : le **plus petit temps** pour finir, le **plus de mises à
+  mort**, l'**élan 5 tenu le plus longtemps** d'affilée (un chrono s'affiche à côté de la jauge, doré quand il bat
+  le record) et le plus long combo. Ils s'enregistrent en jouant (une partie abandonnée ne perd rien), « RECORD ! »
+  s'annonce quand on en bat un, et l'écran de fin le marque.
   L'écran de fin montre le même détail pour la partie.
 - **Coincé ?** Pause → « Je suis coincé : revenir à la dernière cloche ».
 
@@ -188,6 +192,7 @@ js/
   seigneurs.js        couche commune des gardiens : gigantisme, garde et CHOQUÉ, phases, répliques, carte-titre,
                       fenêtre de combat qui suit le héros dans les grandes arènes
   mondes.js           le monde de chaque gardien réagit à son état (feu, cloches, échos, sang, nuit, pendus, chair)
+  palmares.js         les records par classe : temps, mises à mort, élan 5 tenu, combo
   bulles.js           bulles de texte (DOM) accrochées au monde
   elements.js         zones calmes, autels, stèles, témoins, pièges, ex-voto
   cinematique.js      scènes d'entrée des gardiens
@@ -254,6 +259,7 @@ node outils/essai-manette.js
 node outils/essai-gardiens.js       # les sept gardiens, --captures pour des images
 node outils/essai-herse.js          # la herse ferme toute la hauteur de l’arène
 node outils/essai-arenes.js         # arènes géantes : taille, poursuite, monde de chaque gardien en phase 3
+node outils/essai-palmares.js       # records écrits en jouant, gardés au rechargement, annoncés, temps à la fin
 node outils/essai-difficulte.js
 node outils/essai-cachot.js        # la scène du cachot (début de partie)
 node outils/essai-elan.js          # l'élan : accélération, dégâts, rebond mural, murs à pleine vitesse
@@ -279,7 +285,7 @@ Dessine la carte d'un cercle (`outils/captures/carte-3.png`) : zones calmes en v
 
 ## Version
 
-**4.3.0 « Les Arènes »** : voir [CHANGELOG.md](CHANGELOG.md) pour le détail, et [PLAN.md](PLAN.md) pour la
+**4.4.0 « Le Palmarès »** : voir [CHANGELOG.md](CHANGELOG.md) pour le détail, et [PLAN.md](PLAN.md) pour la
 méthode et la suite.
 
 La numérotation suit [SemVer](https://semver.org/lang/fr/) : majeur quand la sauvegarde ou la structure du jeu change,

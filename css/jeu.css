@@ -300,3 +300,6 @@ body.en-cine #controles, body.en-cine #b-pause { opacity: 0; transition: opacity
 body.en-cine #annonce { display: none; }
 body.en-cine #bulles .bulle { font-size: 1.05rem; }
 .version { margin: 10px 0 0; font-size: 0.72rem; letter-spacing: 0.12em; color: var(--texte-2); opacity: 0.7; }
+
+/* 4.4.0 : un record battu sur l'écran de fin */
+.record { color: var(--or-clair); font-weight: 700; text-transform: uppercase; letter-spacing: 0.06em; font-size: 0.85em; }
