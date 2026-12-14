@@ -379,6 +379,61 @@ réglables), téléphones lents (mesurer avant le lot 22), poids et licences des
 
 - Mesure sur téléphone d'entrée de gamme ; application web installable (manifeste, service worker).
 
+
+## 5 ter. Version 5 : « Le grand monde » (retours du playtest de la 3.7)
+
+Ce que le joueur a dit, point par point, et ce qu'on en fait :
+
+| # | Retour | Décision |
+|---|--------|----------|
+| 1 | les descentes en vertical pur : à supprimer | plus de puits ni de montée jouée à l'envers : on descend en **pentes** |
+| 2 | agrandir les niveaux, de beaucoup | un cercle fait environ trois fois sa longueur v4 |
+| 3 | moins de zigzag, plutôt de longues descentes | un cercle = une longue route dans un seul sens, qui plonge par pentes |
+| 4 | les arènes doivent être des morceaux de niveau entiers ; boss verticaux, attaques rapides ; 1 ou 2 boss sans sprite | arènes hautes à plusieurs étages, boss qui montent et plongent, sprites manquants |
+| 5 | les montées verticales : OK | on les garde |
+| 6 | les stèles : personne ne les lit, on est en plein élan | le récit se **dit** au passage (voix, bulles qui suivent), plus rien à lire à l'arrêt |
+| 7 | aucun gigantisme : boss final standard, cloche et dieu minuscules, rien pour prendre l'élan ; pas assez bordélique ; héros pas assez cynique ni assez visible | finale géante : dieu et cloche plein écran, longue piste d'élan, chaos, héros qui commente |
+| 8 | + de niveaux, + de narration, + d'ennemis marquants, + de quêtes acceptées « parce qu'il a rien de mieux à faire » | quêtes de témoins, ennemis nommés, morceaux nouveaux |
+| 9 | plus de chemins annexes | routes hautes, grottes, salles cachées avec récompense |
+| 10 | envoyer les liens des musiques | fait : le joueur choisit (lot 19) |
+
+### Lot 23 : le grand monde (points 1, 2, 3, 5, 9)
+
+- Plus de puits ni de descentes verticales : un cercle est **une seule route** dans un sens, qui descend par des
+  **pentes** (escaliers longs, corniches, fosses à sauter, sols qui cèdent), faites pour courir à ×5.
+- Pentes générées (largeur, dénivelé, style) : chacune a une route haute facultative (plateformes, fiole ou ex-voto)
+  ou une grotte sous la route : ce sont les **chemins annexes**.
+- Les montées restent ; on n'en joue plus aucune à l'envers.
+- Longueur environ ×3 ; sanctuaires (cloche = point de retour) tous les 10 à 12 morceaux.
+- Le lointain s'assombrit avec la profondeur réelle et non plus avec la rangée.
+- Recette : explorateur et vérificateur de niveaux sur 35 niveaux, fumée, performance du chargement.
+
+### Lot 24 : arènes verticales et gardiens rapides (point 4)
+
+- L'arène devient un morceau de niveau : haute (deux à trois écrans), étages, murs pour rebondir ; le gardien s'y
+  déplace en hauteur (plongeons, montées, sauts d'étage) avec des attaques plus rapides et lisibles.
+- Sprites pour les gardiens encore dessinés à la main.
+
+### Lot 25 : la finale géante (point 7)
+
+- Le dieu agonisant occupe l'écran ; la cloche est immense ; une longue piste d'élan mène à sa tête.
+- Chaos : débris, cloches qui tombent, ennemis qui affluent ; le héros commente, se moque, se voit (caméra plus
+  proche dans les moments forts, bulles plus nombreuses).
+
+### Lot 26 : le récit à pleine vitesse (point 6)
+
+- Les stèles deviennent des voix : au passage, la phrase s'affiche en haut de l'écran et le héros y répond.
+- Le héros parle plus souvent (premières fois, ennemis marquants, chutes, réussites).
+
+### Lot 27 : quêtes et ennemis marquants (point 8)
+
+- Les témoins proposent des quêtes courtes (trouver, tuer, porter) ; le héros accepte avec une réplique
+  (« De toute façon, j'ai rien de mieux à faire. ») ; récompenses : gnôle, cœur, talent, ex-voto.
+- Ennemis marquants : nommés, plus gros, un comportement à eux, une réplique à leur mort.
+- Morceaux nouveaux par cercle.
+
+Ordre : 19 (dès le choix des musiques) → 23 → 24 → 25 → 26 → 27 → 22.
+
 ---
 
 ## 6. Risques transverses
