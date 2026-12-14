@@ -189,7 +189,7 @@
         if (jeu.etat !== 'jeu') return;
         jeu.etat = 'pause'; G.Entree.relacherTout(); G.Son.suspendre(true);
         const Z = R.zones[jeu.zone];
-        $('pause-info').textContent = Z.num + ' : ' + Z.nom + '. ' + G.RPG.titre(jeu.J) + '. ' + G.util.format(jeu.echos) + ' échos, ' + jeu.tues + ' mises à mort, ' + jeu.morts + ' morts. Ex-voto : ' + jeu.nbExvoto() + ' (' + ((jeu.exvoto[jeu.zone] || []).length) + '/3 dans ce cercle). Temps : ' + G.util.temps(jeu.temps) + ', élan 5 tenu ' + G.Palmares.secondes(jeu.elanMeilleur) + '.' + (G.Palmares.texte(jeu.classe) ? ' Records ' + R.classes[jeu.classe].nom + ' : ' + G.Palmares.texte(jeu.classe) + '.' : '');
+        $('pause-info').textContent = Z.num + ' : ' + Z.nom + '. ' + G.RPG.titre(jeu.J) + '. ' + G.util.format(jeu.echos) + ' échos, ' + jeu.tues + ' mises à mort, ' + jeu.morts + ' morts. Ex-voto : ' + jeu.nbExvoto() + ' (' + ((jeu.exvoto[jeu.zone] || []).length) + '/3 dans ce cercle). Livrée ' + G.Palmares.livree(jeu.livree).nom + '. Temps : ' + G.util.temps(jeu.temps) + (jeu.reference ? ' (champion : ' + G.util.temps(jeu.reference.temps) + ')' : '') + ', élan 5 tenu ' + G.Palmares.secondes(jeu.elanMeilleur) + '.' + (G.Palmares.texte(jeu.classe) ? ' Records ' + R.classes[jeu.classe].nom + ' : ' + G.Palmares.texte(jeu.classe) + '.' : '');
         $('pause-reliques').innerHTML = jeu.J.reliques.map(id => '<span>' + R.reliques.find(r => r.id === id).nom + '</span>').join('');
         majReglages();
         montrer('pause');
@@ -202,8 +202,12 @@
       montrer('mort');
       G.stock.ecrire('bestiaire', Array.from(jeu.vus));
     },
-    relique(choix, rappel) {
+    relique(choix, rappel, ec) {
       G.stock.ecrire('bestiaire', Array.from(jeu.vus));
+      // 4.5.0 : le cercle bouclé, et l'écart avec le champion (vert : en avance, rouge : en retard)
+      const ch = $('relique-chrono');
+      ch.hidden = !ec;
+      if (ec) ch.innerHTML = 'Cercle bouclé en <b>' + G.util.temps(ec.cercle) + '</b>' + ecartHTML(ec.ecartCercle) + ' · depuis le début <b>' + G.util.temps(ec.total) + '</b>' + ecartHTML(ec.ecartTotal);
       const box = $('reliques-choix');
       box.innerHTML = '';
       for (const r of choix) {
@@ -233,7 +237,7 @@
         $('fin-texte').textContent = 'Le Dernier Glas';
         $('fin-texte').style.fontFamily = 'var(--f-titre)';
         const st = $('fin-stats'), B = jeu.recordsBattus || {}, rec = k => (B[k] ? ' <strong class="record">record !</strong>' : '');
-        st.innerHTML = '<dl style="display:contents"><dt>Fin</dt><dd>' + (type === 'boule' ? 'Le coup de boule' : 'La cloche') + '</dd><dt>Classe</dt><dd>' + R.classes[jeu.classe].nom + '</dd><dt>Temps</dt><dd>' + G.util.temps(jeu.temps) + rec('temps') + '</dd><dt>Rang</dt><dd>' + G.RPG.titre(jeu.J) + '</dd><dt>Échos de sang</dt><dd>' + G.util.format(jeu.echosTotal) + '</dd><dt>Mises à mort</dt><dd>' + jeu.tues + rec('tues') + '</dd><dt>Plus long combo</dt><dd>×' + jeu.comboMax + rec('combo') + '</dd><dt>Élan 5 tenu</dt><dd>' + G.Palmares.secondes(jeu.elanMeilleur) + rec('elan') + '</dd><dt>Morts</dt><dd>' + jeu.morts + '</dd><dt>Difficulté</dt><dd>' + G.Reglages.difficulte().nom + '</dd></dl>' + tableCercles(jeu.parCercle || {});
+        st.innerHTML = '<dl style="display:contents"><dt>Fin</dt><dd>' + (type === 'boule' ? 'Le coup de boule' : 'La cloche') + '</dd><dt>Classe</dt><dd>' + R.classes[jeu.classe].nom + '</dd><dt>Temps</dt><dd>' + G.util.temps(jeu.temps) + (jeu.reference ? ecartHTML(jeu.temps - jeu.reference.temps) : '') + rec('temps') + '</dd><dt>Livrée</dt><dd>' + G.Palmares.livree(jeu.livree).nom + '</dd><dt>Rang</dt><dd>' + G.RPG.titre(jeu.J) + '</dd><dt>Échos de sang</dt><dd>' + G.util.format(jeu.echosTotal) + '</dd><dt>Mises à mort</dt><dd>' + jeu.tues + rec('tues') + '</dd><dt>Plus long combo</dt><dd>×' + jeu.comboMax + rec('combo') + '</dd><dt>Élan 5 tenu</dt><dd>' + G.Palmares.secondes(jeu.elanMeilleur) + rec('elan') + '</dd><dt>Morts</dt><dd>' + jeu.morts + '</dd><dt>Difficulté</dt><dd>' + G.Reglages.difficulte().nom + '</dd></dl>' + tableCercles(jeu.parCercle || {}, jeu.reference);
         st.hidden = false; $('fin-pied').hidden = true; $('b-fin-titre').hidden = false;
       };
     }
@@ -297,11 +301,18 @@
   // ---------------------------------------------------------------- chroniques
   let retourChroniques = 'titre';
   // Lot 14 : le détail par cercle (temps, morts, dont morts face au gardien)
-  function tableCercles(pc) {
+  // 4.5.0 : écart avec le champion (ref = jeu.reference), et « Morts au gardien » plutôt que « Gardien »
+  function tableCercles(pc, ref) {
     const zs = Object.keys(pc).sort((a, b) => a - b);
     if (!zs.length) return '';
-    return '<table class="table-cercles"><tr><th>Cercle</th><th>Temps</th><th>Morts</th><th>Gardien</th></tr>' + zs.map(z =>
-      '<tr><td>' + (R.zones[z] ? R.zones[z].nom : z) + '</td><td>' + G.util.temps(pc[z].temps) + '</td><td>' + pc[z].morts + '</td><td>' + pc[z].gardien + '</td></tr>').join('') + '</table>';
+    const avecEcart = !!(ref && zs.some(z => ref.cercles[z]));
+    return '<table class="table-cercles"><tr><th>Cercle</th><th>Temps</th>' + (avecEcart ? '<th>Écart</th>' : '') + '<th>Morts</th><th>Morts au gardien</th></tr>' + zs.map(z =>
+      '<tr><td>' + (R.zones[z] ? R.zones[z].nom : z) + '</td><td>' + G.util.temps(pc[z].temps) + '</td>' + (avecEcart ? '<td>' + (ref.cercles[z] ? ecartHTML(pc[z].temps - ref.cercles[z], true) : '-') + '</td>' : '') + '<td>' + pc[z].morts + '</td><td>' + pc[z].gardien + '</td></tr>').join('') + '</table>';
+  }
+  function ecartHTML(d, nu) {
+    if (d === null || d === undefined) return '';
+    const cls = Math.abs(d) < 1 ? 'egal' : d < 0 ? 'avance' : 'retard', t = G.Palmares.signe(d);
+    return nu ? '<span class="ecart ' + cls + '">' + t + '</span>' : ' <span class="ecart ' + cls + '">(' + t + ')</span>';
   }
   function ouvrirChroniques(retour) {
     retourChroniques = retour;
@@ -321,14 +332,14 @@
     if (cl.length) h = '<section><h3>Tes records</h3><p class="note-tele">Gardés sur cet appareil. Le temps compte une partie finie ; le reste s’enregistre en jouant.</p>' +
       '<table class="table-cercles"><tr><th>Classe</th><th>Meilleur temps</th><th>Mises à mort</th><th>Élan 5 tenu</th><th>Combo</th></tr>' + cl.map(k => {
         const r = pal[k];
-        return '<tr><td>' + R.classes[k].nom + '</td><td>' + (r.temps ? G.util.temps(r.temps) : '-') + '</td><td>' + (r.tues || 0) + '</td><td>' + (r.elan ? G.Palmares.secondes(r.elan) : '-') + '</td><td>' + (r.combo ? '×' + r.combo : '-') + '</td></tr>';
+        return '<tr><td>' + R.classes[k].nom + '</td><td>' + (r.temps ? G.util.temps(r.temps) + (r.livree && r.livree !== 'origine' ? ' <small>(livrée ' + G.Palmares.livree(r.livree).nom + ')</small>' : '') : '-') + '</td><td>' + (r.tues || 0) + '</td><td>' + (r.elan ? G.Palmares.secondes(r.elan) : '-') + '</td><td>' + (r.combo ? '×' + r.combo : '-') + '</td></tr>';
       }).join('') + '</table></section>' + h; // en tête des Chroniques
     const t = jeu.telemetrie(), zs = Object.keys(t.cercles).sort((a, b) => a - b);
     if (zs.length) {
       const pire = zs.reduce((m, z) => (t.cercles[z].morts > (m ? t.cercles[m].morts : -1) ? z : m), null);
       h += '<section><h3>Ta nuit en chiffres</h3><p class="note-tele">Gardé sur cet appareil seulement. ' + t.fins + ' fin' + (t.fins > 1 ? 's' : '') + ' atteinte' + (t.fins > 1 ? 's' : '') + (t.finsType ? ' (cloche : ' + (t.finsType.cloche || 0) + ', coup de boule : ' + (t.finsType.boule || 0) + ')' : '') +
         (pire && t.cercles[pire].morts ? '. Le cercle qui te coûte le plus : ' + (R.zones[pire] ? R.zones[pire].nom : pire) : '') + '.</p>' +
-        '<table class="table-cercles"><tr><th>Cercle</th><th>Traversées</th><th>Meilleur</th><th>Moyenne</th><th>Morts</th><th>Gardien</th></tr>' + zs.map(z => {
+        '<table class="table-cercles"><tr><th>Cercle</th><th>Traversées</th><th>Meilleur</th><th>Moyenne</th><th>Morts</th><th>Morts au gardien</th></tr>' + zs.map(z => {
           const l = t.cercles[z];
           return '<tr><td>' + (R.zones[z] ? R.zones[z].nom : z) + '</td><td>' + l.passages + '</td><td>' + (l.passages ? G.util.temps(l.meilleur) : '-') + '</td><td>' +
             (l.passages ? G.util.temps(l.temps / l.passages) : '-') + '</td><td>' + l.morts + '</td><td>' + l.gardien + '</td></tr>';

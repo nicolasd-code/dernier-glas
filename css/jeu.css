@@ -302,4 +302,10 @@ body.en-cine #bulles .bulle { font-size: 1.05rem; }
 .version { margin: 10px 0 0; font-size: 0.72rem; letter-spacing: 0.12em; color: var(--texte-2); opacity: 0.7; }
 
 /* 4.4.0 : un record battu sur l'écran de fin */
+.chrono-cercle { text-align: center; margin: -4px 0 12px; font-variant-numeric: tabular-nums; color: var(--texte-2); }
+.chrono-cercle b { color: var(--or-clair); }
+.ecart { font-variant-numeric: tabular-nums; font-weight: 700; }
+.ecart.avance { color: #7fe08a; }
+.ecart.retard { color: var(--sang-vif); }
+.ecart.egal { color: var(--texte-2); }
 .record { color: var(--or-clair); font-weight: 700; text-transform: uppercase; letter-spacing: 0.06em; font-size: 0.85em; }

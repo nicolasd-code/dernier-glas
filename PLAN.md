@@ -492,6 +492,13 @@ tranche pas les cordes ; Aldric et l'Agonisant ont des sprites Ars Notoria (lot 
 
 Ordre : 24 → 25 → 26 → 27 → 22 ; le lot 23 sera repris (pentes et chemins annexes) quand le temps le permettra.
 
+### Hors lot : le palmarès et le champion (4.4.0, 4.5.0) : fait
+
+Demandés en jouant : enregistrer le plus petit temps, le plus de mises à mort, l'élan tenu le plus longtemps
+(`js/palmares.js`, 4.4.0) ; puis une livrée au hasard par partie, les écarts par cercle, et le champion (le record de
+temps, dans sa livrée) qui attend en ronflant au bout de la nuit, ou arrive après le héros s'il a été battu
+(`js/champion.js`, 4.5.0).
+
 ---
 
 ## 6. Risques transverses

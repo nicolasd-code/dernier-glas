@@ -133,10 +133,22 @@
     if (!d) return;
   }
   // la variante est faite à la demande (et refaite si les sprites changent : G.Sprites.version, voir atlas.js)
+  // 4.5.0 : et selon la livrée de la partie (G.Palmares.LIVREES). Un sprite fait en code se recolore depuis ses lignes
+  // (variante d'abord, livrée ensuite) ; un sprite dessiné se voile (livrée d'abord, voile ensuite).
+  const dominantes = {};
   function images(J) {
-    if (!J.apparence) return G.Sprites.heros[J.classe];
-    const cle = J.classe + ':' + J.apparence + ':' + (G.Sprites.version || 0);
-    return cache[cle] || (cache[cle] = G.Pixel.variante(G.Sprites.heros[J.classe], ATTRIBUTS[J.apparence].rampes));
+    const base = G.Sprites.heros[J.classe];
+    let L = J.livree && J.livree !== 'origine' ? G.Palmares.livree(J.livree) : null;
+    if (L && L.h !== undefined) { // la teinte dominante de la classe tombe sur la teinte visée
+      const kd = J.classe + ':' + (G.Sprites.version || 0);
+      if (dominantes[kd] === undefined) dominantes[kd] = G.Pixel.teinteDominante(base.repos ? base.repos[0] : base.repos0);
+      L = Object.assign({}, L, { id: L.id + ':' + J.classe, rot: L.h - dominantes[kd] });
+    }
+    if (!J.apparence && !L) return base;
+    const cle = J.classe + ':' + (J.apparence || '') + ':' + (L ? L.id : '') + ':' + (G.Sprites.version || 0);
+    if (cache[cle]) return cache[cle];
+    const hd = !!(base.repos0 && base.repos0.hd), varier = e => (J.apparence ? G.Pixel.variante(e, ATTRIBUTS[J.apparence].rampes) : e);
+    return (cache[cle] = hd ? varier(G.Pixel.livree(base, L)) : G.Pixel.livree(varier(base), L));
   }
   function couleur(J) { return J.apparence ? ATTRIBUTS[J.apparence].couleur : null; }
 

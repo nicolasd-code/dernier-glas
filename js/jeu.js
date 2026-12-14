@@ -85,6 +85,9 @@
     jeu.echos = 0; jeu.echosTotal = 0; jeu.tues = 0; jeu.morts = 0; jeu.temps = 0; jeu.comboMax = 0;
     jeu.exvoto = {}; jeu.parCercle = {};
     G.Palmares.nouvellePartie(jeu, 0);
+    // 4.5.0 : le champion de la classe (record de temps) et la livrée de cette partie, jamais la sienne
+    jeu.reference = G.Palmares.reference(classe);
+    jeu.livree = jeu.J.livree = G.Palmares.tirerLivree(jeu.reference && jeu.reference.livree);
     jeu.graine = (Math.random() * 1e9) | 0;
     chargerZone(1, null, true);
     // lot 16 : le prologue (grille du cachot, l'ordre du Prieur), puis le titre du cercle
@@ -128,6 +131,8 @@
     jeu.graine = sauve.graine || 1;
     jeu.exvoto = sauve.exvoto || {};
     jeu.parCercle = sauve.parCercle || {};
+    jeu.reference = sauve.reference !== undefined ? sauve.reference : G.Palmares.reference(sauve.classe);
+    jeu.livree = J.livree = sauve.livree || G.Palmares.tirerLivree(jeu.reference && jeu.reference.livree);
     for (const id of sauve.reliques || []) { const r = G.Recit.reliques.find(q => q.id === id); if (r) { r.mod(J); J.reliques.push(id); } }
     G.RPG.appliquerTout(J, sauve.profil);
     G.RPG.majApparence(J);
@@ -141,7 +146,8 @@
     G.stock.ecrire('partie', {
       version: VERSION_SAUVE, classe: jeu.classe, zone: jeu.zone, point: jeu.point,
       echos: Math.floor(jeu.echos), echosTotal: Math.floor(jeu.echosTotal), tues: jeu.tues, morts: jeu.morts, temps: jeu.temps, comboMax: jeu.comboMax, elanMeilleur: jeu.elanMeilleur || 0,
-      reliques: J.reliques, graine: jeu.graine, profil: J.profil, exvoto: jeu.exvoto, parCercle: jeu.parCercle
+      reliques: J.reliques, graine: jeu.graine, profil: J.profil, exvoto: jeu.exvoto, parCercle: jeu.parCercle,
+      livree: jeu.livree, reference: jeu.reference || null
     });
   }
   jeu.sauver = sauver;
@@ -181,7 +187,7 @@
     jeu.zone = zone;
     FX.vider(); FX.oublierTaches();
     jeu.niv = G.Monde.construire(zone, jeu.graine + zone * 7919);
-    jeu.projectiles = []; jeu.butins = []; jeu.retards = []; jeu.boss = null; jeu.arene = null; jeu.finale = null;
+    jeu.projectiles = []; jeu.butins = []; jeu.retards = []; jeu.boss = null; jeu.arene = null; jeu.finale = null; G.Champion.oublier(jeu);
     jeu.cloches = []; jeu.lampes = []; jeu.pendules = []; jeu.portes = []; jeu.arenes = [];
     const niv = jeu.niv;
     let depart = null;
@@ -493,6 +499,7 @@
     const tete = { x: droite ? x1 - 32 - 56 : x0 + 32, y: sol - 44, w: 56, h: 44, face: droite ? -1 : 1, rebondT: 0 };
     const cloche = { x: droite ? x0 + 44 : x1 - 44, y: sol };
     jeu.finale = { tete, cloche, moqT: 0, fin: null };
+    G.Champion.preparer(jeu, sol, x0, x1, cloche); // 4.5.0 : le champion dort peut-être déjà là
     jeu.point = { x: cloche.x, y: sol }; // mourir ici ramène dans l'arène, près de la cloche
     FX.poussiere(tete.x + tete.w / 2, sol, 24, 0, '#692b37'); FX.secouer(10); G.Son.jouer('choc'); G.Son.jouer('gong');
     G.UI.annonce('IL EST À TERRE', 'Sonne la cloche (Haut devant elle)… ou prends cinq fois plus d’élan et finis-le d’un coup de boule.', 'boss', 7);
@@ -541,6 +548,8 @@
   }
   function finir(type) {
     if (jeu.etat !== 'jeu' && jeu.etat !== 'mort') return;
+    if (G.Champion.finir(jeu, type, () => finir(type))) return; // 4.5.0 : la scène du champion, puis la fin
+    G.Champion.oublier(jeu);
     jeu.finale = null;
     noterCercle(); jeu.etat = 'fin'; jeu.finType = type;
     const t = telemetrie(); t.finsType = t.finsType || {}; t.finsType[type] = (t.finsType[type] || 0) + 1; G.stock.ecrire('telemetrie', t);
@@ -597,14 +606,14 @@
       r.mod(J); J.reliques.push(r.id); G.Son.jouer('relique');
       J.vie = J.vieMax; J.fioles = J.fiolesMax;
       chargerZone(jeu.zone + 1);
-    });
+    }, G.Palmares.ecart(jeu, jeu.zone)); // 4.5.0 : l'écart avec le champion, cercle bouclé
   }
 
   // ---------------------------------------------------------------- mise à jour
   function maj(dt) {
     jeu.t += dt;
     const J = jeu.J, niv = jeu.niv;
-    if (jeu.etat === 'jeu') { jeu.temps += dt; if (!jeu.construction) cercleCourant().temps += dt; }
+    if (jeu.etat === 'jeu' && !(jeu.champion && jeu.champion.scene)) { jeu.temps += dt; if (!jeu.construction) cercleCourant().temps += dt; }
     G.Palmares.maj(jeu, dt); // 4.4.0 : records en direct (mises à mort, combo, élan 5 tenu)
     // lot 18 : la flamme ramène le héros à la cloche ; sa réplique le suit un instant
     if (jeu.etat === 'mort' && jeu.retourT > 0) { jeu.retourT -= dt; if (jeu.retourT <= 0) { jeu.renaitre(); return; } }
@@ -631,6 +640,7 @@
     if (jeu.boss) G.Boss.maj(jeu.boss, dt, jeu);
     G.Seigneurs.majFocus(dt);
     majFinale(dt);
+    G.Champion.maj(jeu, dt);
     G.Combat.majProjectiles(jeu, dt);
     G.Combat.majButins(jeu, dt);
     G.Monde.majFriables(niv, dt, J);
@@ -758,6 +768,7 @@
     for (const e of jeu.ennemis) if (visible(e)) G.Ennemis.dessiner(e, g, cx, cy, 0);
     if (jeu.boss) G.Boss.dessiner(jeu.boss, g, cx, cy, 0);
     dessinerFinale(g, cx, cy, 0);
+    G.Champion.dessiner(jeu, g, cx, cy);
     G.Joueur.dessiner(J, g, cx, cy, false);
     FX.dessinerParticules(g, cx, cy, 0, VW, VH);
 

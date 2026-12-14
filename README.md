@@ -2,7 +2,7 @@
 
 > *Il n'y aura pas d'aube. Chasse quand même.*
 
-**Version 4.4.0 « Le Palmarès »** · jeu d'action-plateforme en pixel art, gothique et sanglant, jouable dans le
+**Version 4.5.0 « Le Champion »** · jeu d'action-plateforme en pixel art, gothique et sanglant, jouable dans le
 navigateur (ordinateur, téléphone, manette). Le Chasseur, les ennemis, cinq gardiens et les décors des six premiers
 cercles sont dessinés par Luis Zuno (GothicVania, domaine public), les trois autres classes par LuizMelo (CC0), Frère
 Aldric et l'Agonisant par Balmer d'après Redshrike (Ars Notoria, CC-BY 3.0). La
@@ -100,6 +100,10 @@ Base commune : **double saut** et **une ruée** en l'air. Chaque classe change u
   le record) et le plus long combo. Ils s'enregistrent en jouant (une partie abandonnée ne perd rien), « RECORD ! »
   s'annonce quand on en bat un, et l'écran de fin le marque.
   L'écran de fin montre le même détail pour la partie.
+- **Ton champion** : chaque partie tire une **livrée** au hasard (les couleurs du héros). Le record de temps garde la
+  sienne, et ses temps par cercle : chaque cercle bouclé dit l'**écart** avec lui (« −0:08 »). Au bout de la nuit, si
+  tu es plus lent, il t'attend déjà en ronflant contre la cloche ; si tu l'as battu, il arrive après toi : « c'est
+  déjà fini ? ».
 - **Coincé ?** Pause → « Je suis coincé : revenir à la dernière cloche ».
 
 ---
@@ -192,7 +196,8 @@ js/
   seigneurs.js        couche commune des gardiens : gigantisme, garde et CHOQUÉ, phases, répliques, carte-titre,
                       fenêtre de combat qui suit le héros dans les grandes arènes
   mondes.js           le monde de chaque gardien réagit à son état (feu, cloches, échos, sang, nuit, pendus, chair)
-  palmares.js         les records par classe : temps, mises à mort, élan 5 tenu, combo
+  palmares.js         les records par classe : temps, mises à mort, élan 5 tenu, combo ; livrées, écarts par cercle
+  champion.js         le champion (record de temps) qui attend, ou arrive, au bout de la nuit
   bulles.js           bulles de texte (DOM) accrochées au monde
   elements.js         zones calmes, autels, stèles, témoins, pièges, ex-voto
   cinematique.js      scènes d'entrée des gardiens
@@ -260,6 +265,7 @@ node outils/essai-gardiens.js       # les sept gardiens, --captures pour des ima
 node outils/essai-herse.js          # la herse ferme toute la hauteur de l’arène
 node outils/essai-arenes.js         # arènes géantes : taille, poursuite, monde de chaque gardien en phase 3
 node outils/essai-palmares.js       # records écrits en jouant, gardés au rechargement, annoncés, temps à la fin
+node outils/essai-champion.js       # livrée, écarts par cercle, le champion qui dort ou qui arrive après
 node outils/essai-difficulte.js
 node outils/essai-cachot.js        # la scène du cachot (début de partie)
 node outils/essai-elan.js          # l'élan : accélération, dégâts, rebond mural, murs à pleine vitesse
@@ -285,7 +291,7 @@ Dessine la carte d'un cercle (`outils/captures/carte-3.png`) : zones calmes en v
 
 ## Version
 
-**4.4.0 « Le Palmarès »** : voir [CHANGELOG.md](CHANGELOG.md) pour le détail, et [PLAN.md](PLAN.md) pour la
+**4.5.0 « Le Champion »** : voir [CHANGELOG.md](CHANGELOG.md) pour le détail, et [PLAN.md](PLAN.md) pour la
 méthode et la suite.
 
 La numérotation suit [SemVer](https://semver.org/lang/fr/) : majeur quand la sauvegarde ou la structure du jeu change,

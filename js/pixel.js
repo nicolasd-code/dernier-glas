@@ -300,5 +300,76 @@
     return out;
   }
 
-  G.Pixel = { variante, teinte, souillure, depuisImage, CONTOUR, RAMPES, FIXES, EMISSIFS, construire, dessiner, miroir, Peinture, texte, largeur };
+  // 4.5.0 : la livrée d'une partie. Même sprite, autres couleurs : les teintes vives tournent de L.rot degrés (rpg.js
+  // le calcule pour que la teinte dominante de la classe tombe sur L.h), les gris (armure, cape, cuir) prennent un peu
+  // de la teinte L.h (force L.f), L.s règle la saturation, L.l la lumière.
+  // Marche sur un sprite fait en code comme sur un sprite dessiné, et en profondeur sur un jeu de sprites (gardé en cache).
+  const LIVREES = new WeakMap();
+  function hsl(r, g, b) {
+    r /= 255; g /= 255; b /= 255;
+    const M = Math.max(r, g, b), m = Math.min(r, g, b), l = (M + m) / 2, d = M - m;
+    if (!d) return [0, 0, l];
+    const s = l > 0.5 ? d / (2 - M - m) : d / (M + m);
+    const h = M === r ? (g - b) / d + (g < b ? 6 : 0) : M === g ? (b - r) / d + 2 : (r - g) / d + 4;
+    return [h * 60, s, l];
+  }
+  function rgb(h, s, l) {
+    const k = n => (n + h / 30) % 12, a = s * Math.min(l, 1 - l);
+    const f = n => l - a * Math.max(-1, Math.min(k(n) - 3, 9 - k(n), 1));
+    return [Math.round(f(0) * 255), Math.round(f(8) * 255), Math.round(f(4) * 255)];
+  }
+  function recolorer(src, L) {
+    if (!src) return src;
+    const c = U.toile(src.width, src.height), g = c.getContext('2d'); g.drawImage(src, 0, 0);
+    const im = g.getImageData(0, 0, c.width, c.height), d = im.data;
+    for (let i = 0; i < d.length; i += 4) {
+      if (!d[i + 3]) continue;
+      let [h, s, l] = hsl(d[i], d[i + 1], d[i + 2]);
+      if (s > 0.18) {
+        h = (h + (L.rot || 0) + 360) % 360;
+        // les classes aux couleurs mêlées se resserrent vers la teinte visée (sinon « Azur » resterait bariolé)
+        if (L.h !== undefined) { const e = ((L.h - h + 540) % 360) - 180; h = (h + e * 0.8 + 360) % 360; }
+      }
+      else if (L.f) { h = L.h; s = s + (L.f * (1 - Math.abs(2 * l - 1))); }
+      s = Math.min(1, s * (L.s === undefined ? 1 : L.s)); l = Math.max(0, Math.min(1, l + (L.l || 0)));
+      const q = rgb(h, s, l); d[i] = q[0]; d[i + 1] = q[1]; d[i + 2] = q[2];
+    }
+    g.putImageData(im, 0, 0);
+    return c;
+  }
+  // La teinte dominante d'un sprite (moyenne circulaire des teintes vives) : la livrée vise une teinte, pas un décalage
+  function teinteDominante(spr) {
+    if (!spr || !spr.d) return 0;
+    const d = spr.d.getContext('2d').getImageData(0, 0, spr.d.width, spr.d.height).data;
+    let x = 0, y = 0;
+    for (let i = 0; i < d.length; i += 4) {
+      if (d[i + 3] < 128) continue;
+      const [h, s, l] = hsl(d[i], d[i + 1], d[i + 2]);
+      if (s < 0.25 || l < 0.12 || l > 0.88) continue;
+      const w = s * (1 - Math.abs(2 * l - 1));
+      x += Math.cos(h * Math.PI / 180) * w; y += Math.sin(h * Math.PI / 180) * w;
+    }
+    return (Math.atan2(y, x) * 180 / Math.PI + 360) % 360;
+  }
+  function livree(src, L, vus) {
+    if (!src || !L || typeof src !== 'object') return src;
+    vus = vus || new Map();
+    if (vus.has(src)) return vus.get(src);
+    let m = LIVREES.get(src);
+    if (m && m[L.id]) return m[L.id];
+    let out;
+    if (Array.isArray(src)) out = src.map(s => livree(s, L, vus));
+    else if (src.d && src.d.getContext) {
+      const dd = recolorer(src.d, L);
+      out = Object.assign({}, src, { d: dd, g: miroir(dd), ed: src.ed && recolorer(src.ed, L) });
+      if (out.ed) out.eg = miroir(out.ed);
+      delete out.lignes; // une variante (évolution) se fait avant la livrée, pas après
+    } else { out = {}; for (const k in src) out[k] = typeof src[k] === 'object' ? livree(src[k], L, vus) : src[k]; }
+    vus.set(src, out);
+    if (!m) { m = {}; LIVREES.set(src, m); }
+    m[L.id] = out;
+    return out;
+  }
+
+  G.Pixel = { variante, livree, teinteDominante, teinte, souillure, depuisImage, CONTOUR, RAMPES, FIXES, EMISSIFS, construire, dessiner, miroir, Peinture, texte, largeur };
 })(window.G);

@@ -18,7 +18,7 @@ const { servir } = require('./serveur');
 
   // ouvre le septième cercle, entre dans l'arène, passe la cinématique et abat l'Agonisant
   async function finale(page) {
-    await page.evaluate(() => { localStorage.clear(); G.Reglages.ecrire('cinematiques', false); G.Jeu.continuer({ version: 3, classe: 'chasseur', zone: 7, graine: 4249, reliques: [] }); });
+    await page.evaluate(() => { localStorage.clear(); G.Palmares.oublierCache(); G.Reglages.ecrire('cinematiques', false); G.Jeu.continuer({ version: 3, classe: 'chasseur', zone: 7, graine: 4249, reliques: [] }); });
     await page.waitForTimeout(300);
     await page.evaluate(() => { const a = G.Jeu.arenes.find(a => a.boss); G.Joueur.placer(G.Jeu.J, a.x0 + 90, a.sol); G.Jeu.J.invuln = 99; });
     await page.waitForFunction(() => G.Jeu.boss && G.Jeu.boss.etat !== 'eveil', null, { timeout: 8000 }).catch(() => {}); // il ne prend pas de coups en s'éveillant

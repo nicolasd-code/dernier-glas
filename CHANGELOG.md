@@ -2,6 +2,32 @@
 
 Format inspiré de [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/), numérotation [SemVer](https://semver.org/lang/fr/).
 
+## [4.5.0] « Le Champion » : 2026-12-14
+
+Retour du joueur après un 7:58 sans mourir : oui aux écarts par cercle, et « une colo de son perso au hasard par
+partie ; quand tu as fini, si tu as été moins rapide, ton champion avec la colo de ton record t'attend déjà à la fin
+en ronflant, et si tu as été plus rapide il arrive après toi et te dit “c'est déjà fini ?” ».
+
+### Ajouté
+- **La livrée** : chaque partie tire au hasard les couleurs du héros parmi neuf (d'origine, Pourpre, Azur, Émeraude,
+  Or, Sang, Cendre, Spectre, Charbon), jamais celle du champion. Elle vise une teinte, pas un décalage : « Azur » est
+  bleu quelle que soit la classe. Elle se garde avec la partie, se lit dans la pause et sur l'écran de fin.
+- **Le champion** : le record de temps de la classe garde sa livrée et le temps de chacun de ses cercles.
+- **Les écarts par cercle** : l'écran des reliques dit le temps du cercle bouclé et le total, avec l'écart au
+  champion (vert en avance, rouge en retard). L'écran de fin ajoute une colonne « Écart » et l'écart total.
+- **La scène du champion**, dans l'arène de l'Agonisant :
+  - plus lent que lui : il est déjà là, assoupi contre la cloche, il ronfle (« Rrrrr… pfffiou… »). Il arrive dès que
+    le chrono dépasse son temps. À la fin, il se réveille et donne son temps ;
+  - plus rapide : la fin arrive, puis lui, en courant : « Attends… c'est déjà fini ? » ;
+  - le chrono est arrêté pendant la scène, puis vient l'écran de fin.
+
+### Changé
+- La colonne « Gardien » des tableaux par cercle devient **« Morts au gardien »**.
+- Un record d'avant 4.5.0 n'a pas ses cercles : les meilleurs temps par cercle de la télémétrie servent de référence,
+  et sa livrée est celle d'origine.
+- La sauvegarde garde la livrée et la référence du champion prise au début de la partie (champs ajoutés, format
+  compatible).
+
 ## [4.4.0] « Le Palmarès » : 2026-12-14
 
 Retour du joueur, en pleine partie sur téléphone : « les scores sont enregistrés ? Le but, c'est le plus petit temps,
