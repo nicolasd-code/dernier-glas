@@ -1,0 +1,12 @@
+Bruitages enregistrés du Dernier Glas (assets/sons) : domaine public (CC0 1.0), OpenGameArt.org, réencodés en MP3
+mono 64 kb/s (silence de début coupé, volume égalisé). Ils doublent les sons synthétisés du jeu.
+
+  rubberduck : « 80 CC0 RPG SFX »                      https://opengameart.org/content/80-cc0-rpg-sfx
+               (ruee, fiole, echo, feu, porte, gong, choc, hurlement, tue-6)
+  rubberduck : « 80 CC0 creature SFX »                 https://opengameart.org/content/80-cc0-creature-sfx
+               (tue, blesse, cri, gnole, monstre)
+  rubberduck : « 75 CC0 breaking / falling / hit sfx » https://opengameart.org/content/75-cc0-breaking-falling-hit-sfx
+               (touche, ecrase, explose)
+  StarNinjas : « 20 Sword Sound Effects (Attacks and Clashes) »
+               https://opengameart.org/content/20-sword-sound-effects-attacks-and-clashes
+               (lame, lame-lourde, bouclier)

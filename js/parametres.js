@@ -34,8 +34,9 @@
       { type: 'curseur', cle: 'volumeGeneral', nom: 'Volume général' },
       { type: 'curseur', cle: 'volumeMusique', nom: 'Musique' },
       { type: 'curseur', cle: 'volumeEffets', nom: 'Effets sonores' },
-      { type: 'choix', cle: 'musique', nom: 'Style de musique', aide: 'Rock : guitares saturées, batterie, solo quand le combat s’emballe. Orgue : la musique d’avant, bourdon et chœurs. Les sanctuaires restent calmes.',
-        options: [['rock', 'Rock'], ['orgue', 'Orgue']] }
+      { type: 'choix', cle: 'musique', nom: 'Style de musique', aide: 'Vrai rock : 22 morceaux de rock et de métal libres, tirés au hasard (titre affiché en bas de l’écran). Rock synthé : guitares saturées jouées par le jeu. Orgue : la musique d’avant, bourdon et chœurs.',
+        options: [['disque', 'Vrai rock'], ['rock', 'Rock synthé'], ['orgue', 'Orgue']] },
+      { type: 'bascule', cle: 'bruitages', nom: 'Bruitages enregistrés', aide: 'Lames, chocs, cris de monstres et rots de gnôle enregistrés, en plus des sons du jeu.' }
     ] },
     { id: 'commandes', nom: 'Commandes', lignes: [{ type: 'touches' }] },
     { id: 'accessibilite', nom: 'Accessibilité', lignes: [

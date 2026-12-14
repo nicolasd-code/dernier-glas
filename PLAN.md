@@ -311,7 +311,7 @@ plus fort avec la vitesse.
 - **Essai** : chaque Art se lance à ×5 sans perte de vitesse, la Gnôle fait monter au palier 7, la mort ramène à la
   cloche avec une réplique.
 
-### Lot 19 : la vraie musique rock
+### Lot 19 : la vraie musique rock : FAIT (4.1.0)
 
 - **Des morceaux enregistrés** (vraies guitares, basse, batterie), sous licence **CC0 ou CC-BY** seulement (crédits
   dans le jeu et le README) ; ni non-commercial, ni sans-modification, ni généré par IA.
@@ -397,7 +397,7 @@ Ce que le joueur a dit, point par point, et ce qu'on en fait :
 | 9 | plus de chemins annexes | routes hautes, grottes, salles cachées avec récompense |
 | 10 | envoyer les liens des musiques | fait : le joueur choisit (lot 19) |
 
-### Lot 23 : le grand monde (points 1, 2, 3, 5, 9) : FAIT (3.8.0)
+### Lot 23 : le grand monde (points 1, 2, 3, 5, 9) : FAIT (4.0.0)
 
 - Plus de puits ni de descentes verticales : un cercle est **une seule route** dans un sens, qui descend par des
   **pentes** (escaliers longs, corniches, fosses à sauter, sols qui cèdent), faites pour courir à ×5.

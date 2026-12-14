@@ -2,10 +2,12 @@
 
 > *Il n'y aura pas d'aube. Chasse quand même.*
 
-**Version 3.8.0 « Le Grand Monde »** · jeu d'action-plateforme en pixel art, gothique et sanglant, jouable dans le
+**Version 4.1.0 « Le Vrai Rock »** · jeu d'action-plateforme en pixel art, gothique et sanglant, jouable dans le
 navigateur (ordinateur, téléphone, manette). Le Chasseur, les ennemis, cinq gardiens et les décors des six premiers
-cercles sont dessinés par Luis Zuno (GothicVania, domaine public), les trois autres classes par LuizMelo (CC0) ; le reste, les effets, les sons et la musique
-(du rock : guitares saturées, basse, batterie, tout synthétisé) sont produits par le code.
+cercles sont dessinés par Luis Zuno (GothicVania, domaine public), les trois autres classes par LuizMelo (CC0). La
+musique est du **vrai rock et du métal** enregistrés, libres (22 morceaux d'OpenGameArt, tirés au hasard), doublés au
+besoin d'un rock synthétisé ; les bruitages sont synthétisés et doublés d'enregistrements CC0. Le reste est produit
+par le code.
 
 ---
 
@@ -120,7 +122,8 @@ préréglage « Clavier + souris » : clic gauche Ruée, clic droit Art, clic mo
   Ordinaire ; Nuit sans fin : coups ×1,5, monstres +30 %, gardiens +25 %), **vitesse du jeu** (normale, nerveuse
   +15 % par défaut, frénétique +30 %), aide au saut (stricte, normale, généreuse : *coyote time* et mémoire du saut), **rebond sur les murs** (fenêtre courte, normale, large), **cris du héros**, intensité du sang
   (sobre, abondant, carnage par défaut, déluge), sprites dessinés, décors dessinés, cinématiques, chiffres de dégâts, frappe classique.
-- **Audio** : volume général, musique, effets sonores, **style de musique** (rock par défaut, ou l'orgue d'avant).
+- **Audio** : volume général, musique, effets sonores, **style de musique** (vrai rock enregistré par défaut, rock synthé,
+  ou l'orgue d'avant), bruitages enregistrés.
 - **Commandes** : remappage complet, deux touches par action, boutons de souris et molette compris.
 - **Accessibilité** : secousses de l'écran, éclairs et impact frames (à couper si la lumière clignotante te gêne),
   vibrations, **taille des boutons tactiles** (normaux, grands par défaut, énormes).
@@ -159,7 +162,7 @@ js/
   config.js           G.Reglages : paramètres validés, touches, persistance, écouteurs
   pixel.js            moteur de sprites : grilles de lettres -> images, palettes, variantes recolorées, police pixel
   sprites.js          tous les sprites (héros, ennemis, objets) dessinés en code
-  son.js              bruitages et musique synthétisés (Web Audio)
+  son.js              bruitages (synthétisés et enregistrés), disque de vrais morceaux, rock et orgue synthétisés
   entree.js           clavier (remappable), commandes tactiles, manette (jeu et menus), vibrations
   recit.js            textes v1 : prologue, classes, cercles, bestiaire, reliques, fin
   recit-v2.js         textes v2 et v3 : stèles, témoins, sanctuaires, cinématiques, Fossoyeuse, verbes des classes
@@ -245,6 +248,7 @@ node outils/essai-cachot.js        # la scène du cachot (début de partie)
 node outils/essai-elan.js          # l'élan : accélération, dégâts, rebond mural, murs à pleine vitesse
 node outils/essai-verbes.js        # Hurlement, gnôle et Frénésie, résurrection dans la flamme
 node outils/essai-fin.js           # la fin à deux voies : la cloche ou le coup de boule
+node outils/essai-disque.js        # le vrai rock : morceaux, sanctuaire étouffé, gardien, Frénésie, bruitages, repli
 ```
 
 Essais dans le vrai jeu : zone calme, autel et RPG, sauvegarde et migrations, stèle, témoin, ex-voto, « Je suis
@@ -264,7 +268,7 @@ Dessine la carte d'un cercle (`outils/captures/carte-3.png`) : zones calmes en v
 
 ## Version
 
-**3.8.0 « Le Grand Monde »** : voir [CHANGELOG.md](CHANGELOG.md) pour le détail, et [PLAN.md](PLAN.md) pour la
+**4.1.0 « Le Vrai Rock »** : voir [CHANGELOG.md](CHANGELOG.md) pour le détail, et [PLAN.md](PLAN.md) pour la
 méthode et la suite.
 
 La numérotation suit [SemVer](https://semver.org/lang/fr/) : majeur quand la sauvegarde ou la structure du jeu change,
@@ -279,6 +283,12 @@ Conception, code, pixel art procédural, sons et textes : le projet *Le Dernier 
 [docs/ASSETS.md](docs/ASSETS.md)). Merci à lui.
 **Sprites de la Saignée, du Pénitent et de la Fossoyeuse** : packs *Huntress*, *Hero Knight* et *Fantasy Warrior* de
 **LuizMelo**, CC0 ([itch.io](https://luizmelo.itch.io/)). Merci à lui aussi.
+**Musique** (OpenGameArt) : **Ragnar Random** (*Rock Music Pack*), **Emma_MA** (*Megasong*), **The Real Monoton
+Artist** (*Metal Song – Energetic*), **nene** (*Fight for Better Future*, *Once More*, *Boss Battle #8, #9, #10*),
+**vitalezzz** (*Silver Bullet*, *Devoted Guard*, *Unholy Surge*), tous CC0 ; *Heavy Metal Riffs* : **Music by
+Tri-Tachyon** (https://soundcloud.com/tri-tachyon/albums), CC-BY 4.0. Détail : `assets/LICENCE-musique.txt`.
+**Bruitages enregistrés** : **rubberduck** (*80 CC0 RPG SFX*, *80 CC0 creature SFX*, *75 CC0 breaking / falling / hit
+sfx*) et **StarNinjas** (*20 Sword Sound Effects*), CC0. Détail : `assets/LICENCE-sons.txt`.
 Inspirations assumées : *Bloodborne* (riposte, ville gothique), *Hollow Knight* (exploration), *Ultrakill*
 (style, soin par le sang, nervosité), *Blasphemous* (iconographie), et la *Divine Comédie* de Dante (structure).
 Polices : Grenze Gotisch, Alegreya Sans, IM Fell English (Google Fonts, licence OFL).

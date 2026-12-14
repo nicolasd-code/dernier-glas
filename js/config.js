@@ -38,7 +38,8 @@
     volumeGeneral: { type: 'nombre', defaut: 0.9, min: 0, max: 1 },
     volumeMusique: { type: 'nombre', defaut: 0.45, min: 0, max: 1 },
     volumeEffets: { type: 'nombre', defaut: 0.8, min: 0, max: 1 },
-    musique: { type: 'choix', defaut: 'rock', choix: ['rock', 'orgue'] }, // lot 15
+    musique: { type: 'choix', defaut: 'disque', choix: ['disque', 'rock', 'orgue'] }, // lot 19 : vrais morceaux par défaut
+    bruitages: { type: 'oui', defaut: true }, // lot 19 : bruitages enregistrés en plus des sons synthétisés
     vibrations: { type: 'oui', defaut: true },
     secousses: { type: 'nombre', defaut: 1, min: 0, max: 1 },
     sang: { type: 'choix', defaut: 'carnage', choix: ['sobre', 'normal', 'carnage', 'deluge'] }, // lot 15 : carnage par défaut

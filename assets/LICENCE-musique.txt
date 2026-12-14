@@ -1,0 +1,29 @@
+Musique du Dernier Glas (assets/musique) : morceaux libres trouvés sur OpenGameArt.org, réencodés en MP3 96 kb/s
+(volume égalisé). Licence vérifiée sur la page de chaque morceau en décembre 2026.
+
+Domaine public (CC0 1.0) : aucun crédit requis, crédités ici par gratitude.
+  chateau-nosferatu, tour-du-vampire, marteau-du-berserker, diable-artificiel, thrash-plutonien, dernier-pic,
+  destruction, gnose, vitesse, monde-obscur
+      « Castle Nosferatu », « Tower of the Vampire », « Hammer of the Berserker », « Artificial Devil »,
+      « Plutonian Thrash », « Last Spike », « Downtown Destruction », « This Mad Gnosis », « Cheap Speed, Think Fast »,
+      « Youthful Elf in the Dark World » : Ragnar Random, Rock Music Pack
+      https://opengameart.org/content/rock-music-pack
+  megasong              « Megasong », Emma_MA                https://opengameart.org/content/megasong
+  metal-energique       « Metal Song – Energetic », The Real Monoton Artist (déposé par TinyWorlds)
+                        https://opengameart.org/content/metal-song-energetic
+  meilleur-avenir       « Fight for Better Future [Rock/Metal] », nene
+                        https://opengameart.org/content/fight-for-better-future-rockmetal
+  encore-une-fois       « Once More [Metal] », nene           https://opengameart.org/content/once-more-metal
+  boss-8                « Boss Battle #8 [Metal] », nene      https://opengameart.org/content/boss-battle-8-metal
+  boss-9                « Boss Battle #9 [Metal] », nene (ouverture puis boucle, mises bout à bout)
+                        https://opengameart.org/content/boss-battle-9-metal
+  boss-10               « Boss Battle #10 [Metal] », nene     https://opengameart.org/content/boss-battle-10-metal
+  balle-d-argent        « Silver Bullet », vitalezzz          https://opengameart.org/content/silver-bullet
+  garde-devoue          « Devoted Guard », vitalezzz          https://opengameart.org/content/devoted-guard
+  deferlante-impie      « Unholy Surge », vitalezzz           https://opengameart.org/content/unholy-surge
+
+Creative Commons Attribution 4.0 (CC-BY 4.0) : crédit obligatoire.
+  riffs-3hr             « Heavy Metal Riffs – 3HR.MT3 »       https://opengameart.org/content/heavy-metal-riffs-3hrmt3
+  monolithe             « Heavy Metal Riffs – Monolith »      https://opengameart.org/content/heavy-metal-riffs-monolith
+      Music by Tri-Tachyon - https://soundcloud.com/tri-tachyon/albums
+      Licence : https://creativecommons.org/licenses/by/4.0/ (réencodé en MP3 et volume égalisé)

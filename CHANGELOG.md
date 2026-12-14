@@ -2,7 +2,26 @@
 
 Format inspiré de [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/), numérotation [SemVer](https://semver.org/lang/fr/).
 
-## [3.8.0] « Le Grand Monde » : 2026-12-14
+## [4.1.0] « Le Vrai Rock » : 2026-12-14
+
+Lot 19 : la vraie musique, enfin, et des bruitages enregistrés. Choix du joueur : « toutes, varie, surprends-moi ».
+
+### Ajouté
+- **22 morceaux de rock et de métal enregistrés**, libres (OpenGameArt : 20 en CC0, 2 en CC-BY 4.0 crédités),
+  réencodés en MP3 léger au volume égalisé (27 Mo en tout, chargés un par un, à la demande).
+- **Tirés au hasard selon le moment**, jamais un des trois derniers : 14 pour la route, 6 pour les gardiens (qui
+  bouclent), 2 pour l'écran titre, et un morceau propre à chaque fin (coup de boule ou cloche).
+- Le morceau **suit le jeu** : l'élan ouvre le son, au palier 5 il accélère, en Frénésie davantage. Dans un
+  sanctuaire, il continue, étouffé comme à travers les murs. Fondu enchaîné entre deux morceaux.
+- **« ♪ Titre · Auteur »** s'affiche en bas de l'écran quand un morceau commence.
+- **77 bruitages enregistrés** (CC0 : rubberduck, StarNinjas) qui doublent les sons du jeu : lames, entrechocs de
+  bouclier, coups, râles des monstres qui meurent, grognements du héros blessé, rugissement du Hurlement, **rot
+  après la gnôle**, feu, chaînes de porte, roche qui s'effondre. Plusieurs variantes, hauteur légèrement variée.
+- Réglages : « Style de musique » (Vrai rock, Rock synthé, Orgue) et « Bruitages enregistrés ».
+- Si un fichier manque ou ne se lit pas, le rock synthétisé reprend tout seul.
+- Licences : `assets/LICENCE-musique.txt`, `assets/LICENCE-sons.txt`, docs/ASSETS.md.
+
+## [4.0.0] « Le Grand Monde » : 2026-12-14
 
 Lot 23 (plan v5, retours du playtest de la 3.7) : des niveaux beaucoup plus grands, qu'on dévale au lieu d'y tomber.
 

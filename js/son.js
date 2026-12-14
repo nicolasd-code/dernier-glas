@@ -1,6 +1,9 @@
 /*
- * Le Dernier Glas : sons et musique, tout synthétisé (Web Audio), aucun fichier.
- * Musique par défaut (lot 15) : du ROCK, guitares saturées, basse, batterie, solo en combat (voir ROCK plus bas).
+ * Le Dernier Glas : sons et musique (Web Audio).
+ * Musique par défaut (lot 19) : de VRAIS morceaux de rock et de métal enregistrés, libres de droits (assets/musique,
+ * voir DISQUE plus bas), tirés au hasard selon le moment ; l'élan ouvre le son, la Frénésie accélère le morceau.
+ * En réglage, ou si un fichier manque : le rock synthétisé du lot 15 (guitares saturées, basse, batterie, solo).
+ * Bruitages : synthétisés, doublés d'enregistrements libres (assets/sons) quand ils sont chargés.
  * Bruitages : bruit filtré et oscillateurs à enveloppe courte. Cloches : partiels inharmoniques (vraie cloche d'église).
  * Musique « orgue » (réglage, et toujours dans les sanctuaires) : un bourdon grave, des accords de chœur lents, des glas lointains, et des percussions qui montent avec
  * l'intensité du combat (G.Son.intensite). Une réverbération de cathédrale générée relie le tout.
@@ -37,6 +40,8 @@
     const d = bruit.getChannelData(0); for (let i = 0; i < n; i++) d[i] = Math.random() * 2 - 1;
     S.pret = true;
     Musique.demarrer();
+    Disque.init();
+    Banque.charger();
   };
   S.muet = () => muet;
   // Coupe ou rétablit le son (garde le dernier volume non nul pour le rétablir).
@@ -52,7 +57,7 @@
     else if (cle === 'volumeEffets' && sortieSfx) sortieSfx.gain.setTargetAtTime(v, ctx.currentTime, 0.05);
     else if (cle === 'volumeMusique' && sortieMus) sortieMus.gain.setTargetAtTime(v, ctx.currentTime, 0.05);
   });
-  S.suspendre = function (oui) { if (ctx) { if (oui) ctx.suspend(); else ctx.resume(); } };
+  S.suspendre = function (oui) { if (ctx) { if (oui) ctx.suspend(); else ctx.resume(); } Disque.suspendre(oui); };
 
   // ---------------------------------------------------------------- briques
   function env(g, t, a, v, r) { g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(v, t + a); g.gain.exponentialRampToValueAtTime(0.0001, t + a + r); }
@@ -137,7 +142,46 @@
     if (dernier[nom] && t - dernier[nom] < 0.025) return;
     dernier[nom] = t;
     const f = SFX[nom]; if (!f) return;
-    try { f(t, v === undefined ? 0.9 + Math.random() * 0.2 : v); } catch (e) { /* ignoré */ }
+    const vv = v === undefined ? 0.9 + Math.random() * 0.2 : v;
+    try { f(t, vv); } catch (e) { /* ignoré */ }
+    Banque.jouer(nom, t, vv);
+  };
+
+  // ---------------------------------------------------------------- lot 19 : bruitages enregistrés (CC0)
+  // Chaque nom de bruitage peut avoir des enregistrements (plusieurs variantes, tirées au hasard, hauteur légèrement
+  // variée). Ils s'ajoutent au son synthétisé, qui garde l'identité du jeu. Sources : rubberduck (80 CC0 RPG SFX,
+  // 80 CC0 creature SFX, 75 CC0 breaking/falling/hit SFX) et StarNinjas (20 Sword Sound Effects), OpenGameArt, CC0.
+  const BANQUE = {
+    lame: [6, 0.5], lameLourde: ['lame-lourde', 4, 0.6], ruee: [3, 0.45], touche: [6, 0.55], tue: [6, 0.6], bouclier: [6, 0.45],
+    blesse: [5, 0.7], ecrase: [3, 0.6], choc: [4, 0.5], cri: [3, 0.45], hurlement: [3, 0.55], gnole: [2, 0.7], fiole: [4, 0.4],
+    relique: ['fiole', 4, 0.5], echo: [4, 0.12], feu: [5, 0.35], flamme: ['feu', 5, 0.6], porte: [3, 0.6], gong: [3, 0.35],
+    explose: [3, 0.6], monstre: [4, 0.5]
+  };
+  const Banque = {
+    tampons: {}, enCours: false,
+    actif: () => RG.lire('bruitages') !== false,
+    charger() {
+      if (this.enCours || !window.fetch) return;
+      this.enCours = true;
+      for (const nom in BANQUE) {
+        const d = BANQUE[nom], fichier = typeof d[0] === 'string' ? d[0] : nom.replace(/[A-Z]/g, c => '-' + c.toLowerCase()), n = typeof d[0] === 'string' ? d[1] : d[0];
+        this.tampons[nom] = [];
+        for (let i = 1; i <= n; i++) {
+          fetch('assets/sons/' + fichier + '-' + i + '.mp3').then(r => { if (!r.ok) throw new Error(r.status); return r.arrayBuffer(); })
+            .then(b => new Promise((ok, ko) => ctx.decodeAudioData(b, ok, ko)))
+            .then(buf => this.tampons[nom].push(buf)).catch(() => { /* sans fichier, le son synthétisé suffit */ });
+        }
+      }
+    },
+    jouer(nom, t, v) {
+      const l = this.tampons[nom];
+      if (!l || !l.length || !this.actif()) return;
+      const d = BANQUE[nom], vol = d[d.length - 1];
+      const src = ctx.createBufferSource(); src.buffer = l[Math.floor(Math.random() * l.length)];
+      src.playbackRate.value = 0.92 + (v - 0.9) * 0.8 + Math.random() * 0.06;
+      const g = ctx.createGain(); g.gain.value = vol;
+      src.connect(g); g.connect(sortieSfx); src.start(t);
+    }
   };
 
   // ---------------------------------------------------------------- musique
@@ -241,8 +285,16 @@
       this.choisir(nom); this.pas = 0;
       if (this.rock && ctx) this.crash(ctx.currentTime + 0.05, 0.5);
     },
+    // lot 19 : quand un vrai morceau joue, le synthé se tait (et ne planifie plus rien)
+    taire(oui) {
+      this.tait = oui;
+      if (!ctx || !this.bus) return;
+      this.bus.gain.setTargetAtTime(oui ? 0 : 1, ctx.currentTime, 0.3);
+      this.rbus.gain.setTargetAtTime(oui ? 0 : 0.9, ctx.currentTime, 0.3);
+    },
     planifier() {
       if (!ctx || ctx.state !== 'running') return;
+      if (this.tait) { this.prochain = ctx.currentTime + 0.1; return; }
       const R = this.rock;
       const cible = R ? Math.max(R.min, this.cible) : this.cible;
       // le rock monte vite et redescend lentement
@@ -381,7 +433,149 @@
       }
     }
   };
-  S.musique = nom => { if (ctx) Musique.changer(nom); else Musique.choisir(nom); };
-  RG.ecouter(cle => { if (cle === 'musique' && ctx && Musique.bourdon) { Musique.choisir(Musique.nom); Musique.pas = 0; } });
-  S.intensite = v => { Musique.cible = Math.max(0, Math.min(1, v)); };
+  // ---------------------------------------------------------------- lot 19 : le disque (vrais morceaux, libres)
+  // « Toutes, varie, surprends-moi » : chaque moment a sa liste et le morceau est tiré au hasard (jamais un des trois
+  // derniers) ; à la fin d'un morceau, on en tire un autre. Les gardiens bouclent leur morceau. Dans un sanctuaire,
+  // le morceau continue, étouffé, comme entendu à travers les murs. L'élan ouvre le son (filtre) ; au palier 5 et en
+  // Frénésie, le morceau accélère. Le titre et l'auteur s'affichent quand un morceau commence.
+  // Tous les morceaux viennent d'OpenGameArt : CC0 sauf les riffs de Tri-Tachyon (CC-BY 4.0, crédités ici et dans
+  // assets/LICENCE-musique.txt).
+  const PISTES = {
+    'chateau-nosferatu': ['Castle Nosferatu', 'Ragnar Random'],
+    'tour-du-vampire': ['Tower of the Vampire', 'Ragnar Random'],
+    'marteau-du-berserker': ['Hammer of the Berserker', 'Ragnar Random'],
+    'diable-artificiel': ['Artificial Devil', 'Ragnar Random'],
+    'thrash-plutonien': ['Plutonian Thrash', 'Ragnar Random'],
+    'dernier-pic': ['Last Spike', 'Ragnar Random'],
+    'destruction': ['Downtown Destruction', 'Ragnar Random'],
+    'gnose': ['This Mad Gnosis', 'Ragnar Random'],
+    'vitesse': ['Cheap Speed, Think Fast', 'Ragnar Random'],
+    'monde-obscur': ['Youthful Elf in the Dark World', 'Ragnar Random'],
+    'megasong': ['Megasong', 'Emma_MA'],
+    'metal-energique': ['Metal Song – Energetic', 'The Real Monoton Artist'],
+    'meilleur-avenir': ['Fight for Better Future', 'nene'],
+    'encore-une-fois': ['Once More', 'nene'],
+    'boss-8': ['Boss Battle #8 [Metal]', 'nene'],
+    'boss-9': ['Boss Battle #9 [Metal]', 'nene', 17.1],
+    'boss-10': ['Boss Battle #10 [Metal]', 'nene'],
+    'balle-d-argent': ['Silver Bullet', 'vitalezzz'],
+    'garde-devoue': ['Devoted Guard', 'vitalezzz'],
+    'deferlante-impie': ['Unholy Surge', 'vitalezzz'],
+    'riffs-3hr': ['Heavy Metal Riffs – 3HR.MT3', 'Tri-Tachyon (CC-BY 4.0)'],
+    'monolithe': ['Heavy Metal Riffs – Monolith', 'Tri-Tachyon (CC-BY 4.0)']
+  };
+  const LISTES = {
+    titre: ['chateau-nosferatu', 'tour-du-vampire'],
+    route: ['megasong', 'metal-energique', 'meilleur-avenir', 'encore-une-fois', 'garde-devoue', 'marteau-du-berserker',
+      'diable-artificiel', 'dernier-pic', 'destruction', 'gnose', 'vitesse', 'thrash-plutonien', 'tour-du-vampire', 'riffs-3hr'],
+    boss: ['boss-8', 'boss-9', 'boss-10', 'balle-d-argent', 'deferlante-impie', 'monolithe'],
+    'fin-cloche': ['monde-obscur'], 'fin-boule': ['megasong', 'vitesse'], fin: ['monde-obscur']
+  };
+  const Disque = {
+    nom: 'titre', liste: null, lecteur: null, recents: [], echecs: new Set(), calme: false, cible: 0, vitesse: 1, suspendu: false,
+    actif: () => RG.lire('musique') === 'disque',
+    init() {
+      this.filtre = ctx.createBiquadFilter(); this.filtre.type = 'lowpass'; this.filtre.frequency.value = 20000; this.filtre.Q.value = 0.7;
+      this.gain = ctx.createGain(); this.gain.gain.value = 1;
+      this.filtre.connect(this.gain); this.gain.connect(sortieMus);
+      setInterval(() => this.tic(), 200);
+      this.changer(this.nom);
+    },
+    // morceau suivant d'une liste : au hasard, ni un des 3 derniers ni un fichier qui a échoué
+    tirer(liste) {
+      const l = LISTES[liste].filter(id => !this.echecs.has(id));
+      if (!l.length) return null;
+      const neufs = l.filter(id => this.recents.indexOf(id) < 0);
+      const id = (neufs.length ? neufs : l)[Math.floor(Math.random() * (neufs.length ? neufs : l).length)];
+      this.recents.push(id); if (this.recents.length > 3) this.recents.shift();
+      return id;
+    },
+    changer(nom) {
+      this.nom = nom;
+      if (!ctx) return;
+      if (!this.actif()) { this.arreter(); Musique.taire(false); Musique.changer(nom); return; }
+      this.calme = nom === 'calme';
+      let liste = nom === 'titre' || nom === 'boss' ? nom : nom === 'fin' ? ('fin-' + ((G.Jeu && G.Jeu.finType) || 'cloche')) : 'route';
+      if (!LISTES[liste]) liste = 'fin';
+      // on garde le morceau en cours quand on passe d'un morceau de route à un sanctuaire (ou l'inverse)
+      if (liste === this.liste && this.lecteur && !this.lecteur.fini && liste === 'route') { this.regler(); return; }
+      this.liste = liste;
+      this.lancer(this.tirer(liste));
+    },
+    lancer(id) {
+      if (!id) { this.arreter(); Musique.taire(false); Musique.changer(this.nom); return; } // plus rien : le synthé
+      Musique.taire(true);
+      const a = new Audio(), L = { id, a, g: ctx.createGain(), fini: false };
+      a.crossOrigin = 'anonymous'; // servi d'ailleurs sans CORS : erreur franche (donc repli), pas un silence
+      a.src = 'assets/musique/' + id + '.mp3'; a.preload = 'auto';
+      if ('preservesPitch' in a) a.preservesPitch = true;
+      let src;
+      try { src = ctx.createMediaElementSource(a); } catch (e) { this.echecs.add(id); this.lancer(this.tirer(this.liste)); return; }
+      L.g.gain.value = 0.0001; src.connect(L.g); L.g.connect(this.filtre);
+      const boucle = PISTES[id] && PISTES[id][2];
+      a.addEventListener('ended', () => {
+        if (L !== this.lecteur) return;
+        if (this.liste === 'boss') { a.currentTime = boucle || 0; a.play().catch(() => {}); } // les gardiens bouclent
+        else { L.fini = true; this.lancer(this.tirer(this.liste)); }
+      });
+      a.addEventListener('error', () => { if (L.fini) return; L.fini = true; this.echecs.add(id); if (L === this.lecteur) this.lancer(this.tirer(this.liste)); });
+      const ancien = this.lecteur;
+      this.lecteur = L;
+      if (ancien) this.eteindre(ancien, 1.2);
+      if (!this.suspendu) a.play().catch(() => {});
+      L.g.gain.setTargetAtTime(1, ctx.currentTime, 0.35);
+      this.regler();
+      const p = PISTES[id];
+      if (p && this.liste !== 'titre') annoncer('♪ ' + p[0] + ' · ' + p[1]);
+    },
+    eteindre(L, duree) {
+      L.fini = true;
+      L.g.gain.setTargetAtTime(0.0001, ctx.currentTime, duree / 4);
+      setTimeout(() => { try { L.a.pause(); L.g.disconnect(); } catch (e) { /* déjà parti */ } L.a.removeAttribute('src'); }, duree * 1000 + 200);
+    },
+    arreter() { if (this.lecteur) { this.eteindre(this.lecteur, 0.8); this.lecteur = null; } this.liste = null; },
+    suspendre(oui) { this.suspendu = oui; if (this.lecteur) { if (oui) this.lecteur.a.pause(); else this.lecteur.a.play().catch(() => {}); } },
+    // filtre et volume selon le moment : étouffé au sanctuaire, ouvert par l'élan
+    regler() {
+      if (!this.filtre) return;
+      const I = this.cible, f = this.calme ? 520 : 2600 + I * 17400;
+      this.filtre.frequency.setTargetAtTime(f, ctx.currentTime, 0.25);
+      this.gain.gain.setTargetAtTime(this.calme ? 0.55 : 0.82 + I * 0.18, ctx.currentTime, 0.3);
+    },
+    tic() {
+      if (!this.lecteur || !this.actif()) return;
+      const J = G.Jeu && G.Jeu.J, enJeu = G.Jeu && (G.Jeu.etat === 'jeu');
+      // cinq fois plus vite : le morceau accélère un peu au palier 5, davantage en Frénésie
+      const v = !J || !enJeu ? 1 : J.frenesieT > 0 ? 1.1 : J.elan >= 5 ? 1.05 : 1;
+      if (v !== this.vitesse) { this.vitesse = v; try { this.lecteur.a.playbackRate = v; } catch (e) { /* ancien navigateur */ } }
+      else if (this.lecteur.a.playbackRate !== v) try { this.lecteur.a.playbackRate = v; } catch (e) { /* idem */ }
+      this.regler();
+      // un morceau qui n'arrive pas à démarrer (lecture refusée avant un toucher) : on réessaie
+      if (this.lecteur.a.paused && !this.suspendu && !this.lecteur.fini) this.lecteur.a.play().catch(() => {});
+    }
+  };
+  // « ♪ Titre · Auteur » en bas de l'écran, quelques secondes
+  let bandeau = null, bandeauT = 0;
+  function annoncer(texte) {
+    if (typeof document === 'undefined') return;
+    if (!bandeau) {
+      bandeau = document.createElement('div'); bandeau.id = 'disque';
+      bandeau.style.cssText = 'position:fixed;left:50%;bottom:14px;transform:translateX(-50%);z-index:30;pointer-events:none;font:600 13px/1.2 system-ui,sans-serif;letter-spacing:.04em;color:#f3d48e;background:rgba(10,4,8,.72);border:1px solid rgba(243,212,142,.35);padding:5px 12px;border-radius:12px;opacity:0;transition:opacity .6s';
+      document.body.appendChild(bandeau);
+    }
+    bandeau.textContent = texte; bandeau.style.opacity = '1';
+    clearTimeout(bandeauT); bandeauT = setTimeout(() => { bandeau.style.opacity = '0'; }, 4200);
+  }
+
+  S.musique = nom => { if (ctx) Disque.changer(nom); else { Disque.nom = nom; Musique.choisir(nom); } };
+  RG.ecouter(cle => {
+    if (cle !== 'musique' || !ctx) return;
+    if (Disque.actif()) { Disque.liste = null; Disque.changer(Disque.nom); }
+    else { Disque.arreter(); Musique.taire(false); if (Musique.bourdon) { Musique.choisir(Disque.nom); Musique.pas = 0; } }
+  });
+  S.intensite = v => { Musique.cible = Math.max(0, Math.min(1, v)); Disque.cible = Musique.cible; };
+  S.morceau = () => Disque.lecteur ? Disque.lecteur.id : null; // pour les essais
+  S.etatDisque = () => { const L = Disque.lecteur; let n = 0; for (const k in Banque.tampons) n += Banque.tampons[k].length;
+    return { id: L ? L.id : null, t: L ? L.a.currentTime : 0, pause: L ? L.a.paused : true, vitesse: L ? L.a.playbackRate : 1, calme: Disque.calme, bruitages: n }; };
+  S.PISTES = PISTES; S.LISTES = LISTES;
 })(window.G);

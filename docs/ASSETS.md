@@ -105,6 +105,13 @@ Merci à lui : [patreon.com/ansimuz](https://www.patreon.com/ansimuz), [pixelgam
 | [GothicVania Town](https://opengameart.org/content/gothicvania-town) | homme au chapeau, barbu, vieillard, fonds et tuiles | le Fiévreux, le Porte-Torche, le Pèlerin ; fond et sol du Bourg (1) |
 | [GothicVania Swamp](https://opengameart.org/content/gotthicvania-swamp) | Thing, Ghost, Spider, fonds et tuiles | le Noyé (recoloré), l'Ombre, la Gargouille ; fond et sol du Fleuve Pourpre (4), arbres du Bois des Pendus (6) |
 
-**Non utilisé** : la musique des packs (Pascal Belisle) demande un crédit ; le jeu garde ses sons synthétisés.
+**Non utilisé** : la musique des packs (Pascal Belisle) demande un crédit.
+
+### Musique et bruitages (lot 19, 4.1.0)
+
+22 morceaux dans `assets/musique/` et 77 bruitages dans `assets/sons/`, tous d'OpenGameArt, licence lue sur la page de
+chaque fichier : CC0, sauf les deux *Heavy Metal Riffs* de Tri-Tachyon (CC-BY 4.0, crédit « Music by Tri-Tachyon »).
+Liste complète, auteurs et liens : `assets/LICENCE-musique.txt` et `assets/LICENCE-sons.txt`. Réencodage : `ffmpeg`
+en MP3 (96 kb/s stéréo pour la musique, 64 kb/s mono pour les bruitages), volume égalisé (`loudnorm`).
 **Pour reconstruire l'atlas** : télécharger les cinq packs, les dézipper dans un dossier, puis
 `python3 outils/atlas.py <dossier>`, puis `python3 outils/decors.py <dossier>` pour les fonds et les tuiles.
