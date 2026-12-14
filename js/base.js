@@ -8,7 +8,7 @@
   const G = (window.G = window.G || {});
 
   // Version du jeu (gestion sémantique : MAJEUR.MINEUR.CORRECTIF). À changer avec CHANGELOG.md.
-  G.VERSION = '4.2.0';
+  G.VERSION = '4.2.1';
   G.VERSION_NOM = 'Les Seigneurs';
 
   G.T = 16;          // taille d'une tuile

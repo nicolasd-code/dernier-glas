@@ -2,6 +2,14 @@
 
 Format inspiré de [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/), numérotation [SemVer](https://semver.org/lang/fr/).
 
+## [4.2.1] « Les Seigneurs » : 2026-12-14
+
+### Corrigé
+- **On ne sort plus d'une arène fermée.** La herse ne bouchait que cinq cases au ras du sol : depuis les plateformes, on
+  sautait par-dessus et l'on restait bloqué de l'autre côté, le gardien hors d'atteinte. Elle ferme maintenant toute
+  la hauteur de l'arène (et se dessine jusqu'au plafond). Garde-fou : un héros qui se retrouverait dehors pendant le
+  combat est ramené dans l'arène. Essai : `node outils/essai-herse.js`.
+
 ## [4.2.0] « Les Seigneurs » : 2026-12-14
 
 Lot 24 (plan v6) : le socle des combats de gardiens, qui étaient la partie la plus frustrante du jeu. Le format de

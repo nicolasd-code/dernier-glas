@@ -414,6 +414,7 @@
     for (const a of jeu.arenes) {
       // l'arène se ferme quand on y est bien entré, quel que soit le côté d'arrivée (rangées en zigzag)
       if (a.etat === 'attente' && jx > a.x0 + T * 4 && jx < a.x1 - T * 4 && Math.abs(jy - a.sol) < T * 6) commencerArene(a);
+      else if (a.fermee && jeu.arene === a && !J.mort) retenirDansArene(a);
     }
     // pendules
     for (const p of jeu.pendules) {
@@ -426,10 +427,24 @@
     }
   }
 
+  // La herse ferme l'arène. Lot 25 : sur toute la hauteur du morceau (avant, cinq cases seulement : on sautait
+  // par-dessus depuis les plateformes et l'on restait bloqué de l'autre côté). On ne rouvre que ce qui était vide.
   function fermer(a, oui) {
     const niv = jeu.niv, c0 = a.m.x0, c1 = a.m.x0 + a.m.w - 1;
-    for (let y = a.solRang - 5; y <= a.solRang - 1; y++) { niv.tuiles[y * niv.w + c0] = oui ? 1 : 0; niv.tuiles[y * niv.w + c1] = oui ? 1 : 0; }
+    if (oui) a.trous = [];
+    for (let y = a.m.oy; y <= a.solRang - 1; y++) for (const c of [c0, c1]) {
+      const i = y * niv.w + c;
+      if (oui) { if (niv.tuiles[i] !== 1) { a.trous.push([i, niv.tuiles[i]]); niv.tuiles[i] = 1; } }
+    }
+    if (!oui && a.trous) { for (const [i, t] of a.trous) niv.tuiles[i] = t; a.trous = null; }
     a.fermee = oui;
+  }
+  // Garde-fou : si le héros se retrouve hors de l'arène fermée (par n'importe quel moyen), il y est ramené
+  function retenirDansArene(a) {
+    const J = jeu.J, x0 = a.x0 + T + 2, x1 = a.x1 - T - 2 - J.w;
+    if (J.x >= x0 && J.x <= x1) return;
+    J.x = J.x < x0 ? x0 + 8 : x1 - 8; J.y = a.sol - J.h; J.vx = J.vy = 0; J.rueeT = 0;
+    FX.poussiere(J.x + J.w / 2, a.sol, 10, 0, '#8a8a8a');
   }
   function commencerArene(a) {
     a.etat = 'boss'; // v3 : les arènes n'existent plus que pour les gardiens
@@ -721,7 +736,7 @@
       g.fillStyle = A.pierre.joint; g.fillRect(x + 5, y + 4, 1, 9); g.fillRect(x + 10, y + 7, 1, 8);
     });
     // barreaux des arènes
-    for (const a of jeu.arenes) if (a.fermee) for (const c of [a.m.x0, a.m.x0 + a.m.w - 1]) G.Pixel.dessiner(g, S().objets.barreaux, c * T + 8 - cx, a.sol - cy, 1, 0);
+    for (const a of jeu.arenes) if (a.fermee) for (const c of [a.m.x0, a.m.x0 + a.m.w - 1]) for (let y = a.sol; y > a.haut; y -= 5 * T) G.Pixel.dessiner(g, S().objets.barreaux, c * T + 8 - cx, y - cy, 1, 0); // lot 25 : la herse monte jusqu'au plafond
     if (jeu.grille) dessinerGrille(g, cx, cy, A);
     // objets
     for (const l of jeu.lampes) G.Pixel.dessiner(g, spriteLampe(A), l.x - cx, l.y - cy, 1, 0);
